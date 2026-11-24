@@ -30,10 +30,24 @@ def test_soundcloud_title_and_artist_parsing():
     assert artist == "Daft Punk"
     assert title == "One More Time"
 
+    # Unicode en-dash and em-dash
+    artist, title = _parse_artist_and_title("OG Buda – Биг бой (Official Audio)", "OG Buda")
+    assert artist == "OG Buda"
+    assert title == "Биг бой"
+
+    artist, title = _parse_artist_and_title("01. Платина — Сердце для шалав", "Платина")
+    assert artist == "Платина"
+    assert title == "Сердце для шалав"
+
     # Format without separator: fallback to uploader
     artist, title = _parse_artist_and_title("Just A Track", "Skrillex")
     assert artist == "Skrillex"
     assert title == "Just A Track"
+
+    # Track with promotional tags stripped
+    artist, title = _parse_artist_and_title("12 - White Punk ~ 1000 причин [FREE DL]", "Various Artists")
+    assert artist == "White Punk"
+    assert title == "1000 причин"
 
 
 def test_soundcloud_thumbnail_upgrade():

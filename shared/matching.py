@@ -1196,6 +1196,7 @@ METADATA_JUNK_PATTERNS = [
     # Common rip/promo phrases
     r'[\(\[]\s*(?:official\s+audio|official\s+video|official\s+music\s+video|official|audio|lyric\s+video|lyrics|клип|премьера)\s*[\)\]]',
     r'[\(\[]\s*(?:zaycev\.net|promodj\.com|pesni\.fm|sefon|mp3party|muzmo|drivemusic)\s*[\)\]]',
+    r'[\(\[]\s*(?:slowed\s*(?:\+|and|&)\s*reverb|slowed|speed\s*up|sped\s*up|nightcore|bass\s*boosted|free\s*dl|free\s*download|out\s*now|exclusive|premiere)\s*[\)\]]',
 ]
 
 
@@ -1223,21 +1224,25 @@ def clean_track_metadata(
     if artist.lower() in junk_artists or re.match(r'^@[\w_]+$', artist) or 't.me/' in artist:
         artist = ""
 
-    # Check if title has "Artist - Title" format
-    if " - " in title:
-        parts = title.split(" - ", 1)
-        left = parts[0].strip()
-        right = parts[1].strip()
-        if not artist or artist.lower() in left.lower() or left.lower() in artist.lower():
-            artist = left
-            title = right
-    elif " — " in title:
-        parts = title.split(" — ", 1)
-        left = parts[0].strip()
-        right = parts[1].strip()
-        if not artist or artist.lower() in left.lower() or left.lower() in artist.lower():
-            artist = left
-            title = right
+    # Strip - Topic suffix from YouTube Music auto-generated channels
+    if artist:
+        artist = re.sub(r'\s*[-—–―−]\s*topic$', '', artist, flags=re.IGNORECASE).strip()
+
+    # Strip leading track numbering if followed by punctuation (e.g. "01. Title", "01 - Title", "01) Title")
+    if title:
+        title = re.sub(r'^\s*(?:\d{1,3}\s*[\.\-/)]\s*|[#№]\d+\s+)', '', title).strip()
+
+    # Check if title has "Artist - Title" format with any dash variant
+    dash_match = re.search(r'\s*[\-—–―−~]\s*', title)
+    if dash_match:
+        parts = re.split(r'\s*[\-—–―−~]\s*', title, maxsplit=1)
+        if len(parts) == 2:
+            left = parts[0].strip().strip('"\'')
+            right = parts[1].strip().strip('"\'')
+            if left and right:
+                if not artist or artist.lower() in left.lower() or left.lower() in artist.lower():
+                    artist = left
+                    title = right
 
     # Clean junk patterns from both title and artist
     for pat in METADATA_JUNK_PATTERNS:

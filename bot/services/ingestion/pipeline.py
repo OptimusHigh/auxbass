@@ -424,7 +424,17 @@ class IngestionPipeline:
             # 2. If it's an album, register Album entity in Auxbass
             if job.entity_type == EntityType.ALBUM.value and not job.album_id:
                 try:
-                    album_artist = job.author or (tracks_meta[0].artist if tracks_meta else "Unknown Artist")
+                    generic_artists = {"unknown artist", "soundcloud", "youtube", "artist", "various artists"}
+                    valid_track_artists = [
+                        t.artist.strip() for t in tracks_meta
+                        if t.artist and t.artist.strip().lower() not in generic_artists
+                    ]
+                    unique_artists = list(dict.fromkeys(valid_track_artists))
+                    if len(unique_artists) == 1:
+                        album_artist = unique_artists[0]
+                    else:
+                        album_artist = job.author or (tracks_meta[0].artist if tracks_meta else "Unknown Artist")
+
                     job.album_id = await album_service.find_or_create_album(
                         album_name=job.title,
                         artist_name=album_artist,

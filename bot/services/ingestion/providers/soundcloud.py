@@ -14,6 +14,7 @@ import yt_dlp
 from yt_dlp.utils import download_range_func
 
 from shared.config import get_settings, get_proxy_url
+from shared.matching import clean_track_metadata
 from ..base import (
     BaseMusicProvider, SourceEntity, TrackMetadata, DownloadedAudio, EntityType,
     calculate_preview_range,
@@ -25,6 +26,28 @@ SC_URL_PATTERN = re.compile(
     r"^https?://(?:(?:m|www)\.)?(?:soundcloud\.com|on\.soundcloud\.com)/[\w\-_./]+",
     re.IGNORECASE
 )
+
+
+async def _unshorten_sc_url(url: str) -> str:
+    """Expand shortened on.soundcloud.com links to canonical soundcloud.com URLs."""
+    clean_url = (url or "").strip()
+    if "on.soundcloud.com/" not in clean_url.lower():
+        return clean_url
+    proxy = get_proxy_url()
+    try:
+        timeout = aiohttp.ClientTimeout(total=10)
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        }
+        async with aiohttp.ClientSession(headers=headers, trust_env=True) as session:
+            async with session.get(clean_url, allow_redirects=True, timeout=timeout, proxy=proxy) as resp:
+                if resp.url:
+                    final_url = str(resp.url).split("?")[0].strip()
+                    logger.info(f"[SoundCloud] Unshortened '{clean_url}' -> '{final_url}'")
+                    return final_url
+    except Exception as e:
+        logger.warning(f"[SoundCloud] Failed to unshorten '{clean_url}': {e}")
+    return clean_url
 
 
 def _improve_sc_thumbnail(thumb_url: Optional[str]) -> Optional[str]:
@@ -63,20 +86,27 @@ def _extract_sc_thumbnail(entry: Optional[dict], fallback: Optional[str] = None)
 
 def _parse_artist_and_title(raw_title: str, uploader: Optional[str]) -> tuple[str, str]:
     """
-    SoundCloud titles often follow 'Artist - Title' format.
+    SoundCloud titles often follow 'Artist - Title' format or contain dashes and junk tags.
     Extract clean artist and title.
     """
-    clean_title = raw_title.strip()
-    artist = (uploader or "SoundCloud").strip()
+    clean_title = (raw_title or "").strip()
+    raw_artist = (uploader or "SoundCloud").strip()
 
-    if " - " in clean_title:
-        parts = clean_title.split(" - ", 1)
-        part_artist = parts[0].strip()
-        part_title = parts[1].strip()
-        if part_artist and part_title:
-            return part_artist, part_title
+    # Strip track number prefix with punctuation: e.g. "01. ", "1 - ", "01) "
+    clean_title = re.sub(r'^\s*(?:\d{1,3}\s*[\.\-/)]\s*|[#№]\d+\s+)', '', clean_title)
 
-    return artist, clean_title
+    dash_match = re.search(r'\s*[\-—–―−~]\s*', clean_title)
+    if dash_match:
+        parts = re.split(r'\s*[\-—–―−~]\s*', clean_title, maxsplit=1)
+        if len(parts) == 2:
+            left = parts[0].strip().strip('"\'')
+            right = parts[1].strip().strip('"\'')
+            if left and right:
+                clean_t, clean_a = clean_track_metadata(right, left)
+                return clean_a or left, clean_t or right
+
+    clean_t, clean_a = clean_track_metadata(clean_title, raw_artist)
+    return clean_a or raw_artist, clean_t or clean_title
 
 
 def _extract_sc_tags(
@@ -135,7 +165,7 @@ class SoundCloudProvider(BaseMusicProvider):
 
     async def resolve_entity(self, url: str) -> SourceEntity:
         """Inspect SoundCloud URL to determine if it's a single track or playlist/set."""
-        clean_url = url.strip()
+        clean_url = await _unshorten_sc_url(url.strip())
 
         def _extract():
             ydl_opts = self._get_ydl_opts({
@@ -162,10 +192,12 @@ class SoundCloudProvider(BaseMusicProvider):
         if not info:
             raise ValueError(f"Could not resolve SoundCloud URL: {clean_url}")
 
+        canonical_url = info.get("webpage_url") or clean_url
+
         is_playlist = (
             info.get("_type") == "playlist"
             or "entries" in info
-            or "/sets/" in clean_url
+            or "/sets/" in canonical_url
         )
 
         if is_playlist:
@@ -188,7 +220,7 @@ class SoundCloudProvider(BaseMusicProvider):
             return SourceEntity(
                 provider_name=self.name,
                 entity_type=entity_type,
-                url=clean_url,
+                url=canonical_url,
                 title=title,
                 author=author,
                 cover_url=cover,
@@ -203,7 +235,7 @@ class SoundCloudProvider(BaseMusicProvider):
             return SourceEntity(
                 provider_name=self.name,
                 entity_type=EntityType.TRACK,
-                url=clean_url,
+                url=canonical_url,
                 title=title,
                 author=artist,
                 cover_url=cover,
@@ -275,6 +307,27 @@ class SoundCloudProvider(BaseMusicProvider):
 
         # Playlist / Set
         raw = entity.raw_data or {}
+        canonical_url = await _unshorten_sc_url(entity.url)
+
+        # For playlists and sets, fetch tracks with full metadata via SoundCloud API
+        if entity.entity_type in (EntityType.PLAYLIST, EntityType.ALBUM) or "/sets/" in canonical_url:
+            try:
+                pl_info, api_tracks = await self.fetch_playlist_tracks(canonical_url)
+                if api_tracks:
+                    if pl_info.get("title") and (not entity.title or entity.title == "SoundCloud Playlist"):
+                        entity.title = pl_info["title"]
+                    if pl_info.get("artwork_url") and not entity.cover_url:
+                        entity.cover_url = pl_info["artwork_url"]
+                    if pl_info.get("author") and (not entity.author or entity.author == "SoundCloud"):
+                        entity.author = pl_info["author"]
+                    if entity.entity_type == EntityType.ALBUM:
+                        for t in api_tracks:
+                            if not t.album:
+                                t.album = entity.title
+                    return api_tracks
+            except Exception as pl_err:
+                logger.warning(f"[SoundCloud] fetch_playlist_tracks fallback in fetch_tracklist: {pl_err}")
+
         entries = raw.get("entries")
 
         # If flat entries don't have full info, or if entries are missing, re-extract
@@ -285,7 +338,7 @@ class SoundCloudProvider(BaseMusicProvider):
                     "skip_download": True,
                 })
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                    return ydl.extract_info(entity.url, download=False)
+                    return ydl.extract_info(canonical_url, download=False)
 
             info = await asyncio.to_thread(_extract_full)
             entries = info.get("entries") or []
@@ -303,7 +356,7 @@ class SoundCloudProvider(BaseMusicProvider):
             if track_url and not track_url.startswith("http"):
                 track_url = f"https://soundcloud.com/{track_url.lstrip('/')}"
             if not track_url:
-                track_url = f"{entity.url}#{idx}"
+                track_url = f"{canonical_url}#{idx}"
             duration = int(entry.get("duration") or 0) or None
             cover = _extract_sc_thumbnail(entry, entity.cover_url)
 
@@ -517,12 +570,20 @@ class SoundCloudProvider(BaseMusicProvider):
                 track_meta.extra["tags"] = sc_tags
 
             raw_title = info_dict.get("title")
-            uploader = info_dict.get("uploader") or info_dict.get("artist")
+            uploader = info_dict.get("uploader") or info_dict.get("artist") or info_dict.get("channel")
             if raw_title:
                 parsed_artist, parsed_title = _parse_artist_and_title(raw_title, uploader)
-                if not track_meta.title or track_meta.title in ("Track", "SoundCloud Track"):
+                if (
+                    not track_meta.title
+                    or track_meta.title in ("Track", "SoundCloud Track", "Unknown Track")
+                    or re.match(r"^Track\s+\d+$", track_meta.title, re.IGNORECASE)
+                ):
                     track_meta.title = parsed_title
-                if not track_meta.artist or track_meta.artist in ("Artist", "SoundCloud"):
+                if (
+                    not track_meta.artist
+                    or track_meta.artist in ("Artist", "SoundCloud", "Unknown Artist")
+                    or (uploader and track_meta.artist.strip().lower() == uploader.strip().lower() and parsed_artist != uploader)
+                ):
                     track_meta.artist = parsed_artist
 
             track_meta.extra["is_soundcloud"] = True
@@ -1115,23 +1176,44 @@ class SoundCloudProvider(BaseMusicProvider):
             headers["Authorization"] = f"OAuth {auth_token.strip()}"
 
         raw_target = str(playlist_id_or_url).strip()
+        raw_target = await _unshorten_sc_url(raw_target)
         proxy = get_proxy_url()
 
         async with aiohttp.ClientSession(headers=headers, trust_env=True) as session:
+            playlist_data = None
             if raw_target.startswith("http"):
                 # Resolve URL
                 resolve_url = f"https://api-v2.soundcloud.com/resolve?url={raw_target}&client_id={client_id}"
                 async with session.get(resolve_url, proxy=proxy) as resp:
-                    if resp.status != 200:
-                        raise ValueError(f"Failed to resolve playlist URL ({resp.status})")
-                    playlist_data = await resp.json()
+                    if resp.status == 200:
+                        playlist_data = await resp.json()
+                    else:
+                        logger.info(f"[SoundCloud] Resolve returned {resp.status} for '{raw_target}', attempting yt-dlp id resolution...")
+
+                if not playlist_data:
+                    def _extract_id():
+                        ydl_opts = self._get_ydl_opts({"extract_flat": True, "skip_download": True})
+                        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                            return ydl.extract_info(raw_target, download=False)
+                    try:
+                        y_info = await asyncio.to_thread(_extract_id)
+                        pl_id = y_info.get("id")
+                        if pl_id:
+                            pl_url = f"https://api-v2.soundcloud.com/playlists/{pl_id}?client_id={client_id}"
+                            async with session.get(pl_url, proxy=proxy) as resp:
+                                if resp.status == 200:
+                                    playlist_data = await resp.json()
+                    except Exception as y_err:
+                        logger.warning(f"[SoundCloud] yt-dlp id resolution failed for {raw_target}: {y_err}")
             else:
                 # Direct playlist ID
                 pl_url = f"https://api-v2.soundcloud.com/playlists/{raw_target}?client_id={client_id}"
                 async with session.get(pl_url, proxy=proxy) as resp:
-                    if resp.status != 200:
-                        raise ValueError(f"Failed to fetch playlist {raw_target} ({resp.status})")
-                    playlist_data = await resp.json()
+                    if resp.status == 200:
+                        playlist_data = await resp.json()
+
+            if not playlist_data:
+                raise ValueError(f"Failed to fetch playlist {raw_target}")
 
             p_user = playlist_data.get("user") or {}
             author = p_user.get("username") or p_user.get("permalink") or "SoundCloud"
