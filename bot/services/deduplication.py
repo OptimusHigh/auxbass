@@ -10,7 +10,7 @@ from sqlalchemy import select, func, or_
 from sqlalchemy.orm import selectinload
 
 from shared.database import get_session
-from shared.models import Track, UserLibrary, ChannelMessage, ChannelMessageStatus, UserChannel
+from shared.models import Track, UserLibrary, ChannelMessage, ChannelMessageStatus, UserChannel, AlbumTrack
 from shared.matching import normalize_unicode
 from bot.services.channels import get_channel_service
 
@@ -161,7 +161,10 @@ class DeduplicationService:
                 select(Track)
                 .join(UserLibrary)
                 .where(UserLibrary.user_id == user_id)
-                .options(selectinload(Track.enrichment))
+                .options(
+                    selectinload(Track.enrichment),
+                    selectinload(Track.album_tracks).selectinload(AlbumTrack.album),
+                )
             )
             tracks = result.scalars().all()
             

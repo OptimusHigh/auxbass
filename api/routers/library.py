@@ -9,6 +9,7 @@ from typing import Optional, List
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy import select, func, or_, desc, asc, String, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -767,3 +768,110 @@ async def get_liked_tracks(
         page=page,
         per_page=per_page,
     )
+
+
+class ResolveDuplicatesRequest(BaseModel):
+    keep_track_id: int
+    delete_track_ids: List[int]
+
+
+@router.get("/duplicates")
+async def get_library_duplicates(
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Scan user's library for duplicate tracks grouped by normalized artist + title and quality."""
+    from bot.services.deduplication import deduplication_service, get_approx_bitrate, is_hd_version
+
+    stats = await deduplication_service.get_duplicate_stats(user.id)
+    groups_dict = stats.get("groups") or {}
+
+    all_track_ids = [t.id for group_tracks in groups_dict.values() for t in group_tracks]
+    lib_map = {}
+    if all_track_ids:
+        lib_rows = (
+            await db.execute(
+                select(UserLibrary).where(
+                    UserLibrary.user_id == user.id,
+                    UserLibrary.track_id.in_(all_track_ids),
+                )
+            )
+        ).scalars().all()
+        lib_map = {entry.track_id: entry for entry in lib_rows}
+
+    groups_payload = []
+    for key, group_tracks in groups_dict.items():
+        if len(group_tracks) < 2:
+            continue
+        sorted_tracks = sorted(
+            group_tracks,
+            key=lambda t: (get_approx_bitrate(t) or 0, t.file_size or 0, t.id),
+            reverse=True,
+        )
+        items = []
+        for t in sorted_tracks:
+            resp = track_to_response(t, lib_map.get(t.id)).model_dump()
+            bitrate = get_approx_bitrate(t)
+            resp["approx_bitrate"] = round(bitrate) if bitrate else None
+            resp["is_hd"] = is_hd_version(t)
+            items.append(resp)
+
+        groups_payload.append({
+            "key": key,
+            "title": sorted_tracks[0].title,
+            "artist": sorted_tracks[0].artist,
+            "tracks": items,
+        })
+
+    return {
+        "total_tracks": stats["total_tracks"],
+        "duplicate_groups_count": len(groups_payload),
+        "potential_duplicates_count": sum(len(g["tracks"]) for g in groups_payload),
+        "groups": groups_payload,
+    }
+
+
+@router.post("/duplicates/resolve")
+async def resolve_library_duplicates(
+    req: ResolveDuplicatesRequest,
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Keep selected track and delete duplicate copies from library and backup channel."""
+    from bot.services.deduplication import deduplication_service
+
+    delete_ids = [tid for tid in req.delete_track_ids if tid != req.keep_track_id]
+    if not delete_ids:
+        raise HTTPException(status_code=400, detail="Нет треков для удаления")
+
+    await deduplication_service.resolve_duplicates(req.keep_track_id, delete_ids, user.id)
+    return {"ok": True, "deleted_count": len(delete_ids), "kept_track_id": req.keep_track_id}
+
+
+@router.post("/duplicates/auto-resolve")
+async def auto_resolve_library_duplicates(
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Automatically keep the highest-bitrate/largest copy in each duplicate group."""
+    from bot.services.deduplication import deduplication_service, get_approx_bitrate
+
+    stats = await deduplication_service.get_duplicate_stats(user.id)
+    groups_dict = stats.get("groups") or {}
+
+    resolved_groups = 0
+    deleted_total = 0
+    for group_tracks in groups_dict.values():
+        if len(group_tracks) < 2:
+            continue
+        sorted_tracks = sorted(
+            group_tracks,
+            key=lambda t: (get_approx_bitrate(t) or 0, t.file_size or 0, t.id),
+            reverse=True,
+        )
+        keep_id = sorted_tracks[0].id
+        delete_ids = [t.id for t in sorted_tracks[1:]]
+        if delete_ids:
+            await deduplication_service.resolve_duplicates(keep_id, delete_ids, user.id)
+            resolved_groups += 1
+            deleted_total += len(delete_ids)
+
+    return {"ok": True, "resolved_groups": resolved_groups, "deleted_count": deleted_total}

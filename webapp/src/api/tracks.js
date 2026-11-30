@@ -11,6 +11,12 @@ export const tracksApi = {
     })
   },
   getSyncState: (params = {}) => api.get('/library/sync-state', { params, bypassCache: true }),
+  getDuplicates: () => api.get('/library/duplicates', { bypassCache: true }),
+  resolveDuplicates: nonCacheable((keepTrackId, deleteTrackIds) => api.post('/library/duplicates/resolve', {
+    keep_track_id: keepTrackId,
+    delete_track_ids: deleteTrackIds,
+  }), 'track'),
+  autoResolveDuplicates: nonCacheable(() => api.post('/library/duplicates/auto-resolve'), 'track'),
   // Bypass cache when sort_by is 'random' to get fresh shuffled order each time
   // Add timestamp to ensure truly random results on every call
   getAllIds: (params = {}) => api.get('/tracks/ids', { 
