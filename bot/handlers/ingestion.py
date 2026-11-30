@@ -155,8 +155,8 @@ async def handle_music_url_message(message: Message):
         tracks_meta = []
 
     if tracks_meta:
-        existing_map = await _find_existing_tracks_batch(tracks_meta, allow_chunk=False, require_streamable=True)
-        dup_count = sum(1 for item in existing_map.values() if item is not None)
+        existing_list = await _find_existing_tracks_batch(tracks_meta, require_streamable=True)
+        dup_count = sum(1 for item in existing_list if item is not None)
         if dup_count > 0:
             is_album = (entity.entity_type == EntityType.ALBUM)
             type_label = "Альбом" if is_album else "Плейлист"
