@@ -15,7 +15,7 @@ import aiohttp
 from aiogram import Bot
 from aiogram.types import FSInputFile, BufferedInputFile
 from aiogram.exceptions import TelegramRetryAfter, TelegramBadRequest
-from sqlalchemy import select, and_, or_, func
+from sqlalchemy import select, and_, or_, func, delete
 
 from shared.config import get_settings, get_proxy_url
 from shared.database import get_session
@@ -520,7 +520,20 @@ class IngestionPipeline:
                         require_streamable=True,
                     )
 
-                    if existing:
+                    duplicate_action = getattr(job, "duplicate_action", "reuse") or "reuse"
+
+                    if existing and duplicate_action == "skip":
+                        logger.info(f"[Ingestion] Skipping existing track {existing.id} ({existing.artist} - {existing.title}) by user choice")
+                        job.current_step = "Пропущен (уже в базе)"
+                        job.skipped_tracks += 1
+                        job.processed_tracks += 1
+                        job.download_percent = None
+                        job.updated_at = datetime.now(timezone.utc)
+                        if progress_callback:
+                            await progress_callback(job)
+                        continue
+
+                    if existing and duplicate_action == "reuse":
                         logger.info(f"[Ingestion] Found existing track {existing.id} ({existing.artist} - {existing.title})")
                         job.current_step = "Трек уже в базе (мгновенно)"
                         job.download_percent = 100
@@ -691,6 +704,18 @@ class IngestionPipeline:
                             album_name=effective_meta.album,
                             source_provider=job.provider_name,
                         )
+
+                        # If user chose to redownload and replace existing track in their library
+                        if existing and duplicate_action == "redownload" and save_result.track_id != existing.id:
+                            async with get_session() as del_session:
+                                await del_session.execute(
+                                    delete(UserLibrary).where(
+                                        UserLibrary.user_id == job.user_id,
+                                        UserLibrary.track_id == existing.id,
+                                    )
+                                )
+                                await del_session.commit()
+                            logger.info(f"[Ingestion] Replaced old track {existing.id} with {save_result.track_id} in user {job.user_id}'s library")
 
                         # E. Add to playlist
                         if job.playlist_id:

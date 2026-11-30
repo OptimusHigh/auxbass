@@ -62,8 +62,11 @@ export const useTasksStore = defineStore('tasks', () => {
     return trackStatusMap.value.get(url) === 'completed'
   }
 
-  const enqueueTrack = (track, source = 'soundcloud') => {
+  const enqueueTrack = (track, source = 'soundcloud', duplicateAction = null) => {
     if (!track || !track.url) return
+
+    const effectiveAction = duplicateAction || track._duplicateAction || 'reuse'
+    if (effectiveAction === 'skip') return
 
     const currentStatus = trackStatusMap.value.get(track.url)
     if (currentStatus === 'queued' || currentStatus === 'downloading') {
@@ -96,6 +99,7 @@ export const useTasksStore = defineStore('tasks', () => {
       tags: track.tags,
       source: source || 'soundcloud',
       is_drm_preview: Boolean(track.is_drm_preview),
+      duplicate_action: effectiveAction,
       rawTrack: track,
     }
 
@@ -157,6 +161,7 @@ export const useTasksStore = defineStore('tasks', () => {
         genre: item.genre,
         tags: item.tags,
         is_drm_preview: item.is_drm_preview,
+        duplicate_action: item.duplicate_action || 'reuse',
         add_to_library: true,
         preview_only: false,
       })

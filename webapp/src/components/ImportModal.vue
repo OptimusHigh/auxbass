@@ -126,6 +126,25 @@
                   </div>
                 </div>
 
+                <!-- Duplicate handling selector (both single track & album/playlist) -->
+                <div v-if="hasDuplicates" class="duplicate-policy-box">
+                  <div class="duplicate-policy-title">
+                    Если трек уже найден в базе:
+                  </div>
+                  <div class="duplicate-policy-options">
+                    <button
+                      v-for="opt in duplicateOptions"
+                      :key="opt.value"
+                      type="button"
+                      class="dup-opt-btn"
+                      :class="{ active: duplicateAction === opt.value }"
+                      @click="duplicateAction = opt.value"
+                    >
+                      {{ opt.label }}
+                    </button>
+                  </div>
+                </div>
+
                 <!-- Multiple Tracks: Selection & Checklist -->
                 <div v-if="preview.tracks?.length > 1" class="selection-panel">
                   <!-- Toolbar -->
@@ -357,6 +376,14 @@ const preview = ref(null)
 const errorMessage = ref('')
 const activeJob = ref(null)
 const selectedUrls = ref(new Set())
+const duplicateAction = ref('reuse')
+
+const duplicateOptions = [
+  { value: 'reuse', label: 'Взять из базы' },
+  { value: 'skip', label: 'Пропустить' },
+  { value: 'redownload', label: 'Перекачать' },
+  { value: 'duplicate', label: 'Добавить ещё раз' },
+]
 
 let pollTimer = null
 
@@ -383,6 +410,7 @@ const handleReset = () => {
   errorMessage.value = ''
   preview.value = null
   selectedUrls.value = new Set()
+  duplicateAction.value = 'reuse'
   if (!activeJob.value || activeJob.value.status !== 'in_progress') {
     activeJob.value = null
   }
@@ -418,6 +446,8 @@ const newTracksCount = computed(() => {
   if (!preview.value?.tracks) return 0
   return preview.value.tracks.filter(t => !t.in_library).length
 })
+
+const hasDuplicates = computed(() => inLibraryCount.value > 0 || alreadyInTgCount.value > 0)
 
 const isSelected = (url) => selectedUrls.value.has(url)
 
@@ -568,7 +598,16 @@ const handleStartImport = async () => {
     : null
 
   try {
-    const res = await ingestionApi.start(preview.value.url, urlsToImport)
+    const res = await ingestionApi.start(
+      preview.value.url,
+      urlsToImport,
+      null,
+      null,
+      false,
+      null,
+      null,
+      duplicateAction.value
+    )
     activeJob.value = res.data
     tasksStore.registerJob(res.data, {
       type: 'import',
@@ -1490,6 +1529,60 @@ onUnmounted(() => {
   background: #ff7700;
   border-radius: 2px;
   transition: width 0.2s ease;
+}
+
+.duplicate-policy-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--c-bg-1, #121212);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: var(--r-md, 12px);
+  box-shadow: inset 3px 3px 6px var(--sh-inset-dark, rgba(0, 0, 0, 0.5)),
+    inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.03));
+}
+
+.duplicate-policy-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--c-text-2, #b0b0b0);
+  margin-bottom: 8px;
+}
+
+.duplicate-policy-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dup-opt-btn {
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--c-text-2, #b0b0b0);
+  background: var(--c-bg-2, #1a1a1a);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.45)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.03));
+  transition: all 0.15s ease;
+}
+
+.dup-opt-btn:hover {
+  color: var(--c-text-1, #ffffff);
+  background: var(--c-bg-3, #222222);
+}
+
+.dup-opt-btn:active {
+  transform: scale(0.96);
+}
+
+.dup-opt-btn.active {
+  color: #ffffff;
+  background: var(--c-bg-1, #121212);
+  border-color: var(--c-accent, #1db954);
+  box-shadow: inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.5)),
+    0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.35));
 }
 
 .track-mini-meta {

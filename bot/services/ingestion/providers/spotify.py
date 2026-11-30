@@ -68,6 +68,57 @@ class SpotifyProvider(BaseMusicProvider):
             logger.debug(f"[Spotify] oEmbed fallback failed for {target_url}: {e}")
         return {}
 
+    async def _fetch_open_page_meta(self, entity_type: str, entity_id: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+        """Fallback parser for open.spotify.com meta tags (title, author, cover)."""
+        page_url = f"https://open.spotify.com/{entity_type}/{entity_id}"
+        headers = {
+            "User-Agent": self.USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        proxy = get_proxy_url()
+        try:
+            async with aiohttp.ClientSession(headers=headers, trust_env=True) as session:
+                async with session.get(page_url, timeout=aiohttp.ClientTimeout(total=12), proxy=proxy) as resp:
+                    if resp.status != 200:
+                        return None, None, None
+                    html = await resp.text()
+        except Exception as e:
+            logger.debug(f"[Spotify] Open page fallback failed for {page_url}: {e}")
+            return None, None, None
+
+        import html as html_lib
+
+        def _meta(prop: str) -> Optional[str]:
+            m = re.search(rf'<meta[^>]+(?:property|name)=["\']{re.escape(prop)}["\'][^>]+content=["\']([^"\']+)["\']', html, re.IGNORECASE)
+            if not m:
+                m = re.search(rf'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']{re.escape(prop)}["\']', html, re.IGNORECASE)
+            return html_lib.unescape(m.group(1)).strip() if m else None
+
+        og_title = _meta("og:title")
+        og_image = _meta("og:image")
+        musician = _meta("music:musician_description")
+        if musician:
+            return og_title, musician, og_image
+
+        og_desc = _meta("og:description") or ""
+        # Typical format: "Dubsidia · Song · 2012" or "Listen to X on Spotify. Dubsidia · Song · 2012."
+        cleaned_desc = re.sub(r"^Listen to .*? on Spotify\.\s*", "", og_desc, flags=re.IGNORECASE).strip()
+        if "·" in cleaned_desc:
+            candidate = cleaned_desc.split("·", 1)[0].strip()
+            if candidate:
+                return og_title, candidate, og_image
+
+        title_tag = re.search(r"<title>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
+        if title_tag:
+            raw_t = html_lib.unescape(title_tag.group(1)).strip()
+            # Format: "Elekktroshockk - Original Mix - song and lyrics by Dubsidia | Spotify"
+            m_by = re.search(r"\bby\s+(.+?)\s*\|\s*Spotify\s*$", raw_t, re.IGNORECASE)
+            if m_by:
+                return og_title, m_by.group(1).strip(), og_image
+
+        return og_title, None, og_image
+
     async def _fetch_embed_data(self, entity_type: str, entity_id: str) -> dict:
         """Fetch and extract __NEXT_DATA__ JSON from public Spotify embed page."""
         embed_url = f"https://open.spotify.com/embed/{entity_type}/{entity_id}"
@@ -117,10 +168,15 @@ class SpotifyProvider(BaseMusicProvider):
 
         clean_url = f"https://open.spotify.com/{etype_str}/{eid}"
         entity_data = {}
-        try:
-            entity_data = await self._fetch_embed_data(etype_str, eid)
-        except Exception as embed_err:
-            logger.warning(f"[Spotify] Embed fetch failed for {clean_url}: {embed_err}")
+        for attempt in range(2):
+            try:
+                entity_data = await self._fetch_embed_data(etype_str, eid)
+                if entity_data and (entity_data.get("artists") or entity_data.get("subtitle") or etype != EntityType.TRACK):
+                    break
+            except Exception as embed_err:
+                logger.warning(f"[Spotify] Embed fetch failed for {clean_url} (attempt {attempt + 1}): {embed_err}")
+            if attempt == 0:
+                await asyncio.sleep(0.5)
 
         title = entity_data.get("title") or entity_data.get("name")
         author = None
@@ -149,12 +205,26 @@ class SpotifyProvider(BaseMusicProvider):
                     title = oembed_data.get("title")
                 if not cover_url and oembed_data.get("thumbnail_url"):
                     cover_url = oembed_data.get("thumbnail_url")
+                if not author and oembed_data.get("author_name"):
+                    author = oembed_data.get("author_name")
                 if not entity_data:
                     entity_data = {
                         "title": title,
                         "name": title,
                         "id": eid,
                     }
+
+        # Fallback to open.spotify.com meta tags if author/title is still missing
+        if not title or title.strip() == "Spotify Item" or (etype == EntityType.TRACK and not author):
+            meta_title, meta_author, meta_cover = await self._fetch_open_page_meta(etype_str, eid)
+            if (not title or title.strip() == "Spotify Item") and meta_title:
+                title = meta_title
+            if not author and meta_author:
+                author = meta_author
+            if not cover_url and meta_cover:
+                cover_url = meta_cover
+            if title and not entity_data:
+                entity_data = {"title": title, "name": title, "id": eid}
 
         # Strict validation: never allow dummy fallbacks to silently leak into download engine
         if not title or title.strip().lower() in ("spotify item", "unknown"):

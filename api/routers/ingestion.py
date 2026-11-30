@@ -10,7 +10,7 @@ import tempfile
 import io
 import csv
 import json
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from pydantic import BaseModel
 
 import aiohttp
@@ -19,7 +19,7 @@ from aiogram import Bot
 from aiogram.enums import ParseMode
 from aiogram.types import FSInputFile, BufferedInputFile
 from aiogram.client.default import DefaultBotProperties
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -80,6 +80,7 @@ class QuickImportRequest(BaseModel):
     add_to_library: bool = False
     preview_only: bool = False
     is_drm_preview: Optional[bool] = False
+    duplicate_action: Literal["reuse", "skip", "redownload", "duplicate"] = "reuse"
 
 
 class QuickImportResponse(BaseModel):
@@ -171,6 +172,7 @@ class ExportifyStartRequest(BaseModel):
     playlist_name: Optional[str] = None
     target_playlist_id: Optional[int] = None
     cover_url: Optional[str] = None
+    duplicate_action: Literal["reuse", "skip", "redownload", "duplicate"] = "reuse"
 
 
 class PreviewRequest(BaseModel):
@@ -197,6 +199,7 @@ class StartImportRequest(BaseModel):
     create_playlist: bool = False
     playlist_name: Optional[str] = None
     cover_url: Optional[str] = None
+    duplicate_action: Literal["reuse", "skip", "redownload", "duplicate"] = "reuse"
 
 
 class JobResponse(BaseModel):
@@ -394,6 +397,7 @@ async def start_import(
         selected_urls=selected_urls,
         custom_tracks=custom_tracks,
         raw_data=entity.raw_data,
+        duplicate_action=req.duplicate_action,
     )
     if playlist_id:
         job.playlist_id = playlist_id
@@ -559,8 +563,8 @@ async def quick_import_track(
         )
 
     # Case B: If user wants full track (add_to_library=True) and full track already exists in DB
-    if not req.preview_only and existing_full:
-        if req.add_to_library:
+    if not req.preview_only and existing_full and req.duplicate_action in ("reuse", "skip"):
+        if req.add_to_library and req.duplicate_action == "reuse":
             await track_service.save_track(
                 user_id=user.id,
                 file_id=existing_full.file_id,
@@ -739,6 +743,16 @@ async def quick_import_track(
             album_name=effective_meta.album,
             source_provider=provider.name,
         )
+
+        # If user chose redownload, replace old track in their library with the newly downloaded one
+        if req.add_to_library and not actual_is_chunk and existing_full and req.duplicate_action == "redownload" and save_res.track_id != existing_full.id:
+            await db.execute(
+                delete(UserLibrary).where(
+                    UserLibrary.user_id == user.id,
+                    UserLibrary.track_id == existing_full.id,
+                )
+            )
+            await db.commit()
 
         # Auto-forward to user's Telegram backup channel ONLY if add_to_library is True and not chunk
         if req.add_to_library and not actual_is_chunk:
@@ -1704,6 +1718,7 @@ async def start_exportify_import(
         total_tracks=len(req.tracks),
         cover_url=cover,
         custom_tracks=custom_tracks_data,
+        duplicate_action=req.duplicate_action,
     )
     if playlist_id:
         job.playlist_id = playlist_id

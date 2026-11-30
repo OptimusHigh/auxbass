@@ -50,10 +50,55 @@
     
     <div class="sc-track-actions">
       <span v-if="item.duration" class="sc-track-duration">{{ formatDuration(item.duration) }}</span>
-      <button 
-        v-if="!isInLibrary"
-        class="sc-add-btn" 
-        :class="{ 
+      <div v-if="hasDuplicateState && !isDownloading && !isQueued" class="dup-action-wrap" @click.stop>
+        <button
+          class="sc-add-btn dup-trigger"
+          :class="{
+            'in-lib-btn': isInLibrary || item.in_library,
+            'sp-add': variant === 'spotify',
+            'yt-add': variant === 'youtube',
+          }"
+          @click="toggleDupMenu"
+          :title="isInLibrary || item.in_library ? 'Уже в медиатеке — выбрать действие' : 'Уже в базе TG — выбрать действие'"
+        >
+          <Check v-if="isInLibrary || item.in_library" :size="15" />
+          <MoreVertical v-else :size="15" />
+        </button>
+
+        <div v-if="showDupMenu" class="dup-popover">
+          <button
+            v-if="!isInLibrary && !item.in_library && item.already_in_tg"
+            class="dup-pop-item"
+            @click="selectDupAction('reuse')"
+          >
+            Взять из базы
+          </button>
+          <button
+            class="dup-pop-item"
+            @click="selectDupAction('redownload')"
+          >
+            {{ isInLibrary || item.in_library ? 'Перекачать с заменой' : 'Перекачать заново' }}
+          </button>
+          <button
+            v-if="isInLibrary || item.in_library"
+            class="dup-pop-item"
+            @click="selectDupAction('duplicate')"
+          >
+            Добавить ещё раз
+          </button>
+          <button
+            class="dup-pop-item muted"
+            @click="selectDupAction('skip')"
+          >
+            Ничего не делать
+          </button>
+        </div>
+      </div>
+
+      <button
+        v-else
+        class="sc-add-btn"
+        :class="{
           'sp-add': variant === 'spotify',
           'yt-add': variant === 'youtube',
           loading: isDownloading,
@@ -67,19 +112,16 @@
         <Clock v-else-if="isQueued" :size="15" />
         <Plus v-else :size="15" />
       </button>
-      <span v-else class="sc-added-badge" title="Уже в медиатеке">
-        <Check :size="16" />
-      </span>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { Music, Play, Check, CloudDownload, Clock, Plus } from 'lucide-vue-next'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { Music, Play, Check, CloudDownload, Clock, Plus, MoreVertical } from 'lucide-vue-next'
 import { formatDuration, getCoverUrl, CoverSize } from '@/utils'
 
-defineProps({
+const props = defineProps({
   item: {
     type: Object,
     required: true
@@ -110,9 +152,36 @@ defineProps({
   }
 })
 
-defineEmits(['play', 'add'])
+const emit = defineEmits(['play', 'add'])
 
 const coverError = ref(false)
+const showDupMenu = ref(false)
+
+const hasDuplicateState = computed(() => {
+  return Boolean(props.isInLibrary || props.item?.in_library || props.item?.already_in_tg)
+})
+
+const toggleDupMenu = () => {
+  showDupMenu.value = !showDupMenu.value
+}
+
+const selectDupAction = (action) => {
+  showDupMenu.value = false
+  if (action === 'skip') return
+  emit('add', { ...props.item, _duplicateAction: action })
+}
+
+const closeMenu = () => {
+  showDupMenu.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeMenu)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', closeMenu)
+})
 </script>
 
 <style scoped>
@@ -405,5 +474,53 @@ const coverError = ref(false)
   width: 14px;
   height: 14px;
   border-width: 1.5px;
+}
+
+.dup-action-wrap {
+  position: relative;
+}
+
+.sc-add-btn.in-lib-btn {
+  color: #1ed760;
+  border-color: rgba(30, 215, 96, 0.35);
+  background: rgba(30, 215, 96, 0.12);
+}
+
+.dup-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  min-width: 175px;
+  padding: 6px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--r-md, 12px);
+  box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.65), -2px -2px 6px rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: var(--z-contextmenu, 1100);
+}
+
+.dup-pop-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--c-text-1, #ffffff);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dup-pop-item:hover {
+  background: var(--c-bg-3, #222222);
+}
+
+.dup-pop-item.muted {
+  color: var(--c-text-2, #b0b0b0);
 }
 </style>

@@ -11,9 +11,10 @@ from typing import Optional
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.exceptions import TelegramBadRequest
+from sqlalchemy import select
 
 from shared.database import get_session
-from shared.models import User, Track
+from shared.models import User, Track, UserLibrary
 from shared.config import get_settings
 from bot.services.tracks import track_service
 from bot.services.ingestion import (
@@ -24,6 +25,7 @@ from bot.services.ingestion import (
     JobStatus,
     IngestionJob,
 )
+from bot.services.ingestion.pipeline import _find_existing_track, _find_existing_tracks_batch
 from bot.handlers.menu_keyboards import get_webapp_keyboard, get_deep_link_keyboard
 from bot.services.delivery import deliver_single_track, get_track_player_button
 
@@ -97,119 +99,213 @@ async def handle_music_url_message(message: Message):
 
     # 1. Single track flow
     if entity.entity_type == EntityType.TRACK:
-        await status_msg.edit_text(
-            f"⏳ <b>Скачиваю:</b> {entity.author} — {entity.title}...\n"
-            f"<i>Загрузка в высоком качестве и добавление в библиотеку Auxbass</i>",
-            parse_mode="HTML"
+        existing = await _find_existing_track(
+            entity.title,
+            entity.author or "",
+            allow_chunk=False,
+            url=url,
+            require_streamable=True,
         )
-
-        pipeline = IngestionPipeline(message.bot)
-        task = asyncio.create_task(pipeline.execute_job(job))
-        job_manager.register_task(job.id, task)
-
-        # Wait for track import
-        try:
-            await task
-        except Exception as e:
-            logger.error(f"Track ingestion task crashed: {e}")
-
-        if job.status == JobStatus.COMPLETED and job.imported_track_ids:
-            track_id = job.imported_track_ids[0]
-
-            # If audio was uploaded directly to this chat during pipeline,
-            # attach caption and player markup to that message to avoid sending duplicates
-            if job.uploaded_chat_id == message.chat.id and job.uploaded_message_id:
-                try:
-                    caption = (
-                        f"🎧 <b>{entity.author} — {entity.title}</b>\n\n"
-                        f"☁️ <i>{provider.name.title()}</i>"
+        if existing:
+            async with get_session() as session:
+                in_lib = await session.scalar(
+                    select(UserLibrary.id).where(
+                        UserLibrary.user_id == user.id,
+                        UserLibrary.track_id == existing.id,
                     )
-                    await message.bot.edit_message_caption(
-                        chat_id=message.chat.id,
-                        message_id=job.uploaded_message_id,
-                        caption=caption,
-                        parse_mode="HTML",
-                        reply_markup=get_track_player_button(track_id),
-                    )
-                except Exception as e:
-                    logger.debug(f"Could not edit caption on uploaded audio: {e}")
+                )
+            if in_lib:
+                kb = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="🔄 Перекачать с заменой", callback_data=f"ing_dup:{job.id}:redownload")],
+                    [InlineKeyboardButton(text="➕ Добавить ещё раз", callback_data=f"ing_dup:{job.id}:duplicate")],
+                    [InlineKeyboardButton(text="❌ Ничего не делать", callback_data=f"ing_dup:{job.id}:cancel")],
+                ])
+                status_text = (
+                    f"🎵 <b>{entity.author} — {entity.title}</b>\n\n"
+                    f"Этот трек уже есть в вашей библиотеке. Что сделать?"
+                )
+            else:
+                kb = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="📥 Взять из базы", callback_data=f"ing_dup:{job.id}:reuse")],
+                    [InlineKeyboardButton(text="🔄 Перекачать заново", callback_data=f"ing_dup:{job.id}:redownload")],
+                    [InlineKeyboardButton(text="❌ Ничего не делать", callback_data=f"ing_dup:{job.id}:cancel")],
+                ])
+                status_text = (
+                    f"🎵 <b>{entity.author} — {entity.title}</b>\n\n"
+                    f"Этот трек уже найден в общей базе. Что сделать?"
+                )
+            await status_msg.edit_text(status_text, reply_markup=kb, parse_mode="HTML")
+            return
 
+        await _run_single_track_job(
+            bot=message.bot,
+            chat_id=message.chat.id,
+            reply_to_message_id=message.message_id,
+            user_id=user.id,
+            status_msg=status_msg,
+            job=job,
+        )
+        return
+
+    # 2. Playlist / Album flow
+    try:
+        tracks_meta = await provider.fetch_tracklist(entity)
+    except Exception:
+        tracks_meta = []
+
+    if tracks_meta:
+        existing_map = await _find_existing_tracks_batch(tracks_meta, allow_chunk=False, require_streamable=True)
+        dup_count = sum(1 for item in existing_map.values() if item is not None)
+        if dup_count > 0:
+            is_album = (entity.entity_type == EntityType.ALBUM)
+            type_label = "Альбом" if is_album else "Плейлист"
+            type_icon = "💿" if is_album else "📁"
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="📥 Взять найденные из базы", callback_data=f"ing_dup:{job.id}:reuse")],
+                [InlineKeyboardButton(text="⏭ Пропустить дубликаты", callback_data=f"ing_dup:{job.id}:skip")],
+                [InlineKeyboardButton(text="🔄 Перекачать все заново", callback_data=f"ing_dup:{job.id}:redownload")],
+                [InlineKeyboardButton(text="➕ Добавить дубликаты ещё раз", callback_data=f"ing_dup:{job.id}:duplicate")],
+                [InlineKeyboardButton(text="❌ Ничего не делать", callback_data=f"ing_dup:{job.id}:cancel")],
+            ])
+            await status_msg.edit_text(
+                f"{type_icon} <b>{entity.title}</b>\n"
+                f"👤 Автор: <b>{entity.author}</b>\n"
+                f"🎵 Треков: <b>{len(tracks_meta)}</b>, уже в базе: <b>{dup_count}</b>\n\n"
+                f"Выберите действие для уже найденных треков {type_label.lower()}а:",
+                reply_markup=kb,
+                parse_mode="HTML",
+            )
+            return
+
+    await _run_collection_job(
+        bot=message.bot,
+        status_msg=status_msg,
+        job=job,
+    )
+
+
+async def _run_single_track_job(
+    bot,
+    chat_id: int,
+    reply_to_message_id: Optional[int],
+    user_id: int,
+    status_msg: Message,
+    job: IngestionJob,
+):
+    """Execute single track ingestion job and deliver result to chat."""
+    author = job.author or ""
+    title = job.title
+    provider_name = job.provider_name
+
+    await status_msg.edit_text(
+        f"⏳ <b>Обрабатываю:</b> {author} — {title}...\n"
+        f"<i>Добавление в библиотеку Auxbass</i>",
+        parse_mode="HTML"
+    )
+
+    pipeline = IngestionPipeline(bot)
+    task = asyncio.create_task(pipeline.execute_job(job))
+    job_manager.register_task(job.id, task)
+
+    try:
+        await task
+    except Exception as e:
+        logger.error(f"Track ingestion task crashed: {e}")
+
+    if job.status == JobStatus.COMPLETED and job.imported_track_ids:
+        track_id = job.imported_track_ids[0]
+        if job.uploaded_chat_id == chat_id and job.uploaded_message_id:
+            try:
+                caption = (
+                    f"🎧 <b>{author} — {title}</b>\n\n"
+                    f"☁️ <i>{provider_name.title()}</i>"
+                )
+                await bot.edit_message_caption(
+                    chat_id=chat_id,
+                    message_id=job.uploaded_message_id,
+                    caption=caption,
+                    parse_mode="HTML",
+                    reply_markup=get_track_player_button(track_id),
+                )
+            except Exception as e:
+                logger.debug(f"Could not edit caption on uploaded audio: {e}")
+
+            try:
+                await status_msg.delete()
+            except Exception:
+                pass
+        else:
+            delivered = await deliver_single_track(
+                bot=bot,
+                chat_id=chat_id,
+                track_id=track_id,
+                user_id=user_id,
+                reply_to_message_id=reply_to_message_id,
+                send_failure_message=False,
+            )
+            if delivered:
                 try:
                     await status_msg.delete()
                 except Exception:
                     pass
             else:
-                # Track was either deduplicated from existing DB or uploaded to buffer chat.
-                # Send audio directly to the user's chat!
-                delivered = await deliver_single_track(
-                    bot=message.bot,
-                    chat_id=message.chat.id,
-                    track_id=track_id,
-                    user_id=user.id,
-                    reply_to_message_id=message.message_id,
-                    send_failure_message=False,
-                )
-                if delivered:
+                re_sourced = False
+                try:
+                    async with get_session() as s:
+                        t = await s.get(Track, track_id)
+                        is_dead = bool(t and t.is_unavailable)
+
+                    if is_dead:
+                        logger.info(f"[Ingestion] Existing track {track_id} had dead file_id. Auto re-sourcing audio stream...")
+                        await status_msg.edit_text(
+                            f"⏳ <b>Восстанавливаю аудиопоток:</b> {author} — {title}...\n"
+                            f"<i>Старая ссылка Telegram устарела, скачиваю свежий поток</i>",
+                            parse_mode="HTML"
+                        )
+                        fixed_track = await track_service.re_source_audio(
+                            bot=bot,
+                            track_id=track_id,
+                            user_id=user_id,
+                            target_chat_id=chat_id,
+                        )
+                        if fixed_track:
+                            re_sourced = True
+                except Exception as re_err:
+                    logger.error(f"[Ingestion] Auto re-source failed for track {track_id}: {re_err}")
+
+                if re_sourced:
                     try:
                         await status_msg.delete()
                     except Exception:
                         pass
                 else:
-                    # Check if the existing track had an invalid/dead Telegram file_id
-                    re_sourced = False
-                    try:
-                        async with get_session() as s:
-                            t = await s.get(Track, track_id)
-                            is_dead = bool(t and t.is_unavailable)
+                    await status_msg.edit_text(
+                        f"✅ <b>Трек добавлен в библиотеку!</b>\n\n"
+                        f"🎵 <b>{author} — {title}</b>\n"
+                        f"☁️ Источник: <i>{provider_name.title()}</i>",
+                        reply_markup=get_deep_link_keyboard(f"track_{track_id}", "▶️ Слушать в плеере"),
+                        parse_mode="HTML"
+                    )
+    elif job.status == JobStatus.COMPLETED and job.skipped_tracks > 0:
+        await status_msg.edit_text("⏭ Трек пропущен.", parse_mode="HTML")
+    else:
+        err = job.error_message or "Не удалось обработать аудиофайл"
+        await status_msg.edit_text(
+            f"❌ Ошибка при импорте трека: {err}",
+            parse_mode="HTML"
+        )
 
-                        if is_dead:
-                            logger.info(f"[Ingestion] Existing track {track_id} had dead file_id. Auto re-sourcing audio stream...")
-                            await status_msg.edit_text(
-                                f"⏳ <b>Восстанавливаю аудиопоток:</b> {entity.author} — {entity.title}...\n"
-                                f"<i>Старая ссылка Telegram устарела, скачиваю свежий поток</i>",
-                                parse_mode="HTML"
-                            )
-                            fixed_track = await track_service.re_source_audio(
-                                bot=message.bot,
-                                track_id=track_id,
-                                user_id=user.id,
-                                target_chat_id=message.chat.id,
-                            )
-                            if fixed_track:
-                                re_sourced = True
-                    except Exception as re_err:
-                        logger.error(f"[Ingestion] Auto re-source failed for track {track_id}: {re_err}")
 
-                    if re_sourced:
-                        try:
-                            await status_msg.delete()
-                        except Exception:
-                            pass
-                    else:
-                        await status_msg.edit_text(
-                            f"✅ <b>Трек добавлен в библиотеку!</b>\n\n"
-                            f"🎵 <b>{entity.author} — {entity.title}</b>\n"
-                            f"☁️ Источник: <i>{provider.name.title()}</i>",
-                            reply_markup=get_deep_link_keyboard(f"track_{track_id}", "▶️ Слушать в плеере"),
-                            parse_mode="HTML"
-                        )
-        else:
-            err = job.error_message or "Не удалось обработать аудиофайл"
-            await status_msg.edit_text(
-                f"❌ Ошибка при импорте трека: {err}",
-                parse_mode="HTML"
-            )
-        return
-
-    # 2. Playlist / Album flow
-    is_album = (entity.entity_type == EntityType.ALBUM)
+async def _run_collection_job(bot, status_msg: Message, job: IngestionJob):
+    """Execute album or playlist ingestion job with live progress."""
+    is_album = (job.entity_type == EntityType.ALBUM.value)
     type_label = "Альбом" if is_album else "Плейлист"
     type_icon = "💿" if is_album else "📁"
 
     await status_msg.edit_text(
-        f"{type_icon} <b>{entity.title}</b>\n"
-        f"👤 Автор: <b>{entity.author}</b>\n"
-        f"🎵 Найдено треков: <b>{entity.track_count}</b>\n\n"
+        f"{type_icon} <b>{job.title}</b>\n"
+        f"👤 Автор: <b>{job.author}</b>\n"
+        f"🎵 Найдено треков: <b>{job.total_tracks}</b>\n\n"
         f"⏳ <i>Начинаю импорт {type_label.lower()}а в библиотеку Auxbass...</i>",
         parse_mode="HTML"
     )
@@ -219,7 +315,6 @@ async def handle_music_url_message(message: Message):
     async def on_progress(updated_job: IngestionJob):
         nonlocal last_edit_time
         now = time.time()
-        # Debounce message edits to avoid Telegram FloodWait (every 3 seconds max)
         if now - last_edit_time < 3.0 and updated_job.status == JobStatus.IN_PROGRESS:
             return
 
@@ -228,7 +323,7 @@ async def handle_music_url_message(message: Message):
         cur = updated_job.current_track_title or ""
 
         text = (
-            f"{type_icon} <b>Импорт {type_label.lower()}а: {entity.title}</b>\n"
+            f"{type_icon} <b>Импорт {type_label.lower()}а: {job.title}</b>\n"
             f"📊 Прогресс: <b>{updated_job.processed_tracks}/{updated_job.total_tracks}</b> ({pct}%)\n"
         )
         if cur:
@@ -239,11 +334,10 @@ async def handle_music_url_message(message: Message):
         except TelegramBadRequest:
             pass
 
-    pipeline = IngestionPipeline(message.bot)
+    pipeline = IngestionPipeline(bot)
     task = asyncio.create_task(pipeline.execute_job(job, progress_callback=on_progress))
     job_manager.register_task(job.id, task)
 
-    # Let it run in background so bot doesn't block long playlists
     async def wait_and_finish():
         try:
             await task
@@ -282,10 +376,10 @@ async def handle_music_url_message(message: Message):
             try:
                 await status_msg.edit_text(
                     f"✅ <b>{type_label} успешно импортирован!</b>\n\n"
-                    f"{type_icon} <b>{entity.title}</b>\n"
-                    f"👤 Автор: <b>{entity.author}</b>\n"
+                    f"{type_icon} <b>{job.title}</b>\n"
+                    f"👤 Автор: <b>{job.author}</b>\n"
                     f"🎵 Добавлено треков: <b>{len(job.imported_track_ids)}</b> из {job.total_tracks}\n"
-                    f"☁️ Источник: <i>{provider.name.title()}</i>",
+                    f"☁️ Источник: <i>{job.provider_name.title()}</i>",
                     reply_markup=kb,
                     parse_mode="HTML"
                 )
@@ -303,3 +397,58 @@ async def handle_music_url_message(message: Message):
                 pass
 
     asyncio.create_task(wait_and_finish())
+
+
+@router.callback_query(F.data.startswith("ing_dup:"))
+async def handle_duplicate_choice(callback: CallbackQuery):
+    """Handle user's choice when duplicate track(s) are found in DB."""
+    parts = callback.data.split(":", 2)
+    if len(parts) != 3:
+        await callback.answer("Некорректные данные", show_alert=True)
+        return
+
+    _, job_id, action = parts
+    job = job_manager.get_job(job_id)
+    if not job:
+        await callback.answer("Задача устарела, отправьте ссылку заново", show_alert=True)
+        return
+
+    if job.user_id != callback.from_user.id:
+        await callback.answer("Эта кнопка не для вас", show_alert=True)
+        return
+
+    if job.status != JobStatus.PENDING:
+        await callback.answer("Импорт уже запущен или завершён")
+        return
+
+    if action == "cancel":
+        job_manager.cancel_job(job.id)
+        await callback.answer("Отменено")
+        try:
+            await callback.message.edit_text("⏭ Импорт отменён.", parse_mode="HTML")
+        except TelegramBadRequest:
+            pass
+        return
+
+    if action not in ("reuse", "skip", "redownload", "duplicate"):
+        await callback.answer("Неизвестное действие", show_alert=True)
+        return
+
+    job.duplicate_action = action
+    await callback.answer()
+
+    if job.entity_type == EntityType.TRACK.value:
+        await _run_single_track_job(
+            bot=callback.bot,
+            chat_id=callback.message.chat.id,
+            reply_to_message_id=None,
+            user_id=callback.from_user.id,
+            status_msg=callback.message,
+            job=job,
+        )
+    else:
+        await _run_collection_job(
+            bot=callback.bot,
+            status_msg=callback.message,
+            job=job,
+        )

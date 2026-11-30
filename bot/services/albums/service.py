@@ -411,7 +411,7 @@ class AlbumService:
                 return None
             
             album_info = await lastfm_client.get_album_info(artist_name, album_name)
-            if not album_info:
+            if not isinstance(album_info, dict):
                 return None
             
             tracks = album_info.get("tracks", [])
