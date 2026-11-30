@@ -71,20 +71,28 @@ class SpotifyProvider(BaseMusicProvider):
     async def _fetch_open_page_meta(self, entity_type: str, entity_id: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
         """Fallback parser for open.spotify.com meta tags (title, author, cover)."""
         page_url = f"https://open.spotify.com/{entity_type}/{entity_id}"
-        headers = {
-            "User-Agent": self.USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-        }
         proxy = get_proxy_url()
-        try:
-            async with aiohttp.ClientSession(headers=headers, trust_env=True) as session:
-                async with session.get(page_url, timeout=aiohttp.ClientTimeout(total=12), proxy=proxy) as resp:
-                    if resp.status != 200:
-                        return None, None, None
-                    html = await resp.text()
-        except Exception as e:
-            logger.debug(f"[Spotify] Open page fallback failed for {page_url}: {e}")
+        html = None
+        for ua in (
+            "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+            "facebookexternalhit/1.1",
+        ):
+            headers = {
+                "User-Agent": ua,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+            try:
+                async with aiohttp.ClientSession(headers=headers, trust_env=True) as session:
+                    async with session.get(page_url, timeout=aiohttp.ClientTimeout(total=12), proxy=proxy) as resp:
+                        if resp.status == 200:
+                            html = await resp.text()
+                            if html:
+                                break
+            except Exception as e:
+                logger.debug(f"[Spotify] Open page fallback failed for {page_url}: {e}")
+
+        if not html:
             return None, None, None
 
         import html as html_lib
