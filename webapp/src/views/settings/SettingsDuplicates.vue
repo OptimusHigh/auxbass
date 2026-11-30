@@ -20,7 +20,7 @@
             Дубликатов в медиатеке из {{ totalTracks }} треков не найдено
           </template>
           <template v-else>
-            Найдено {{ groups.length }} групп дубликатов из {{ totalTracks }} треков
+            Найдено {{ groups.length }} групп дубликатов из {{ totalTracks }} треков. Выберите копию, которую нужно оставить, и удалите лишние.
           </template>
         </div>
 
@@ -66,9 +66,16 @@
               v-for="(track, idx) in group.tracks"
               :key="track.id"
               class="dup-track-row"
-              :class="{ keep: selectedKeep[group.key] === track.id }"
+              :class="{
+                keep: selectedKeep[group.key] === track.id,
+                remove: selectedKeep[group.key] !== track.id,
+              }"
               @click="selectedKeep[group.key] = track.id"
             >
+              <div class="dup-radio" :class="{ checked: selectedKeep[group.key] === track.id }">
+                <Check v-if="selectedKeep[group.key] === track.id" :size="12" />
+              </div>
+
               <button
                 type="button"
                 class="dup-play-btn"
@@ -95,13 +102,20 @@
                   </span>
                 </div>
                 <div class="dup-track-sub">
-                  ID {{ track.id }} • {{ formatDate(track.created_at) }}
+                  <span>ID {{ track.id }}</span>
+                  <span v-if="formatDate(track.added_at || track.created_at)">
+                    • {{ formatDate(track.added_at || track.created_at) }}
+                  </span>
                 </div>
               </div>
 
               <div class="dup-keep-indicator">
-                <Check v-if="selectedKeep[group.key] === track.id" :size="15" />
-                <span v-else class="keep-hint">Оставить</span>
+                <span v-if="selectedKeep[group.key] === track.id" class="status-tag keep">
+                  Останется
+                </span>
+                <span v-else class="status-tag remove">
+                  Удалится
+                </span>
               </div>
             </div>
           </div>
@@ -393,6 +407,49 @@ const formatDate = (iso) => {
   background: var(--c-bg-1, #121212);
   border-color: var(--c-accent, #1db954);
   box-shadow: 0 0 10px rgba(29, 185, 84, 0.2);
+}
+
+.dup-track-row.remove {
+  opacity: 0.78;
+}
+
+.dup-track-row.remove:hover {
+  opacity: 1;
+}
+
+.dup-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  transition: all 0.15s ease;
+}
+
+.dup-radio.checked {
+  background: var(--c-accent, #1db954);
+  border-color: var(--c-accent, #1db954);
+}
+
+.status-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.status-tag.keep {
+  color: var(--c-accent, #1db954);
+  background: rgba(29, 185, 84, 0.15);
+}
+
+.status-tag.remove {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
 }
 
 .dup-play-btn {
