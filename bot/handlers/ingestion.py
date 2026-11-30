@@ -102,6 +102,7 @@ async def handle_music_url_message(message: Message):
         existing = await _find_existing_track(
             entity.title,
             entity.author or "",
+            duration=None,
             allow_chunk=False,
             url=url,
             require_streamable=True,
