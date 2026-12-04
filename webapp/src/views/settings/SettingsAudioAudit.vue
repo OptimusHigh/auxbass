@@ -92,10 +92,30 @@
               type="button"
               class="audit-action-btn primary"
               :disabled="busyTrackId === item.track_id"
+              @click="renameItem(item, true)"
+            >
+              <Sparkles :size="13" />
+              <span>{{ busyAction === 'rename_dl' && busyTrackId === item.track_id ? 'Обработка...' : 'Исправить и скачать нужный' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="audit-action-btn"
+              :disabled="busyTrackId === item.track_id"
+              @click="renameItem(item, false)"
+            >
+              <Pencil :size="13" />
+              <span>{{ busyAction === 'rename' && busyTrackId === item.track_id ? 'Сохранение...' : 'Переименовать' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="audit-action-btn"
+              :disabled="busyTrackId === item.track_id"
               @click="redownloadItem(item)"
             >
               <Download :size="13" />
-              <span>{{ busyAction === 'redownload' && busyTrackId === item.track_id ? 'Загрузка...' : 'Перекачать' }}</span>
+              <span>{{ busyAction === 'redownload' && busyTrackId === item.track_id ? 'Загрузка...' : 'Заменить файл' }}</span>
             </button>
 
             <button
@@ -126,7 +146,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { AudioLines, RefreshCw, Square, Play, Download, Check, Trash2 } from 'lucide-vue-next'
+import { AudioLines, RefreshCw, Square, Play, Sparkles, Pencil, Download, Check, Trash2 } from 'lucide-vue-next'
 import { tracksApi } from '@/api/client'
 import { usePlayerStore } from '@/stores/player'
 import { useLibraryStore } from '@/stores/library'
@@ -230,6 +250,27 @@ const playItem = (item, idx) => {
     file_id: m.file_id,
   }))
   playerStore.playTrack(queue[idx], queue, idx)
+}
+
+const renameItem = async (item, downloadDesired) => {
+  busyTrackId.value = item.track_id
+  busyAction.value = downloadDesired ? 'rename_dl' : 'rename'
+  try {
+    await tracksApi.renameAudioAuditTrack(item.track_id, downloadDesired)
+    audit.value.mismatches = audit.value.mismatches.filter((m) => m.track_id !== item.track_id)
+    await libraryStore.fetchTracks({ refresh: true })
+    uiStore.showToast(
+      downloadDesired
+        ? `Переименовано в «${item.shazam_title}» и скачан «${item.title}»`
+        : `Трек переименован в «${item.shazam_title}»`,
+      'success'
+    )
+  } catch (err) {
+    uiStore.showToast(err.response?.data?.detail || 'Не удалось исправить трек', 'error')
+  } finally {
+    busyTrackId.value = null
+    busyAction.value = null
+  }
 }
 
 const redownloadItem = async (item) => {

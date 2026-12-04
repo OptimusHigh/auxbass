@@ -18,8 +18,8 @@ from sqlalchemy import select, update
 
 from shared.bot_factory import create_bot
 from shared.database import get_session
-from shared.matching import fuzzy_match_artist, fuzzy_match_title, normalize_title
-from shared.models import ForwardSourceType, Track, UserLibrary
+from shared.matching import fuzzy_match_artist, fuzzy_match_title, normalize_artist, normalize_title
+from shared.models import EnrichmentStatus, ForwardSourceType, LibrarySource, Track, UserLibrary, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +266,120 @@ class AudioAuditService:
 
         self.remove_mismatch(user_id, track_id)
         return {"ok": True, "track_id": track_id}
+
+    async def rename_and_download_desired(
+        self,
+        user_id: int,
+        track_id: int,
+        download_desired: bool = True,
+    ) -> Dict[str, Any]:
+        """Rename existing track in DB & channels to Shazam's actual title/artist, and optionally download the desired track."""
+        from bot.services.channels import get_channel_service
+        from bot.services.ingestion.audio_resolver import audio_resolver
+        from bot.services.ingestion.base import TrackMetadata
+        from bot.services.tracks import track_service
+
+        state = self._load_state(user_id)
+        mismatch = next((m for m in (state.get("mismatches") or []) if m.get("track_id") == track_id), None)
+        if not mismatch or not mismatch.get("shazam_title"):
+            raise ValueError("Информация Shazam для этого трека не найдена")
+
+        new_title = mismatch["shazam_title"].strip()
+        new_artist = (mismatch.get("shazam_artist") or "Unknown Artist").strip()
+
+        async with get_session() as db:
+            row = (
+                await db.execute(
+                    select(Track, UserLibrary)
+                    .join(UserLibrary, UserLibrary.track_id == Track.id)
+                    .where(UserLibrary.user_id == user_id, Track.id == track_id)
+                )
+            ).first()
+            if not row:
+                raise ValueError("Трек не найден в вашей медиатеке")
+            track, _ = row
+            old_title = track.title
+            old_artist = track.artist
+            old_duration = track.duration
+
+            await db.execute(
+                update(Track)
+                .where(Track.id == track_id)
+                .values(
+                    title=new_title,
+                    artist=new_artist,
+                    normalized_artist=normalize_artist(new_artist),
+                    file_name=f"{new_artist} - {new_title}.mp3",
+                    enrichment_status=EnrichmentStatus.PENDING,
+                    updated_at=utcnow(),
+                )
+            )
+            await db.commit()
+
+        try:
+            ch_svc = get_channel_service()
+            await ch_svc.update_channel_message(track_id)
+        except Exception as exc:
+            logger.debug(f"[AudioAudit] Channel caption update failed for track {track_id}: {exc}")
+
+        new_track_id = None
+        if download_desired:
+            target_meta = TrackMetadata(
+                provider_name="audio_audit",
+                url="",
+                title=old_title,
+                artist=old_artist,
+                duration=old_duration,
+            )
+            bot = create_bot()
+            try:
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    downloaded = await audio_resolver.resolve_and_download(target_meta, tmp_dir)
+                    audio_file = FSInputFile(downloaded.audio_path, filename=f"{old_artist} - {old_title}.mp3")
+                    thumb_file = (
+                        FSInputFile(downloaded.cover_path)
+                        if downloaded.cover_path and os.path.exists(downloaded.cover_path)
+                        else None
+                    )
+                    sent = await bot.send_audio(
+                        chat_id=user_id,
+                        audio=audio_file,
+                        title=old_title,
+                        performer=old_artist,
+                        duration=downloaded.metadata.duration,
+                        thumbnail=thumb_file,
+                    )
+                    if not sent.audio:
+                        raise RuntimeError("Telegram не вернул объект аудио после загрузки")
+
+                    save_result = await track_service.save_track(
+                        user_id=user_id,
+                        file_id=sent.audio.file_id,
+                        file_unique_id=sent.audio.file_unique_id,
+                        title=old_title,
+                        artist=old_artist,
+                        duration=sent.audio.duration or downloaded.metadata.duration,
+                        file_size=sent.audio.file_size or downloaded.file_size,
+                        mime_type=sent.audio.mime_type or "audio/mpeg",
+                        file_name=f"{old_artist} - {old_title}.mp3",
+                        forward_source_type=ForwardSourceType.BOT,
+                        forward_source_name="audio_audit",
+                        library_source=LibrarySource.UPLOADED,
+                        enrich=True,
+                        cover_url=downloaded.metadata.cover_url,
+                    )
+                    new_track_id = save_result.track_id
+            finally:
+                await bot.session.close()
+
+        self.remove_mismatch(user_id, track_id)
+        return {
+            "ok": True,
+            "renamed_track_id": track_id,
+            "new_title": new_title,
+            "new_artist": new_artist,
+            "new_track_id": new_track_id,
+        }
 
     async def _run_scan_loop(self, user_id: int, include_all: bool) -> None:
         state = self._load_state(user_id)

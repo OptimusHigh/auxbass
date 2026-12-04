@@ -554,6 +554,11 @@ class AudioAuditTrackRequest(BaseModel):
     track_id: int
 
 
+class AudioAuditRenameRequest(BaseModel):
+    track_id: int
+    download_desired: bool = True
+
+
 @router.post("/audio-audit/start")
 async def start_audio_audit(
     req: AudioAuditStartRequest = AudioAuditStartRequest(),
@@ -614,6 +619,26 @@ async def redownload_audio_audit_track(
         raise HTTPException(status_code=404, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Не удалось перекачать трек: {exc}")
+
+
+@router.post("/audio-audit/rename-and-download")
+async def rename_and_download_audio_audit_track(
+    req: AudioAuditRenameRequest,
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Rename mismatched track to its real Shazam title/artist in DB & channels, and optionally download the desired track."""
+    from bot.services.audio_audit import audio_audit_service
+
+    try:
+        return await audio_audit_service.rename_and_download_desired(
+            user.id,
+            req.track_id,
+            download_desired=req.download_desired,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Не удалось исправить трек: {exc}")
 
 
 @router.get("/{track_id}", response_model=TrackResponse)

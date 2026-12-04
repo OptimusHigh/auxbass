@@ -22,6 +22,10 @@ export const tracksApi = {
   stopAudioAudit: () => api.post('/library/audio-audit/stop'),
   ignoreAudioAuditTrack: (trackId) => api.post('/library/audio-audit/ignore', { track_id: trackId }),
   redownloadAudioAuditTrack: nonCacheable((trackId) => api.post('/library/audio-audit/redownload', { track_id: trackId }), 'track'),
+  renameAudioAuditTrack: nonCacheable((trackId, downloadDesired = true) => api.post('/library/audio-audit/rename-and-download', {
+    track_id: trackId,
+    download_desired: downloadDesired,
+  }), 'track'),
   // Bypass cache when sort_by is 'random' to get fresh shuffled order each time
   // Add timestamp to ensure truly random results on every call
   getAllIds: (params = {}) => api.get('/tracks/ids', { 
