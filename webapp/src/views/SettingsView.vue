@@ -10,6 +10,7 @@
     <SettingsPrivacy />
     <SettingsPlayback />
     <SettingsDuplicates />
+    <SettingsAudioAudit />
     <SettingsAppearance />
     <SettingsAbout />
   </div>
@@ -26,6 +27,7 @@ import SettingsSpotify from './settings/SettingsSpotify.vue'
 import SettingsPrivacy from './settings/SettingsPrivacy.vue'
 import SettingsPlayback from './settings/SettingsPlayback.vue'
 import SettingsDuplicates from './settings/SettingsDuplicates.vue'
+import SettingsAudioAudit from './settings/SettingsAudioAudit.vue'
 import SettingsAppearance from './settings/SettingsAppearance.vue'
 import SettingsAbout from './settings/SettingsAbout.vue'
 

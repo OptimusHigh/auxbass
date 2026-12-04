@@ -468,6 +468,26 @@ def test_audio_resolver_rejects_different_title_by_same_artist():
     assert [c["webpage_url"] for c in ranked] == ["https://www.youtube.com/watch?v=dFn8h3_AUjA"]
 
 
+def test_audio_audit_classify_shazam_match():
+    from bot.services.audio_audit import classify_shazam_match
+
+    assert classify_shazam_match("All For You", "Spira me", None)["status"] == "unrecognized"
+
+    matched = classify_shazam_match(
+        "All For You",
+        "Spira me, with3r",
+        {"title": "All For You", "subtitle": "Spira me & with3r"},
+    )
+    assert matched["status"] == "match"
+
+    mismatched = classify_shazam_match(
+        "nedaj feat. 1klas",
+        "hartracer",
+        {"title": "Почему", "subtitle": "1.Kla$"},
+    )
+    assert mismatched["status"] == "mismatch"
+
+
 @pytest.mark.asyncio
 async def test_soundcloud_drm_fallback_to_audio_resolver(monkeypatch):
     from bot.services.ingestion.providers.soundcloud import SoundCloudProvider

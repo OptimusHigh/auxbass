@@ -545,6 +545,77 @@ async def auto_resolve_library_duplicates(
     return {"ok": True, "resolved_groups": resolved_groups, "deleted_count": deleted_total}
 
 
+class AudioAuditStartRequest(BaseModel):
+    include_all: bool = False
+    rescan: bool = False
+
+
+class AudioAuditTrackRequest(BaseModel):
+    track_id: int
+
+
+@router.post("/audio-audit/start")
+async def start_audio_audit(
+    req: AudioAuditStartRequest = AudioAuditStartRequest(),
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Start background Shazam audio audit for the current user's library."""
+    from bot.services.audio_audit import audio_audit_service
+
+    return await audio_audit_service.start_scan(
+        user.id,
+        include_all=req.include_all,
+        rescan=req.rescan,
+    )
+
+
+@router.get("/audio-audit/status")
+async def get_audio_audit_status(
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Get current audio audit progress and detected mismatches."""
+    from bot.services.audio_audit import audio_audit_service
+
+    return audio_audit_service.get_status(user.id)
+
+
+@router.post("/audio-audit/stop")
+async def stop_audio_audit(
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Cancel a running audio audit scan."""
+    from bot.services.audio_audit import audio_audit_service
+
+    return await audio_audit_service.stop_scan(user.id)
+
+
+@router.post("/audio-audit/ignore")
+async def ignore_audio_audit_track(
+    req: AudioAuditTrackRequest,
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Mark a track as verified/ignored so it is excluded from mismatches."""
+    from bot.services.audio_audit import audio_audit_service
+
+    return audio_audit_service.ignore_track(user.id, req.track_id)
+
+
+@router.post("/audio-audit/redownload")
+async def redownload_audio_audit_track(
+    req: AudioAuditTrackRequest,
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Re-resolve and replace audio file for a mismatched track."""
+    from bot.services.audio_audit import audio_audit_service
+
+    try:
+        return await audio_audit_service.redownload_track(user.id, req.track_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Не удалось перекачать трек: {exc}")
+
+
 @router.get("/{track_id}", response_model=TrackResponse)
 async def get_track(
     track_id: int,

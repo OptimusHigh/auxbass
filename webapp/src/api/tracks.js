@@ -17,6 +17,11 @@ export const tracksApi = {
     delete_track_ids: deleteTrackIds,
   }), 'track'),
   autoResolveDuplicates: nonCacheable(() => api.post('/library/duplicates/auto-resolve'), 'track'),
+  startAudioAudit: (payload = {}) => api.post('/library/audio-audit/start', payload),
+  getAudioAuditStatus: () => api.get('/library/audio-audit/status', { bypassCache: true }),
+  stopAudioAudit: () => api.post('/library/audio-audit/stop'),
+  ignoreAudioAuditTrack: (trackId) => api.post('/library/audio-audit/ignore', { track_id: trackId }),
+  redownloadAudioAuditTrack: nonCacheable((trackId) => api.post('/library/audio-audit/redownload', { track_id: trackId }), 'track'),
   // Bypass cache when sort_by is 'random' to get fresh shuffled order each time
   // Add timestamp to ensure truly random results on every call
   getAllIds: (params = {}) => api.get('/tracks/ids', { 
