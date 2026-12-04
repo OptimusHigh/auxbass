@@ -361,6 +361,37 @@ async def _build_global_recap(db: AsyncSession, year: int) -> Dict[str, Any]:
         ),
     }
 
+    top_users_rows = (
+        await db.execute(
+            text(
+                """
+                SELECT
+                    COALESCE(NULLIF(TRIM(u.custom_nickname), ''), NULLIF(TRIM(u.username), ''), TRIM(u.first_name), 'Слушатель') AS display_name,
+                    COUNT(ul.id) AS tracks_count,
+                    COALESCE(SUM(ul.play_count), 0) AS plays_count,
+                    COALESCE(SUM(ul.is_liked), 0) AS likes_count
+                FROM users u
+                JOIN user_library ul ON ul.user_id = u.id
+                WHERE COALESCE(u.hide_profile, 0) = 0
+                  AND COALESCE(u.hide_from_search, 0) = 0
+                GROUP BY u.id
+                HAVING tracks_count > 0
+                ORDER BY tracks_count DESC, plays_count DESC
+                LIMIT 5
+                """
+            )
+        )
+    ).mappings().all()
+    top_users = [
+        {
+            "name": r["display_name"],
+            "tracks_count": int(r["tracks_count"] or 0),
+            "plays_count": int(r["plays_count"] or 0),
+            "likes_count": int(r["likes_count"] or 0),
+        }
+        for r in top_users_rows
+    ]
+
     return {
         "year": year,
         "overview": overview,
@@ -375,6 +406,7 @@ async def _build_global_recap(db: AsyncSession, year: int) -> Dict[str, Any]:
         "top_genres": top_genres,
         "top_artists": top_artists,
         "top_tracks": top_tracks,
+        "top_users": top_users,
         "records": records,
     }
 
