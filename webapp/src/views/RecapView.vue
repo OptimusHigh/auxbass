@@ -1,6 +1,7 @@
 <template>
   <div
     class="recap-overlay"
+    :class="{ 'is-dashboard': isDesktopDashboard }"
     @keydown.left.prevent="isDesktopDashboard ? null : prevSlide()"
     @keydown.right.prevent="isDesktopDashboard ? null : nextSlide()"
     @keydown.space.prevent="isDesktopDashboard ? null : togglePause()"
@@ -288,7 +289,7 @@
             <div class="chart-block" v-if="recap.top_tracks.length">
               <div class="chart-block-title">Чаще всего включали</div>
               <div class="rank-list">
-                <div v-for="(track, idx) in recap.top_tracks.slice(0, 4)" :key="track.id" class="neu-rank-item">
+                <div v-for="(track, idx) in recap.top_tracks.slice(0, 3)" :key="track.id" class="neu-rank-item">
                   <span class="rank-num">{{ idx + 1 }}</span>
                   <div class="rank-track-text">
                     <span class="rank-main">{{ track.title }}</span>
@@ -1107,36 +1108,44 @@ onUnmounted(() => {
   -webkit-user-select: none;
 }
 
+.recap-overlay.is-dashboard {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  background: transparent;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 /* ═════════ DESKTOP BENTO DASHBOARD ═════════ */
 .recap-desktop-shell {
   width: 100%;
-  height: 100%;
-  max-width: 1280px;
-  padding: 28px 36px 32px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 20px 32px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  gap: 14px;
 }
 
 .desktop-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   flex-shrink: 0;
 }
 
 .desktop-title-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .desktop-hero-title {
   margin: 0;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 800;
   color: var(--c-text-1);
   line-height: 1.1;
@@ -1176,40 +1185,40 @@ onUnmounted(() => {
 .desktop-bento-grid {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .desktop-kpi-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
 }
 
 .desktop-lcd-strip {
   justify-content: space-around;
-  padding: 13px 20px;
+  padding: 10px 16px;
 }
 
 .desktop-mid-grid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
 }
 
 .desktop-bot-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
 }
 
 .neu-bento-card {
   background: var(--c-bg-1);
   border-radius: var(--r-lg);
-  padding: 20px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: 8px 8px 18px var(--sh-dark), -4px -4px 12px var(--sh-light);
+  gap: 12px;
+  box-shadow: 6px 6px 14px var(--sh-dark), -3px -3px 10px var(--sh-light);
   border: var(--border-neu);
 }
 
@@ -1227,12 +1236,12 @@ onUnmounted(() => {
 }
 
 .desktop-chart-well {
-  padding: 20px 16px 14px;
+  padding: 14px 12px 10px;
 }
 
 .desktop-monthly-bars {
-  height: 170px;
-  gap: 10px;
+  height: 135px;
+  gap: 8px;
 }
 
 .month-count {
