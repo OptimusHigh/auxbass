@@ -1,14 +1,311 @@
 <template>
   <div
     class="recap-overlay"
-    @keydown.left.prevent="prevSlide"
-    @keydown.right.prevent="nextSlide"
-    @keydown.space.prevent="togglePause"
+    @keydown.left.prevent="isDesktopDashboard ? null : prevSlide()"
+    @keydown.right.prevent="isDesktopDashboard ? null : nextSlide()"
+    @keydown.space.prevent="isDesktopDashboard ? null : togglePause()"
     @keydown.esc.prevent="closeRecap"
     tabindex="0"
     ref="overlayRef"
   >
+    <!-- Desktop Bento Dashboard -->
+    <div v-if="isDesktopDashboard" class="recap-desktop-shell">
+      <header class="desktop-header">
+        <div class="desktop-title-group">
+          <div class="story-brand">
+            <div class="story-brand-dot"></div>
+            <span class="story-brand-title">{{ appTitle }}</span>
+            <span class="story-brand-year">{{ year }}</span>
+          </div>
+          <h1 class="desktop-hero-title">Итоги {{ year }} года</h1>
+        </div>
+
+        <div class="desktop-header-actions">
+          <button class="neu-btn-rubber desktop-action-btn" @click="viewMode = 'stories'">
+            <Play :size="16" />
+            <span>Режим сторис</span>
+          </button>
+          <button class="neu-btn-rubber desktop-action-btn" @click="copySummary">
+            <Check v-if="copied" :size="16" />
+            <Copy v-else :size="16" />
+            <span>{{ copied ? 'Скопировано' : 'Скопировать' }}</span>
+          </button>
+          <button class="neu-btn-primary desktop-share-btn" @click="shareRecap">
+            <Share2 :size="16" />
+            <span>Поделиться</span>
+          </button>
+          <button
+            class="neu-btn-icon story-ctrl-btn"
+            @click="closeRecap"
+            title="Закрыть"
+            aria-label="Закрыть"
+          >
+            <X :size="18" />
+          </button>
+        </div>
+      </header>
+
+      <div v-if="loading" class="desktop-state-box">
+        <div class="recap-loader-ring"></div>
+        <p class="story-state-text">Собираем итоги {{ year }} года...</p>
+      </div>
+
+      <div v-else-if="error" class="desktop-state-box">
+        <p class="story-state-text">{{ error }}</p>
+        <button class="neu-btn-primary" @click="fetchRecap">Повторить</button>
+      </div>
+
+      <div v-else-if="recap" class="desktop-bento-grid">
+        <!-- Row 1: KPI Cards -->
+        <section class="desktop-kpi-row">
+          <div class="neu-kpi-card accent-card">
+            <div class="kpi-icon"><Music :size="20" /></div>
+            <div class="kpi-value">{{ formatNumber(recap.overview.total_tracks) }}</div>
+            <div class="kpi-label">Треков в базе</div>
+          </div>
+          <div class="neu-kpi-card">
+            <div class="kpi-icon"><Users :size="20" /></div>
+            <div class="kpi-value">{{ formatNumber(recap.overview.total_users) }}</div>
+            <div class="kpi-label">Слушателей</div>
+          </div>
+          <div class="neu-kpi-card">
+            <div class="kpi-icon"><Clock :size="20" /></div>
+            <div class="kpi-value">{{ totalHours }} ч</div>
+            <div class="kpi-label">Непрерывного звучания</div>
+          </div>
+          <div class="neu-kpi-card">
+            <div class="kpi-icon"><HardDrive :size="20" /></div>
+            <div class="kpi-value">{{ totalGigabytes }} ГБ</div>
+            <div class="kpi-label">Аудио в Telegram</div>
+          </div>
+        </section>
+
+        <!-- Row 1.5: LCD Strip -->
+        <section class="neu-lcd-strip desktop-lcd-strip">
+          <div class="lcd-stat">
+            <Headphones :size="16" />
+            <span>{{ formatNumber(recap.overview.total_plays) }} прослушиваний</span>
+          </div>
+          <div class="lcd-stat">
+            <Heart :size="16" />
+            <span>{{ formatNumber(recap.overview.total_likes) }} лайков</span>
+          </div>
+          <div class="lcd-stat">
+            <Disc :size="16" />
+            <span>{{ formatNumber(recap.overview.total_albums) }} альбомов</span>
+          </div>
+          <div class="lcd-stat">
+            <Sparkles :size="16" />
+            <span>{{ formatNumber(recap.overview.total_playlists) }} плейлистов</span>
+          </div>
+          <div class="lcd-stat">
+            <TrendingUp :size="16" />
+            <span>{{ formatNumber(recap.overview.total_tags) }} тегов · {{ formatNumber(recap.overview.total_lyrics) }} текстов</span>
+          </div>
+        </section>
+
+        <!-- Row 2: Monthly Rhythm + Personal Contribution -->
+        <section class="desktop-mid-grid">
+          <div class="neu-bento-card">
+            <div class="bento-head">
+              <div class="slide-kicker">
+                <TrendingUp :size="15" />
+                <span>Ритм года</span>
+              </div>
+              <span class="bento-meta">Пик: {{ peakMonthName }} · {{ formatNumber(recap.records.peak_month.tracks) }} треков</span>
+            </div>
+
+            <div class="neu-chart-well desktop-chart-well">
+              <div class="monthly-bars desktop-monthly-bars">
+                <div
+                  v-for="m in recap.monthly_activity"
+                  :key="m.month"
+                  class="month-col"
+                >
+                  <span class="month-count" v-if="m.tracks > 0">{{ formatCompact(m.tracks) }}</span>
+                  <div class="month-bar-track">
+                    <div
+                      class="month-bar-fill"
+                      :class="{ 'is-peak': m.month === recap.records.peak_month.month && m.tracks > 0 }"
+                      :style="{ height: getMonthBarHeight(m.tracks) }"
+                    ></div>
+                  </div>
+                  <span class="month-short">{{ shortMonth(m.label) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="records-row">
+              <div class="neu-mini-pill">
+                <span class="pill-label">Средний трек</span>
+                <span class="pill-value">{{ formatDuration(recap.records.avg_duration_seconds) }}</span>
+              </div>
+              <div class="neu-mini-pill" v-if="recap.records.longest_track">
+                <span class="pill-label">Самый длинный трек</span>
+                <span class="pill-value">{{ recap.records.longest_track.artist }} — {{ recap.records.longest_track.title }} · {{ formatDuration(recap.records.longest_track.duration) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="neu-bento-card personal-bento">
+            <div class="bento-head">
+              <div class="slide-kicker">
+                <Headphones :size="15" />
+                <span>Твой вклад</span>
+              </div>
+              <span class="bento-meta" v-if="joinedFormatted">С нами с {{ joinedFormatted }}</span>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="neu-kpi-card accent-card">
+                <div class="kpi-value">{{ formatNumber(recap.personal.tracks_count) }}</div>
+                <div class="kpi-label">Треков у тебя</div>
+              </div>
+              <div class="neu-kpi-card">
+                <div class="kpi-value">{{ formatNumber(recap.personal.plays_count) }}</div>
+                <div class="kpi-label">Прослушиваний</div>
+              </div>
+              <div class="neu-kpi-card">
+                <div class="kpi-value">{{ formatNumber(recap.personal.liked_count) }}</div>
+                <div class="kpi-label">Лайков</div>
+              </div>
+              <div class="neu-kpi-card">
+                <div class="kpi-value">{{ formatNumber(recap.personal.playlists_count) }}</div>
+                <div class="kpi-label">Плейлистов</div>
+              </div>
+            </div>
+
+            <div class="personal-highlights" v-if="recap.personal.top_artist || recap.personal.top_genre">
+              <div class="neu-mini-pill" v-if="recap.personal.top_artist">
+                <span class="pill-label">Твой главный артист</span>
+                <span class="pill-value">{{ recap.personal.top_artist }}</span>
+              </div>
+              <div class="neu-mini-pill" v-if="recap.personal.top_genre">
+                <span class="pill-label">Твой главный жанр</span>
+                <span class="pill-value">{{ recap.personal.top_genre }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Row 3: Sources + Genres + Charts -->
+        <section class="desktop-bot-grid">
+          <div class="neu-bento-card">
+            <div class="bento-head">
+              <div class="slide-kicker">
+                <UploadCloud :size="15" />
+                <span>Источники музыки</span>
+              </div>
+            </div>
+            <div class="sources-stack">
+              <div v-if="recap.import_sources.import_files.length" class="neu-source-card highlight">
+                <div class="source-icon"><FileSpreadsheet :size="18" /></div>
+                <div class="source-info">
+                  <div class="source-title">Импорт плейлистов</div>
+                  <div class="source-meta">
+                    <span v-for="f in recap.import_sources.import_files" :key="f.provider">
+                      {{ f.provider }}: {{ formatNumber(f.tracks_count) }} треков из {{ f.files_count }} файлов
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="recap.import_sources.top_bots.length" class="neu-source-card">
+                <div class="source-icon"><Bot :size="18" /></div>
+                <div class="source-info">
+                  <div class="source-title">Пересылки из ботов</div>
+                  <div class="source-chips">
+                    <span v-for="b in recap.import_sources.top_bots" :key="b.name" class="neu-chip">
+                      {{ b.name }} · {{ formatNumber(b.count) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="recap.import_sources.url_sources.length" class="neu-source-card">
+                <div class="source-icon"><Link :size="18" /></div>
+                <div class="source-info">
+                  <div class="source-title">Загрузки по ссылкам</div>
+                  <div class="source-chips">
+                    <span v-for="u in recap.import_sources.url_sources" :key="u.name" class="neu-chip">
+                      {{ u.name }} · {{ formatNumber(u.count) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="neu-source-card">
+                <div class="source-icon"><Share2 :size="18" /></div>
+                <div class="source-info">
+                  <div class="source-title">Внутри плеера</div>
+                  <div class="source-chips">
+                    <span v-for="ls in formattedLibrarySources" :key="ls.source" class="neu-chip">
+                      {{ ls.label }} · {{ formatNumber(ls.count) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="neu-bento-card">
+            <div class="bento-head">
+              <div class="slide-kicker">
+                <Disc :size="15" />
+                <span>Главные жанры</span>
+              </div>
+            </div>
+            <div class="genres-list">
+              <div v-for="(genre, idx) in recap.top_genres" :key="genre.name" class="genre-row">
+                <div class="genre-top">
+                  <span class="genre-name">{{ idx + 1 }}. {{ genre.name }}</span>
+                  <span class="genre-count">{{ formatNumber(genre.count) }}</span>
+                </div>
+                <div class="genre-bar-well">
+                  <div class="genre-bar-fill" :style="{ width: getGenreWidth(genre.count) }"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="neu-bento-card">
+            <div class="bento-head">
+              <div class="slide-kicker">
+                <Award :size="15" />
+                <span>Лидеры чарта</span>
+              </div>
+            </div>
+            <div class="chart-block">
+              <div class="chart-block-title">Топ артистов</div>
+              <div class="rank-list">
+                <div v-for="(artist, idx) in recap.top_artists" :key="artist.name" class="neu-rank-item">
+                  <span class="rank-num">{{ idx + 1 }}</span>
+                  <span class="rank-main">{{ artist.name }}</span>
+                  <span class="rank-badge">{{ formatNumber(artist.track_count) }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="chart-block" v-if="recap.top_tracks.length">
+              <div class="chart-block-title">Чаще всего включали</div>
+              <div class="rank-list">
+                <div v-for="(track, idx) in recap.top_tracks.slice(0, 4)" :key="track.id" class="neu-rank-item">
+                  <span class="rank-num">{{ idx + 1 }}</span>
+                  <div class="rank-track-text">
+                    <span class="rank-main">{{ track.title }}</span>
+                    <span class="rank-sub">{{ track.artist }}</span>
+                  </div>
+                  <span class="rank-badge accent">{{ track.play_count }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Mobile / Stories Stage -->
     <div
+      v-else
       class="recap-stage"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
@@ -35,10 +332,18 @@
       <header class="story-header" @click.stop>
         <div class="story-brand">
           <div class="story-brand-dot"></div>
-          <span class="story-brand-title">TG Player</span>
+          <span class="story-brand-title">{{ appTitle }}</span>
           <span class="story-brand-year">{{ year }}</span>
         </div>
         <div class="story-header-actions">
+          <button
+            v-if="isDesktopViewport"
+            class="neu-btn-rubber story-mode-btn"
+            @click="viewMode = 'dashboard'"
+            title="Открыть дашборд"
+          >
+            Дашборд
+          </button>
           <button
             class="neu-btn-icon story-ctrl-btn"
             @click="togglePause"
@@ -378,7 +683,7 @@
             </div>
             <h2 class="slide-hero-title">Спасибо за {{ recap.year }}</h2>
             <p class="slide-subtitle">
-              Поделись итогами TG Player с друзьями или в канале.
+              Поделись итогами {{ appTitle }} с друзьями или в канале.
             </p>
 
             <div class="neu-summary-card">
@@ -425,7 +730,7 @@
         </Transition>
       </main>
 
-      <!-- Bottom Desktop Navigation Hints -->
+      <!-- Bottom Navigation -->
       <footer class="story-footer" v-if="recap && !loading" @click.stop>
         <button
           class="neu-btn-icon nav-arrow-btn"
@@ -460,13 +765,16 @@ import {
 } from 'lucide-vue-next'
 import { recapApi } from '@/api'
 import { useUIStore } from '@/stores/ui'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const uiStore = useUIStore()
+const authStore = useAuthStore()
 
 const year = 2026
 const SLIDE_DURATION_MS = 7500
 const TICK_MS = 50
+const DESKTOP_BREAKPOINT = 900
 
 const slides = [
   { id: 'overview' },
@@ -486,6 +794,8 @@ const progress = ref(0)
 const isPaused = ref(false)
 const copied = ref(false)
 const overlayRef = ref(null)
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
+const viewMode = ref('dashboard')
 
 let timerId = null
 let touchStartX = 0
@@ -493,6 +803,9 @@ let touchStartY = 0
 let holdTimeout = null
 let heldDuringPointer = false
 
+const isDesktopViewport = computed(() => viewportWidth.value >= DESKTOP_BREAKPOINT)
+const isDesktopDashboard = computed(() => isDesktopViewport.value && viewMode.value === 'dashboard')
+const appTitle = computed(() => authStore.appName || 'TG Player')
 const currentSlide = computed(() => slides[currentIndex.value] || slides[0])
 
 const totalHours = computed(() => {
@@ -543,6 +856,12 @@ function formatNumber(val) {
   return new Intl.NumberFormat('ru-RU').format(val || 0)
 }
 
+function formatCompact(val) {
+  if (!val) return ''
+  if (val >= 1000) return `${(val / 1000).toFixed(1)}k`
+  return String(val)
+}
+
 function formatDuration(seconds) {
   const s = Math.max(0, Math.round(seconds || 0))
   const m = Math.floor(s / 60)
@@ -574,7 +893,7 @@ function getProgressStyle(idx) {
 function startTimer() {
   stopTimer()
   timerId = setInterval(() => {
-    if (isPaused.value || loading.value || !recap.value) return
+    if (isDesktopDashboard.value || isPaused.value || loading.value || !recap.value) return
     if (currentIndex.value >= slides.length - 1) {
       progress.value = 100
       return
@@ -678,6 +997,10 @@ function onTouchEnd(e) {
   }
 }
 
+function onResize() {
+  viewportWidth.value = window.innerWidth
+}
+
 function closeRecap() {
   if (window.history.length > 1) {
     router.back()
@@ -692,7 +1015,7 @@ function buildShareText() {
   const topGenre = recap.value.top_genres?.[0]?.name || 'Разное'
   const topArtist = recap.value.top_artists?.[0]?.name || 'Разное'
   const lines = [
-    `TG Player — Итоги ${recap.value.year}`,
+    `${appTitle.value} — Итоги ${recap.value.year}`,
     `Треков в базе: ${formatNumber(ov.total_tracks)}`,
     `Слушателей: ${formatNumber(ov.total_users)}`,
     `Музыки: ${totalHours.value} ч`,
@@ -725,7 +1048,7 @@ async function shareRecap() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: `TG Player — Итоги ${year}`,
+        title: `${appTitle.value} — Итоги ${year}`,
         text,
       })
       return
@@ -758,11 +1081,13 @@ async function fetchRecap() {
 }
 
 onMounted(() => {
+  window.addEventListener('resize', onResize)
   fetchRecap()
   overlayRef.value?.focus()
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', onResize)
   stopTimer()
   if (holdTimeout) clearTimeout(holdTimeout)
 })
@@ -782,6 +1107,141 @@ onUnmounted(() => {
   -webkit-user-select: none;
 }
 
+/* ═════════ DESKTOP BENTO DASHBOARD ═════════ */
+.recap-desktop-shell {
+  width: 100%;
+  height: 100%;
+  max-width: 1280px;
+  padding: 28px 36px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.desktop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.desktop-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.desktop-hero-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--c-text-1);
+  line-height: 1.1;
+}
+
+.desktop-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.desktop-action-btn,
+.desktop-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-1);
+}
+
+.desktop-share-btn {
+  color: var(--c-accent-text);
+}
+
+.desktop-state-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.desktop-bento-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.desktop-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.desktop-lcd-strip {
+  justify-content: space-around;
+  padding: 13px 20px;
+}
+
+.desktop-mid-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+}
+
+.desktop-bot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.neu-bento-card {
+  background: var(--c-bg-1);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 8px 8px 18px var(--sh-dark), -4px -4px 12px var(--sh-light);
+  border: var(--border-neu);
+}
+
+.bento-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bento-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.desktop-chart-well {
+  padding: 20px 16px 14px;
+}
+
+.desktop-monthly-bars {
+  height: 170px;
+  gap: 10px;
+}
+
+.month-count {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+/* ═════════ MOBILE / STORIES STAGE ═════════ */
 .recap-stage {
   position: relative;
   width: 100%;
@@ -870,6 +1330,14 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.story-mode-btn {
+  padding: 6px 10px;
+  border-radius: var(--r-full);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-text-1);
 }
 
 .story-ctrl-btn {
@@ -1068,7 +1536,7 @@ onUnmounted(() => {
 
 .month-bar-fill {
   width: 100%;
-  max-width: 14px;
+  max-width: 16px;
   border-radius: var(--r-xs) var(--r-xs) 2px 2px;
   background: linear-gradient(180deg, var(--c-secondary), rgba(0, 188, 212, 0.35));
   transition: height 0.4s ease;
@@ -1101,6 +1569,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .pill-label {
@@ -1109,7 +1578,7 @@ onUnmounted(() => {
 }
 
 .pill-value {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--c-text-1);
   overflow: hidden;
