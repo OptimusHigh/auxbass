@@ -35,6 +35,8 @@ mkdir -p /home/container/tmp
 export TMPDIR=/home/container/tmp
 export TEMP=/home/container/tmp
 export TMP=/home/container/tmp
+export DENO_INSTALL=/home/container/.deno
+export PATH="$DENO_INSTALL/bin:$PATH"
 
 
 # Allow git operations in Docker container directory

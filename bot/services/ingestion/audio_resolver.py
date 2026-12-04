@@ -438,14 +438,13 @@ class AudioResolver:
                 except Exception:
                     pass
 
-        max_attempts = 2
+        max_attempts = 3
         for attempt in range(1, max_attempts + 1):
             def _dl():
                 ydl_opts = self._get_ydl_opts({
                     "format": "bestaudio/best",
                     "outtmpl": out_template,
-                    # Single fragment connection on retry to avoid TLS handshake congestion
-                    "concurrent_fragment_downloads": 1 if attempt > 1 else 3,
+                    "concurrent_fragment_downloads": 1,
                     "color": "never",
                     "progress_hooks": [_yt_progress] if progress_hook else [],
                     "postprocessors": [
