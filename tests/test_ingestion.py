@@ -437,6 +437,37 @@ def test_audio_resolver_relaxed_duration_fallback():
     assert ranked[0]["webpage_url"] == "https://youtube.com/watch?v=intro"
 
 
+def test_audio_resolver_rejects_different_title_by_same_artist():
+    from bot.services.ingestion.audio_resolver import AudioResolver
+
+    resolver = AudioResolver()
+    target = TrackMetadata(
+        provider_name="spotify",
+        url="https://open.spotify.com/track/2GT6ONDlH3tBPmqc94Ed4e",
+        title="All For You",
+        artist="Spira me, with3r",
+        duration=202,
+    )
+
+    candidates = [
+        {
+            "title": "hold you (prod. with3r + elias)",
+            "uploader": "spira_me",
+            "duration": 200,
+            "webpage_url": "https://soundcloud.com/spira_me/hold-you",
+        },
+        {
+            "title": "Spira me - All For You (Official Audio)",
+            "uploader": "Spira me - Topic",
+            "duration": 202,
+            "webpage_url": "https://www.youtube.com/watch?v=dFn8h3_AUjA",
+        },
+    ]
+
+    ranked = resolver._rank_candidates(target, candidates, exclude_urls=set())
+    assert [c["webpage_url"] for c in ranked] == ["https://www.youtube.com/watch?v=dFn8h3_AUjA"]
+
+
 @pytest.mark.asyncio
 async def test_soundcloud_drm_fallback_to_audio_resolver(monkeypatch):
     from bot.services.ingestion.providers.soundcloud import SoundCloudProvider

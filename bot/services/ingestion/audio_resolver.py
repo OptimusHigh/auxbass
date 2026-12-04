@@ -20,6 +20,7 @@ from shared.matching import (
     clean_track_metadata,
     fuzzy_match_artist,
     fuzzy_match_title,
+    normalize_title,
     extract_version_markers,
     are_version_details_compatible,
     ARTIST_MATCH_THRESHOLD,
@@ -311,9 +312,16 @@ class AudioResolver:
             else:
                 diff = 10  # neutral penalty if duration unknown
 
-            # Check title similarity
             title_score = fuzzy_match_title(target.title, cand_title)
-            if title_score < 0.35 and target.title.lower() not in cand_title_lower:
+            norm_target_title = normalize_title(target.title)
+            norm_cand_title = normalize_title(cand_title)
+            has_exact_title_substring = bool(
+                norm_target_title and (
+                    norm_target_title in norm_cand_title
+                    or norm_target_title in cand_title_lower
+                )
+            )
+            if title_score < TITLE_MATCH_THRESHOLD and not has_exact_title_substring:
                 continue
 
             cand_markers = extract_version_markers(cand_title)
@@ -461,7 +469,10 @@ class AudioResolver:
             except Exception as dl_err:
                 err_clean = re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', str(dl_err))
                 err_lower = err_clean.lower()
-                is_net_err = any(k in err_lower for k in ("_ssl", "handshake", "timed out", "timeout", "connection", "transport"))
+                is_net_err = any(
+                    k in err_lower
+                    for k in ("_ssl", "handshake", "timed out", "timeout", "connection", "transport", "403", "forbidden")
+                )
                 if attempt < max_attempts and is_net_err:
                     logger.warning(
                         f"[AudioResolver] Transient network/SSL glitch downloading '{url}' (attempt {attempt}/{max_attempts}): {err_clean}. "
