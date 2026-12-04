@@ -14,6 +14,7 @@ const LikedTracksView = () => import('@/views/LikedTracksView.vue')
 const SettingsView = () => import('@/views/SettingsView.vue')
 const LoginView = () => import('@/views/LoginView.vue')
 const UserProfileView = () => import('@/views/UserProfileView.vue')
+const RecapView = () => import('@/views/RecapView.vue')
 
 import { useAuthStore } from '@/stores/auth'
 
@@ -86,6 +87,12 @@ const routes = [
     path: '/settings',
     name: 'settings',
     component: SettingsView,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/recap',
+    name: 'recap',
+    component: RecapView,
     meta: { requiresAuth: true }
   },
   {

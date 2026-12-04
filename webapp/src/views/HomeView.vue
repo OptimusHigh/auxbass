@@ -8,6 +8,21 @@
       </p>
     </header>
 
+    <!-- Yearly Recap 2026 Banner -->
+    <section class="recap-banner" @click="goTo('/recap')">
+      <div class="recap-banner-icon">
+        <Sparkles :size="22" />
+      </div>
+      <div class="recap-banner-body">
+        <span class="recap-banner-title">Итоги 2026 года</span>
+        <span class="recap-banner-sub">Статистика плеера, источники музыки и твой вклад</span>
+      </div>
+      <div class="recap-banner-cta">
+        <span>Открыть</span>
+        <ChevronRight :size="16" />
+      </div>
+    </section>
+
     <!-- Top Quick-Access Grid (Spotify 2x3 / 3x2) -->
     <!-- Skeletons while loading quick access -->
     <section v-if="loadingQuickAccess" class="quick-access-grid">
@@ -916,6 +931,78 @@ onUnmounted(() => {
 
 .horizontal-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.38);
+}
+
+.recap-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, rgba(29, 185, 84, 0.16), var(--c-bg-2));
+  box-shadow: 5px 5px 10px var(--sh-dark), -3px -3px 6px var(--sh-light);
+  border: var(--border-neu-glow);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recap-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 14px var(--sh-dark), -3px -3px 8px var(--sh-light), 0 0 14px var(--c-accent-glow);
+}
+
+.recap-banner:active {
+  transform: scale(0.98);
+  box-shadow: inset 3px 3px 6px var(--sh-inset-dark), inset -2px -2px 4px var(--sh-inset-light);
+}
+
+.recap-banner-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: var(--c-bg-3);
+  color: var(--c-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: inset 2px 2px 4px var(--sh-inset-dark), inset -1px -1px 3px var(--sh-inset-light);
+}
+
+.recap-banner-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recap-banner-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text-1);
+}
+
+.recap-banner-sub {
+  font-size: 12px;
+  color: var(--c-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: var(--c-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 /* Feed Cards */
