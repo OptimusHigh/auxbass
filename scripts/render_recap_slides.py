@@ -60,13 +60,6 @@ STATS = {
         ("ARMOR BREACH", "GANJAMONSTA", "19"),
         ("YUNG SHERMAN", "Bladee", "15"),
     ],
-    "top_users": [
-        ("xFer Serum", "4 157", "5 151"),
-        ("mmeetthh", "1 486", "378"),
-        ("debiruboicanseeyou", "57", "0"),
-        ("kurxxedemerald", "27", "7"),
-        ("l4ym00n", "2", "0"),
-    ],
     "bots": [
         ("Spotify", "844"),
         ("YouTube", "788"),
@@ -590,35 +583,12 @@ def build_slides() -> list[tuple[str, str]]:
     <div class="rank-stack" style="margin-bottom:0">{tracks_html}</div>
     """
 
-    users_html = ""
-    for i, (name, tracks_cnt, plays_cnt) in enumerate(STATS["top_users"], 1):
-        plays_label = f"{plays_cnt} прослушиваний" if plays_cnt != "0" else "коллекционер"
-        glow_cls = " style=\"border: 1px solid rgba(29, 185, 84, 0.30); background: linear-gradient(145deg, rgba(29, 185, 84, 0.14), #171717);\"" if i == 1 else ""
-        users_html += f"""
-        <div class="rank-row"{glow_cls}>
-          <div class="rank-idx">{i}</div>
-          <div class="rank-info">
-            <div class="rank-title">{name}</div>
-            <div class="rank-sub">{plays_label}</div>
-          </div>
-          <div class="rank-badge accent">{tracks_cnt} треков</div>
-        </div>"""
-
-    s6 = f"""
-    <div class="kicker">Сообщество</div>
-    <h1 class="hero-title">Топ слушателей года</h1>
-    <p class="sub-title">Самые активные участники, собравшие крупнейшие библиотеки.</p>
-    <div class="rank-stack" style="gap: 18px; margin-bottom: 0;">{users_html}</div>
-    """
-
-    total = 6
     return [
-        ("slide_1_overview.png", wrap_html(1, total, s1)),
-        ("slide_2_rhythm.png", wrap_html(2, total, s2)),
-        ("slide_3_sources.png", wrap_html(3, total, s3)),
-        ("slide_4_genres.png", wrap_html(4, total, s4)),
-        ("slide_5_charts.png", wrap_html(5, total, s5)),
-        ("slide_6_users.png", wrap_html(6, total, s6)),
+        ("slide_1_overview.png", wrap_html(1, 5, s1)),
+        ("slide_2_rhythm.png", wrap_html(2, 5, s2)),
+        ("slide_3_sources.png", wrap_html(3, 5, s3)),
+        ("slide_4_genres.png", wrap_html(4, 5, s4)),
+        ("slide_5_charts.png", wrap_html(5, 5, s5)),
     ]
 
 
