@@ -71,13 +71,38 @@
           <div class="url-preview-actions">
             <!-- Track action -->
             <template v-if="urlPreviewData.entity_type === 'track'">
-              <button class="btn-url-primary" @click="handlePlayUrlTrack">
-                <Play :size="16" />
-                <span>Слушать</span>
+              <button
+                class="btn-url-primary"
+                :disabled="importingTrackUrl === urlPreviewData.url"
+                @click="handlePlayUrlTrack"
+              >
+                <div v-if="importingTrackUrl === urlPreviewData.url" class="spinner small"></div>
+                <Play v-else :size="16" />
+                <span>{{ importingTrackUrl === urlPreviewData.url ? 'Загрузка...' : 'Слушать' }}</span>
               </button>
-              <button class="btn-url-secondary" @click="handleAddUrlTrack">
-                <Plus :size="16" />
-                <span>В библиотеку</span>
+              <button
+                class="btn-url-secondary"
+                :class="{
+                  'is-loading': tasksStore.isTrackDownloading(urlPreviewData.url),
+                  'is-queued': tasksStore.isTrackQueued(urlPreviewData.url),
+                  'is-completed': urlPreviewData.tracks?.[0]?.in_library || tasksStore.isTrackCompleted(urlPreviewData.url)
+                }"
+                :disabled="
+                  tasksStore.isTrackDownloading(urlPreviewData.url) ||
+                  tasksStore.isTrackQueued(urlPreviewData.url) ||
+                  urlPreviewData.tracks?.[0]?.in_library ||
+                  tasksStore.isTrackCompleted(urlPreviewData.url)
+                "
+                @click="handleAddUrlTrack"
+              >
+                <div v-if="tasksStore.isTrackDownloading(urlPreviewData.url)" class="spinner small"></div>
+                <Clock v-else-if="tasksStore.isTrackQueued(urlPreviewData.url)" :size="16" />
+                <Check v-else-if="urlPreviewData.tracks?.[0]?.in_library || tasksStore.isTrackCompleted(urlPreviewData.url)" :size="16" />
+                <Plus v-else :size="16" />
+                <span v-if="tasksStore.isTrackDownloading(urlPreviewData.url)">Загрузка...</span>
+                <span v-else-if="tasksStore.isTrackQueued(urlPreviewData.url)">В очереди</span>
+                <span v-else-if="urlPreviewData.tracks?.[0]?.in_library || tasksStore.isTrackCompleted(urlPreviewData.url)">В библиотеке</span>
+                <span v-else>В библиотеку</span>
               </button>
             </template>
 
@@ -503,8 +528,9 @@ const handleStartUrlImport = async () => {
 }
 
 const handlePlayUrlTrack = async () => {
-  if (!urlPreviewData.value) return
+  if (!urlPreviewData.value || importingTrackUrl.value) return
   const data = urlPreviewData.value
+  importingTrackUrl.value = data.url
   try {
     const res = await ingestionApi.quickImport({
       url: data.url,
@@ -516,31 +542,33 @@ const handlePlayUrlTrack = async () => {
     })
     const track = res.data?.track
     if (track) {
+      if (track.in_library && data.tracks?.[0]) {
+        data.tracks[0].in_library = true
+      }
       playerStore.playTrack(track, [track], 0)
     }
   } catch (err) {
     uiStore.toast?.error('Ошибка', 'Не удалось воспроизвести трек')
+  } finally {
+    importingTrackUrl.value = null
   }
 }
 
-const handleAddUrlTrack = async () => {
+const handleAddUrlTrack = () => {
   if (!urlPreviewData.value) return
   const data = urlPreviewData.value
-  try {
-    await ingestionApi.quickImport({
+  const previewTrack = data.tracks?.[0]
+  tasksStore.enqueueTrack(
+    {
+      ...(previewTrack || {}),
       url: data.url,
       title: data.title,
       artist: data.author,
-      duration: data.tracks?.[0]?.duration,
-      cover_url: data.cover_url,
-      add_to_library: true,
-      preview_only: false,
-    })
-    libraryStore.fetchTracks({ refresh: true })
-    uiStore.toast?.success('Добавлено', `Трек «${data.title}» добавлен в медиатеку`)
-  } catch (err) {
-    uiStore.toast?.error('Ошибка', 'Не удалось добавить трек')
-  }
+      duration: previewTrack?.duration,
+      cover_url: data.cover_url || previewTrack?.cover_url,
+    },
+    data.provider || 'soundcloud'
+  )
 }
 
 // ─── SoundCloud External Search & Likes State ───
@@ -2277,6 +2305,13 @@ onUnmounted(() => {
   cursor: not-allowed;
 }
 
+.btn-url-primary .spinner.small {
+  width: 16px;
+  height: 16px;
+  border-color: rgba(0, 0, 0, 0.2);
+  border-top-color: #000;
+}
+
 .btn-url-secondary {
   display: inline-flex;
   align-items: center;
@@ -2293,7 +2328,24 @@ onUnmounted(() => {
   font-family: inherit;
 }
 
-.btn-url-secondary:hover {
+.btn-url-secondary:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.btn-url-secondary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-url-secondary.is-completed {
+  background: rgba(29, 185, 84, 0.15);
+  border-color: rgba(29, 185, 84, 0.35);
+  color: var(--c-accent, #1db954);
+  opacity: 1;
+}
+
+.btn-url-secondary .spinner.small {
+  width: 16px;
+  height: 16px;
 }
 </style>
