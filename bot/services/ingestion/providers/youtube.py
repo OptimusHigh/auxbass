@@ -4,6 +4,8 @@ Extracts metadata and audio from YouTube and YouTube Music tracks, albums, and p
 """
 import os
 import re
+import time
+import random
 import shutil
 import asyncio
 import logging
@@ -16,6 +18,7 @@ from yt_dlp.utils import download_range_func
 from shared.config import get_settings, get_proxy_url
 from shared.matching import clean_track_metadata
 from shared.images import crop_image_file_to_square
+from ..errors import YouTubeAccountCooldownError
 from ..base import (
     BaseMusicProvider,
     SourceEntity,
@@ -26,6 +29,40 @@ from ..base import (
 )
 
 logger = logging.getLogger(__name__)
+
+_yt_rate_lock = asyncio.Lock()
+_yt_last_request_ts = 0.0
+_yt_cooldown_until = 0.0
+
+
+async def _acquire_yt_slot() -> None:
+    """Enforce pacing between YouTube requests and respect active anti-ban cooldown."""
+    global _yt_last_request_ts
+    settings = get_settings()
+    async with _yt_rate_lock:
+        now = time.monotonic()
+        if _yt_cooldown_until > now:
+            mins_left = max(1, int((_yt_cooldown_until - now + 59) // 60))
+            raise YouTubeAccountCooldownError(
+                f"Импорт с YouTube временно на паузе на {mins_left} мин для защиты от блокировки."
+            )
+        min_delay = max(0.0, float(settings.ytdlp_youtube_min_delay))
+        if min_delay > 0 and _yt_last_request_ts > 0:
+            target = _yt_last_request_ts + min_delay + random.uniform(0.4, 2.0)
+            wait_sec = target - now
+            if wait_sec > 0:
+                await asyncio.sleep(wait_sec)
+        _yt_last_request_ts = time.monotonic()
+
+
+def _trip_yt_cooldown(err: Exception) -> None:
+    """Pause YouTube requests when bot-check or HTTP 429 is returned."""
+    global _yt_cooldown_until
+    msg = str(err).lower()
+    if any(k in msg for k in ("confirm you’re not a bot", "confirm you're not a bot", "http error 429", "too many requests")):
+        mins = max(1, int(get_settings().ytdlp_youtube_cooldown_minutes))
+        _yt_cooldown_until = time.monotonic() + mins * 60
+        logger.warning(f"[YouTube] Anti-ban circuit breaker tripped for {mins} min: {err}")
 
 # Matches youtube.com, music.youtube.com, youtu.be
 YT_URL_PATTERN = re.compile(
@@ -185,7 +222,12 @@ class YouTubeMusicProvider(BaseMusicProvider):
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 return ydl.extract_info(clean_url, download=False)
 
-        info = await asyncio.to_thread(_extract)
+        await _acquire_yt_slot()
+        try:
+            info = await asyncio.to_thread(_extract)
+        except Exception as e:
+            _trip_yt_cooldown(e)
+            raise
         if not info:
             raise ValueError(f"Could not resolve YouTube URL: {clean_url}")
 
@@ -198,6 +240,12 @@ class YouTubeMusicProvider(BaseMusicProvider):
         if is_playlist:
             raw_entries = info.get("entries") or []
             entries = list(raw_entries)
+            max_tracks = max(1, int(get_settings().ytdlp_youtube_max_playlist_tracks))
+            if len(entries) > max_tracks:
+                logger.warning(f"[YouTube] Truncating playlist '{info.get('title')}' from {len(entries)} to {max_tracks} tracks")
+                info["_truncated_from"] = len(entries)
+                entries = entries[:max_tracks]
+                info["entries"] = entries
             title = info.get("title") or "YouTube Playlist"
             author = info.get("uploader") or info.get("channel") or "YouTube"
             if author.lower().endswith(" - topic"):
@@ -280,8 +328,16 @@ class YouTubeMusicProvider(BaseMusicProvider):
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                     return ydl.extract_info(entity.url, download=False)
 
-            info = await asyncio.to_thread(_extract_full)
+            await _acquire_yt_slot()
+            try:
+                info = await asyncio.to_thread(_extract_full)
+            except Exception as e:
+                _trip_yt_cooldown(e)
+                raise
             entries = info.get("entries") or []
+            max_tracks = max(1, int(get_settings().ytdlp_youtube_max_playlist_tracks))
+            if len(entries) > max_tracks:
+                entries = entries[:max_tracks]
 
         tracks: List[TrackMetadata] = []
         album_name_val = entity.title if entity.entity_type == EntityType.ALBUM else None
@@ -388,7 +444,12 @@ class YouTubeMusicProvider(BaseMusicProvider):
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 return ydl.extract_info(track_meta.url, download=True)
 
-        await asyncio.to_thread(_download)
+        await _acquire_yt_slot()
+        try:
+            await asyncio.to_thread(_download)
+        except Exception as e:
+            _trip_yt_cooldown(e)
+            raise
 
         expected_audio = os.path.join(temp_dir, "audio.mp3")
         if not os.path.exists(expected_audio):

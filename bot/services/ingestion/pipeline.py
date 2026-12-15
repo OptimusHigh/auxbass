@@ -48,6 +48,7 @@ from bot.services.albums import album_service
 from .base import TrackMetadata, EntityType, SourceEntity
 from .job_manager import IngestionJob, JobStatus, job_manager
 from .registry import provider_registry
+from .errors import format_ingestion_error
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -759,6 +760,8 @@ class IngestionPipeline:
                         logger.warning(f"[Ingestion] Skipped DRM protected track {track_meta.title}: {clean_msg}")
                     else:
                         logger.error(f"[Ingestion] Failed to import track {track_meta.title}: {clean_msg}")
+                    if len(tracks_meta) == 1 or not job.error_message:
+                        job.error_message = format_ingestion_error(e, job.provider_name)
                     job.failed_tracks += 1
                     job.processed_tracks += 1
                     job.download_percent = None
@@ -780,7 +783,7 @@ class IngestionPipeline:
         except Exception as e:
             logger.error(f"[Ingestion] Job {job.id} failed with unhandled error: {e}", exc_info=True)
             job.status = JobStatus.FAILED
-            job.error_message = str(e)
+            job.error_message = format_ingestion_error(e, job.provider_name)
             job.updated_at = datetime.now(timezone.utc)
             if progress_callback:
                 await progress_callback(job)

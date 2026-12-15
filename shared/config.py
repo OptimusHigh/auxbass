@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     ytdlp_timeout: int = 15  # Network socket timeout in seconds
     ytdlp_cookies_file: str = ""  # Optional path to Netscape cookies.txt for yt-dlp
     ytdlp_pot_base_url: str = ""  # Optional bgutil-ytdlp-pot-provider HTTP server URL
+    ytdlp_youtube_min_delay: float = 6.0  # Minimum delay between YouTube requests
+    ytdlp_youtube_max_playlist_tracks: int = 25  # Max tracks per YouTube playlist import
+    ytdlp_youtube_cooldown_minutes: int = 20  # Pause duration on YouTube bot-check or 429
     
     # Minecraft integration (ganj4core -> tg_player service auth)
     minecraft_service_token: str = ""

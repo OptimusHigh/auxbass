@@ -26,6 +26,7 @@ from bot.services.ingestion import (
     IngestionJob,
 )
 from bot.services.ingestion.pipeline import _find_existing_track, _find_existing_tracks_batch
+from bot.services.ingestion.errors import format_ingestion_error
 from bot.handlers.menu_keyboards import get_webapp_keyboard, get_deep_link_keyboard
 from bot.services.delivery import deliver_single_track, get_track_player_button
 
@@ -78,8 +79,9 @@ async def handle_music_url_message(message: Message):
         entity = await provider.resolve_entity(url)
     except Exception as e:
         logger.warning(f"Failed to resolve URL {url}: {e}")
+        friendly_err = format_ingestion_error(e, provider.name)
         await status_msg.edit_text(
-            f"❌ Не удалось получить информацию по ссылке: {str(e)[:100]}",
+            f"❌ {friendly_err}",
             parse_mode="HTML"
         )
         return
@@ -303,10 +305,15 @@ async def _run_collection_job(bot, status_msg: Message, job: IngestionJob):
     type_label = "Альбом" if is_album else "Плейлист"
     type_icon = "💿" if is_album else "📁"
 
+    trunc_note = ""
+    if job.raw_data and job.raw_data.get("_truncated_from"):
+        orig_count = job.raw_data["_truncated_from"]
+        trunc_note = f"\n⚠️ <i>Для защиты аккаунта от ограничений YouTube импортируются первые {job.total_tracks} из {orig_count} треков.</i>"
+
     await status_msg.edit_text(
         f"{type_icon} <b>{job.title}</b>\n"
         f"👤 Автор: <b>{job.author}</b>\n"
-        f"🎵 Найдено треков: <b>{job.total_tracks}</b>\n\n"
+        f"🎵 Найдено треков: <b>{job.total_tracks}</b>{trunc_note}\n\n"
         f"⏳ <i>Начинаю импорт {type_label.lower()}а в библиотеку Auxbass...</i>",
         parse_mode="HTML"
     )
