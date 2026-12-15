@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     # Proxy & Network settings (for YouTube / SoundCloud scraping where restricted)
     proxy_url: str = ""  # e.g. "http://user:pass@host:port" or "socks5://host:port"
     ytdlp_timeout: int = 15  # Network socket timeout in seconds
+    ytdlp_cookies_file: str = ""  # Optional path to Netscape cookies.txt for yt-dlp
     
     # Minecraft integration (ganj4core -> tg_player service auth)
     minecraft_service_token: str = ""

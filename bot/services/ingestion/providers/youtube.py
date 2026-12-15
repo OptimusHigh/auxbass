@@ -141,7 +141,10 @@ class YouTubeMusicProvider(BaseMusicProvider):
             "quiet": True,
             "no_warnings": True,
             "socket_timeout": settings.ytdlp_timeout,
+            "remote_components": ["ejs:github"],
         }
+        if settings.ytdlp_cookies_file and os.path.isfile(settings.ytdlp_cookies_file):
+            opts["cookiefile"] = settings.ytdlp_cookies_file
         proxy = get_proxy_url()
         if proxy:
             opts["proxy"] = proxy
