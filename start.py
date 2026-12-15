@@ -11,6 +11,11 @@ os.environ.setdefault("MULTIDICT_NO_EXTENSIONS", "1")
 os.environ.setdefault("FROZENLIST_NO_EXTENSIONS", "1")
 os.environ.setdefault("AIOHTTP_NO_EXTENSIONS", "1")
 
+# Ensure Deno binary (used by yt-dlp EJS solver) is on PATH even if started without start.sh
+for _deno_bin in ("/home/container/.deno/bin", os.path.expanduser("~/.deno/bin")):
+    if os.path.isdir(_deno_bin) and _deno_bin not in os.environ.get("PATH", "").split(os.pathsep):
+        os.environ["PATH"] = f"{_deno_bin}{os.pathsep}{os.environ.get('PATH', '')}"
+
 import tempfile
 # Ensure temporary files use container disk storage instead of 100M RAM tmpfs
 _custom_tmp = os.environ.get("TMPDIR") or ("/home/container/tmp" if os.path.exists("/home/container") else os.path.abspath("data/tmp"))

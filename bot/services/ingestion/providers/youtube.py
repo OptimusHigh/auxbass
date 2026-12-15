@@ -4,6 +4,7 @@ Extracts metadata and audio from YouTube and YouTube Music tracks, albums, and p
 """
 import os
 import re
+import shutil
 import asyncio
 import logging
 import aiohttp
@@ -143,6 +144,14 @@ class YouTubeMusicProvider(BaseMusicProvider):
             "socket_timeout": settings.ytdlp_timeout,
             "remote_components": ["ejs:github"],
         }
+        deno_path = shutil.which("deno")
+        if not deno_path:
+            for candidate in ("/home/container/.deno/bin/deno", os.path.expanduser("~/.deno/bin/deno")):
+                if os.path.isfile(candidate):
+                    deno_path = candidate
+                    break
+        if deno_path:
+            opts["js_runtimes"] = {"deno": {"path": deno_path}}
         if settings.ytdlp_cookies_file and os.path.isfile(settings.ytdlp_cookies_file):
             opts["cookiefile"] = settings.ytdlp_cookies_file
         proxy = get_proxy_url()
