@@ -152,6 +152,11 @@ class YouTubeMusicProvider(BaseMusicProvider):
                     break
         if deno_path:
             opts["js_runtimes"] = {"deno": {"path": deno_path}}
+        if settings.ytdlp_pot_base_url and settings.ytdlp_pot_base_url.strip():
+            opts["extractor_args"] = {
+                "youtubepot-bgutilhttp": {"base_url": [settings.ytdlp_pot_base_url.strip()]},
+                "youtube": {"player_client": ["mweb", "web"]},
+            }
         if settings.ytdlp_cookies_file and os.path.isfile(settings.ytdlp_cookies_file):
             opts["cookiefile"] = settings.ytdlp_cookies_file
         proxy = get_proxy_url()
