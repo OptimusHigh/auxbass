@@ -48,6 +48,7 @@ defineEmits(['goBack'])
 }
 
 .back-btn {
+  position: relative;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -58,6 +59,12 @@ defineEmits(['goBack'])
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+.back-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 
 .back-btn:hover {

@@ -4,11 +4,15 @@
 
 /* Fade slide animation */
 .fade-slide-enter-active {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
 }
 
 .fade-slide-leave-active {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-fast) var(--ease-in),
+    opacity var(--dur-fast) var(--ease-in);
   position: absolute;
 }
 
@@ -23,9 +27,16 @@
 }
 
 /* Icon flip animation */
-.icon-flip-enter-active,
+.icon-flip-enter-active {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
+
 .icon-flip-leave-active {
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-in),
+    opacity var(--dur-fast) var(--ease-in);
 }
 
 .icon-flip-enter-from {
@@ -38,33 +49,19 @@
   transform: rotate(90deg) scale(0.8);
 }
 
-/* Fade animation */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* Slide up transition */
-.slide-up-enter-active,
-.slide-up-leave-active {
-  transition: transform 0.25s ease, opacity 0.25s ease;
-}
-
-.slide-up-enter-from,
-.slide-up-leave-to {
-  transform: translateY(100%);
-  opacity: 0;
-}
+/* .fade and .slide-up transitions — defined in design-system.css */
 
 /* Slide down animation */
-.slide-down-enter-active,
+.slide-down-enter-active {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
+
 .slide-down-leave-active {
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-in),
+    opacity var(--dur-fast) var(--ease-in);
 }
 
 .slide-down-enter-from,
@@ -74,9 +71,16 @@
 }
 
 /* List animation */
-.list-enter-active,
+.list-enter-active {
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    opacity var(--dur-slow) var(--ease-out);
+}
+
 .list-leave-active {
-  transition: all 0.3s ease;
+  transition:
+    transform var(--dur-base) var(--ease-in),
+    opacity var(--dur-base) var(--ease-in);
 }
 
 .list-enter-from {
@@ -90,3 +94,45 @@
 }
 
 /* @keyframes spin — defined in design-system.css */
+
+/* ─── Reduced Motion Accessibility ─── */
+@media (prefers-reduced-motion: reduce) {
+  .fade-slide-enter-active,
+  .fade-slide-leave-active,
+  .icon-flip-enter-active,
+  .icon-flip-leave-active,
+  .slide-down-enter-active,
+  .slide-down-leave-active,
+  .list-enter-active,
+  .list-leave-active {
+    transition-property: opacity;
+    transition-duration: 0.01ms !important;
+  }
+
+  .fade-slide-enter-from,
+  .fade-slide-leave-to,
+  .icon-flip-enter-from,
+  .icon-flip-leave-to,
+  .slide-down-enter-from,
+  .slide-down-leave-to,
+  .list-enter-from,
+  .list-leave-to {
+    transform: none;
+  }
+
+  /* Pause decorative infinite loops */
+  .equalizer,
+  .equalizer *,
+  .playing-indicator .bar,
+  .playing-bars *,
+  .lcd-title-track.marquee,
+  .hd-badge,
+  .lcd-indicator.net-indicator.pulse,
+  .net-indicator.pulse,
+  .header-import-pill,
+  [class*="skeleton"] {
+    animation-play-state: paused !important;
+    animation-iteration-count: 1 !important;
+    animation-duration: 0.01ms !important;
+  }
+}

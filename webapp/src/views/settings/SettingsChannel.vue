@@ -37,6 +37,14 @@
             <div class="feature-item"><Check :size="13" /> Создание плейлистов</div>
             <div class="feature-item"><Check :size="13" /> Автобэкап в канал</div>
           </div>
+          <button
+            type="button"
+            class="action-btn primary channel-library-cta"
+            @click="router.push('/library')"
+          >
+            <Folder :size="15" />
+            <span>Перейти в медиатеку</span>
+          </button>
         </div>
       </template>
 
@@ -76,11 +84,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Megaphone, Check, Folder, Heart, ListMusic, Cloud, RefreshCw, AlertCircle } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import { authApi } from '@/api/client'
 
+const router = useRouter()
 const authStore = useAuthStore()
 const uiStore = useUIStore()
 
@@ -180,6 +190,16 @@ onMounted(() => {
   padding: 16px;
   width: 100%;
   box-sizing: border-box;
+  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.channel-card:not(.not-connected) {
+  border-color: rgba(29, 185, 84, 0.25);
+  box-shadow:
+    3px 3px 10px var(--sh-dark),
+    -1px -1px 2px var(--sh-light),
+    0 0 18px var(--c-accent-glow, rgba(29, 185, 84, 0.25));
 }
 
 .channel-connected {
@@ -198,11 +218,33 @@ onMounted(() => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(29, 185, 84, 0.1);
+  background: rgba(29, 185, 84, 0.14);
   color: #1db954;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 0 14px var(--c-accent-glow, rgba(29, 185, 84, 0.35));
+  animation: check-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.channel-library-cta {
+  width: 100%;
+  min-height: 42px;
+  box-shadow: 0 0 14px var(--c-accent-glow, rgba(29, 185, 84, 0.3));
 }
 
 .channel-details {
@@ -345,5 +387,18 @@ onMounted(() => {
 .action-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-section,
+  .settings-card,
+  .action-btn {
+    transition: none;
+  }
+
+  .channel-icon,
+  .spin-anim {
+    animation: none;
+  }
 }
 </style>

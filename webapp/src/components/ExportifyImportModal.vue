@@ -96,11 +96,11 @@
           <div class="modal-body">
             <!-- Active Ingestion Progress View -->
             <div v-if="activeJob" class="progress-section">
-              <div class="progress-card">
+              <div class="progress-card" :class="{ 'is-completed': activeJob.status === 'completed' }">
                 <div class="progress-info-block">
                   <div class="progress-status-badge" :class="activeJob.status">
                     <div v-if="activeJob.status === 'in_progress'" class="spinner small"></div>
-                    <Check v-else-if="activeJob.status === 'completed'" :size="15" />
+                    <Check v-else-if="activeJob.status === 'completed'" :size="15" class="completed-check-icon" />
                     <AlertCircle v-else :size="15" />
                     <span>{{ statusText }}</span>
                   </div>
@@ -119,7 +119,7 @@
                   <div class="progress-bar-track">
                     <div 
                       class="progress-bar-fill"
-                      :style="{ width: `${activeJob.progress_percent}%` }"
+                      :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (activeJob.progress_percent || 0) / 100))})` }"
                       :class="{ completed: activeJob.status === 'completed' }"
                     ></div>
                   </div>
@@ -137,7 +137,7 @@
                   <div class="track-mini-bar-track">
                     <div 
                       class="track-mini-bar-fill"
-                      :style="{ width: `${activeJob.download_percent}%` }"
+                      :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (activeJob.download_percent || 0) / 100))})` }"
                     ></div>
                   </div>
                   <div class="track-mini-meta">
@@ -158,8 +158,23 @@
               </div>
 
               <div class="progress-footer-actions">
+                <template v-if="activeJob.status === 'completed'">
+                  <button
+                    class="action-btn secondary"
+                    @click="handleFinish"
+                  >
+                    Закрыть
+                  </button>
+                  <button
+                    class="action-btn primary completed-cta-btn"
+                    @click="handleGoToImported"
+                  >
+                    <Check :size="16" />
+                    <span>{{ activeJob.playlist_id ? 'Открыть плейлист' : 'Перейти в медиатеку' }}</span>
+                  </button>
+                </template>
                 <button 
-                  v-if="activeJob.status === 'completed' || activeJob.status === 'failed' || activeJob.status === 'cancelled'"
+                  v-else-if="activeJob.status === 'failed' || activeJob.status === 'cancelled'"
                   class="action-btn primary"
                   @click="handleFinish"
                 >
@@ -525,6 +540,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   X,
   Check,
@@ -569,6 +585,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'imported'])
 
+const router = useRouter()
 const uiStore = useUIStore()
 const libraryStore = useLibraryStore()
 const playerStore = usePlayerStore()
@@ -1048,6 +1065,16 @@ const handleCancelJob = async () => {
 
 const handleFinish = () => {
   handleClose()
+}
+
+const handleGoToImported = () => {
+  const plId = activeJob.value?.playlist_id
+  handleClose()
+  if (plId) {
+    router.push(`/playlist/${plId}`)
+  } else {
+    router.push('/library')
+  }
 }
 
 const handleClose = () => {
@@ -2231,6 +2258,15 @@ watch(
   border-radius: 16px;
   padding: 24px;
   text-align: center;
+  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.progress-card.is-completed {
+  background: rgba(29, 185, 84, 0.07);
+  border-color: rgba(29, 185, 84, 0.38);
+  box-shadow: 0 0 26px var(--c-accent-glow, rgba(29, 185, 84, 0.32));
 }
 
 .progress-status-badge {
@@ -2249,8 +2285,31 @@ watch(
   color: #1ed760;
 }
 .progress-status-badge.completed {
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(34, 197, 94, 0.22);
   color: #4ade80;
+  box-shadow: 0 0 14px var(--c-accent-glow, rgba(29, 185, 84, 0.35));
+}
+
+.completed-check-icon {
+  animation: check-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.completed-cta-btn {
+  box-shadow: 0 0 16px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
 }
 .progress-status-badge.failed, .progress-status-badge.cancelled {
   background: rgba(239, 68, 68, 0.2);
@@ -2308,10 +2367,13 @@ watch(
 }
 
 .track-mini-bar-fill {
+  width: 100%;
   height: 100%;
   background: #38bdf8;
   border-radius: 2px;
-  transition: width 0.2s ease;
+  transform-origin: left;
+  transition: transform var(--dur-fast, 150ms) linear;
+  will-change: transform;
 }
 
 .track-mini-meta {
@@ -2336,14 +2398,18 @@ watch(
 }
 
 .progress-bar-fill {
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, #1db954 0%, #34d399 100%);
   border-radius: 5px;
-  transition: width 0.3s ease;
+  transform-origin: left;
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
 }
 
 .progress-bar-fill.completed {
   background: #22c55e;
+  box-shadow: 0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
 }
 
 .progress-stats-row {
@@ -2407,9 +2473,27 @@ watch(
 
 
 .modal-fade-enter-active, .modal-fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 .modal-fade-enter-from, .modal-fade-leave-to {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot,
+  .completed-check-icon {
+    animation: none;
+  }
+
+  .progress-card,
+  .progress-bar-fill,
+  .track-mini-bar-fill,
+  .modal-fade-enter-active,
+  .modal-fade-leave-active,
+  .action-btn,
+  .dropzone,
+  .track-row {
+    transition: none;
+  }
 }
 </style>

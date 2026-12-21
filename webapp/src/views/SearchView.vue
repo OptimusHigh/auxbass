@@ -14,7 +14,7 @@
     <!-- Filter chips (when query is active OR when a tab filter is active) -->
     <div v-if="searchQuery.trim() || activeFilter !== 'all'" class="search-type-chips">
       <button 
-        v-for="chip in filterChips" 
+        v-for="chip in primaryFilterChips" 
         :key="chip.id"
         class="type-chip"
         :class="{ active: activeFilter === chip.id }"
@@ -23,6 +23,30 @@
         <span>{{ chip.label }}</span>
         <span v-if="getChipBadge(chip.id)" class="chip-badge">{{ getChipBadge(chip.id) }}</span>
       </button>
+
+      <button
+        type="button"
+        class="type-chip sources-toggle-chip"
+        :class="{ expanded: showSources || isSourceFilterActive, active: isSourceFilterActive && !showSources }"
+        :aria-expanded="showSources || isSourceFilterActive"
+        @click="toggleSources"
+      >
+        <span>Источники</span>
+        <ChevronDown :size="14" class="sources-chevron" :class="{ rotated: showSources || isSourceFilterActive }" />
+      </button>
+
+      <template v-if="showSources || isSourceFilterActive">
+        <button
+          v-for="chip in sourceFilterChips"
+          :key="chip.id"
+          class="type-chip source-chip"
+          :class="{ active: activeFilter === chip.id }"
+          @click="setFilter(chip.id)"
+        >
+          <span>{{ chip.label }}</span>
+          <span v-if="getChipBadge(chip.id)" class="chip-badge">{{ getChipBadge(chip.id) }}</span>
+        </button>
+      </template>
     </div>
 
     <!-- Search Results Mode -->
@@ -383,7 +407,8 @@ import {
   Settings,
   FileSpreadsheet,
   Upload,
-  Clock
+  Clock,
+  ChevronDown
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -1453,16 +1478,33 @@ const tags = ref([])
 const loadingTags = ref(false)
 const tagScope = ref('library')
 
-const filterChips = [
+const primaryFilterChips = [
   { id: 'all', label: 'Все' },
   { id: 'tracks', label: 'Треки' },
-  { id: 'soundcloud', label: 'SoundCloud' },
-  { id: 'spotify', label: 'Spotify' },
-  { id: 'youtube', label: 'YouTube Music' },
   { id: 'artists', label: 'Артисты' },
   { id: 'albums', label: 'Альбомы' },
   { id: 'playlists', label: 'Плейлисты' },
 ]
+
+const sourceFilterChips = [
+  { id: 'soundcloud', label: 'SoundCloud' },
+  { id: 'spotify', label: 'Spotify' },
+  { id: 'youtube', label: 'YouTube Music' },
+]
+
+const showSources = ref(false)
+const isSourceFilterActive = computed(() =>
+  ['soundcloud', 'spotify', 'youtube'].includes(activeFilter.value)
+)
+
+const toggleSources = () => {
+  if (isSourceFilterActive.value) {
+    setFilter('all')
+    showSources.value = false
+    return
+  }
+  showSources.value = !showSources.value
+}
 
 const totalTracksCount = computed(() => {
   const sum = (libraryTotal.value || 0) + (friendsTotal.value || 0) + (globalTotal.value || 0)
@@ -1782,6 +1824,9 @@ watch(debouncedQuery, (newVal) => {
 
 // On-demand external search when switching to dedicated SoundCloud, Spotify or YouTube tabs
 watch(activeFilter, (newFilter) => {
+  if (['soundcloud', 'spotify', 'youtube'].includes(newFilter)) {
+    showSources.value = true
+  }
   const query = (searchQuery.value || '').trim()
   if (!query || query.startsWith('#')) return
   if (newFilter === 'soundcloud' && soundcloudResults.value.length < 30) {
@@ -2119,6 +2164,31 @@ onUnmounted(() => {
   background: var(--c-accent, #1db954);
   color: #000;
   border-color: transparent;
+}
+
+.sources-toggle-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.sources-toggle-chip.expanded {
+  border-color: rgba(29, 185, 84, 0.35);
+  color: var(--c-text-1, #ffffff);
+}
+
+.sources-chevron {
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.sources-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-chip,
+  .sources-chevron {
+    transition: none;
+  }
 }
 
 .chip-badge {

@@ -223,7 +223,7 @@
 
           <!-- Body: Progress View -->
           <div v-else class="progress-body">
-            <div class="progress-card">
+            <div class="progress-card" :class="{ 'is-completed': activeJob.status === 'completed' }">
               <div class="progress-cover">
                 <img v-if="activeJob.cover_url" :src="getCoverUrl(activeJob.cover_url, CoverSize.MEDIUM)" alt="Cover" />
                 <Music v-else :size="32" class="placeholder-icon" />
@@ -234,7 +234,9 @@
                 
                 <div class="status-indicator">
                   <div v-if="activeJob.status === 'in_progress'" class="spinner small"></div>
-                  <Check v-else-if="activeJob.status === 'completed'" :size="16" class="success-icon" />
+                  <div v-else-if="activeJob.status === 'completed'" class="completion-check-badge">
+                    <Check :size="14" class="success-icon" />
+                  </div>
                   <AlertCircle v-else :size="16" class="error-icon" />
                   
                   <span class="status-text">{{ statusDescription }}</span>
@@ -263,7 +265,7 @@
               <div class="progress-track">
                 <div
                   class="progress-fill"
-                  :style="{ width: `${activeJob.progress_percent}%` }"
+                  :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (activeJob.progress_percent || 0) / 100))})` }"
                   :class="{ completed: activeJob.status === 'completed' }"
                 ></div>
               </div>
@@ -274,7 +276,10 @@
                 class="track-mini-progress"
               >
                 <div class="track-mini-bar-track">
-                  <div class="track-mini-bar-fill" :style="{ width: `${activeJob.download_percent}%` }"></div>
+                  <div
+                    class="track-mini-bar-fill"
+                    :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (activeJob.download_percent || 0) / 100))})` }"
+                  ></div>
                 </div>
                 <div class="track-mini-meta">
                   <span>{{ activeJob.current_step || 'Скачивание аудио 320 kbps' }}</span>
@@ -320,6 +325,21 @@
                   @click="handleCancelJob"
                 >
                   Отменить
+                </button>
+              </template>
+              <template v-else-if="activeJob.status === 'completed'">
+                <button
+                  class="btn-secondary"
+                  @click="handleClose"
+                >
+                  Закрыть
+                </button>
+                <button
+                  class="btn-primary btn-completed-cta"
+                  @click="handleDone"
+                >
+                  <Check :size="15" />
+                  <span>{{ activeJob.playlist_id ? 'Открыть плейлист' : 'Перейти в медиатеку' }}</span>
                 </button>
               </template>
               <button
@@ -664,9 +684,12 @@ const handleCancelJob = async () => {
 
 const handleDone = () => {
   const plId = activeJob.value?.playlist_id
+  const wasCompleted = activeJob.value?.status === 'completed'
   handleClose()
   if (plId) {
     router.push(`/playlist/${plId}`)
+  } else if (wasCompleted) {
+    router.push('/library')
   }
 }
 
@@ -1312,6 +1335,45 @@ onUnmounted(() => {
   display: flex;
   gap: 16px;
   align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.progress-card.is-completed {
+  background: rgba(29, 185, 84, 0.08);
+  border-color: rgba(29, 185, 84, 0.35);
+  box-shadow: 0 0 22px var(--c-accent-glow, rgba(29, 185, 84, 0.3));
+}
+
+.completion-check-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(29, 185, 84, 0.18);
+  border: 1px solid rgba(29, 185, 84, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+  animation: check-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .progress-cover {
@@ -1402,14 +1464,24 @@ onUnmounted(() => {
 }
 
 .progress-fill {
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, #ff5500, #ff8800);
   border-radius: 4px;
-  transition: width 0.3s ease;
+  transform-origin: left;
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
 }
 
 .progress-fill.completed {
-  background: #22c55e;
+  background: var(--c-accent, #1db954);
+  box-shadow: 0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+}
+
+.btn-completed-cta {
+  background: var(--c-accent, #1db954);
+  color: #000;
+  box-shadow: 0 0 14px var(--c-accent-glow, rgba(29, 185, 84, 0.35));
 }
 
 /* Footer */
@@ -1525,10 +1597,13 @@ onUnmounted(() => {
 }
 
 .track-mini-bar-fill {
+  width: 100%;
   height: 100%;
   background: #ff7700;
   border-radius: 2px;
-  transition: width 0.2s ease;
+  transform-origin: left;
+  transition: transform var(--dur-fast, 150ms) linear;
+  will-change: transform;
 }
 
 .duplicate-policy-box {
@@ -1591,5 +1666,23 @@ onUnmounted(() => {
   font-size: 11px;
   color: #ff9944;
   font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-modal-container,
+  .completion-check-badge {
+    animation: none;
+  }
+
+  .progress-card,
+  .progress-fill,
+  .track-mini-bar-fill,
+  .dup-opt-btn,
+  .sc-chip-btn,
+  .tool-btn,
+  .track-item,
+  .custom-checkbox {
+    transition: none;
+  }
 }
 </style>

@@ -147,6 +147,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useLibraryStore } from '@/stores/library'
 import { useUIStore } from '@/stores/ui'
 import { formatDuration } from '@/utils'
+import { confirmDialog } from '../../composables/useConfirm'
 
 const playerStore = usePlayerStore()
 const libraryStore = useLibraryStore()
@@ -190,6 +191,15 @@ const resolveGroup = async (group) => {
   const deleteIds = group.tracks.filter(t => t.id !== keepId).map(t => t.id)
   if (!keepId || deleteIds.length === 0) return
 
+  const confirmed = await confirmDialog({
+    type: 'danger',
+    title: 'Удалить лишние копии?',
+    message: `Трек «${group.artist} — ${group.title}»: будет удалено ${deleteIds.length} дублирующих копий без возможности восстановления.`,
+    confirmText: 'Удалить',
+    cancelText: 'Отмена',
+  })
+  if (!confirmed) return
+
   resolvingKey.value = group.key
   try {
     await tracksApi.resolveDuplicates(keepId, deleteIds)
@@ -205,6 +215,17 @@ const resolveGroup = async (group) => {
 
 const handleAutoResolve = async () => {
   if (isAutoResolving.value || groups.value.length === 0) return
+
+  const totalToDelete = groups.value.reduce((acc, g) => acc + Math.max(0, (g.tracks?.length || 0) - 1), 0)
+  const confirmed = await confirmDialog({
+    type: 'danger',
+    title: 'Оставить лучшее везде?',
+    message: `Будет безвозвратно удалено ${totalToDelete} дубликатов из ${groups.value.length} групп. В каждой группе останется копия с лучшим качеством.`,
+    confirmText: 'Удалить лишние',
+    cancelText: 'Отмена',
+  })
+  if (!confirmed) return
+
   isAutoResolving.value = true
   try {
     const res = await tracksApi.autoResolveDuplicates()

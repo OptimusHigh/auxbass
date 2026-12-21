@@ -44,7 +44,10 @@
             v-if="item.job.download_percent !== null && item.job.download_percent !== undefined && item.job.status === 'in_progress'"
             class="task-download-bar"
           >
-            <div class="task-download-fill" :style="{ width: `${item.job.download_percent}%` }"></div>
+            <div
+              class="task-download-fill"
+              :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (item.job.download_percent || 0) / 100))})` }"
+            ></div>
           </div>
         </div>
 
@@ -71,7 +74,7 @@
         <!-- Global bottom progress strip -->
         <div
           class="task-bottom-strip"
-          :style="{ width: `${item.job.progress_percent}%` }"
+          :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (item.job.progress_percent || 0) / 100))})` }"
           :class="{ completed: item.job.status === 'completed' }"
         ></div>
       </div>
@@ -213,8 +216,27 @@ const handleCancel = (jobId) => {
 
 /* Completed State */
 .floating-task-card.completed {
-  border-color: rgba(34, 197, 94, 0.4);
+  border-color: rgba(34, 197, 94, 0.45);
   background: rgba(16, 28, 22, 0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 20px var(--c-accent-glow, rgba(29, 185, 84, 0.3));
+}
+
+.task-success-icon {
+  animation: check-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* Icon badge */
@@ -307,10 +329,13 @@ const handleCancel = (jobId) => {
 }
 
 .task-download-fill {
+  width: 100%;
   height: 100%;
   background: #38bdf8;
   border-radius: 2px;
-  transition: width 0.2s ease;
+  transform-origin: left;
+  transition: transform var(--dur-fast, 150ms) linear;
+  will-change: transform;
 }
 
 /* Action buttons */
@@ -350,9 +375,12 @@ const handleCancel = (jobId) => {
   position: absolute;
   bottom: 0;
   left: 0;
+  width: 100%;
   height: 3px;
   background: linear-gradient(90deg, #1db954 0%, #38bdf8 100%);
-  transition: width 0.3s ease;
+  transform-origin: left;
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
 }
 
 .task-bottom-strip.completed {
@@ -364,7 +392,7 @@ const handleCancel = (jobId) => {
 /* Animations */
 .task-widget-slide-enter-active,
 .task-widget-slide-leave-active {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .task-widget-slide-enter-from {
@@ -375,5 +403,22 @@ const handleCancel = (jobId) => {
 .task-widget-slide-leave-to {
   opacity: 0;
   transform: translateY(12px) scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-spinner,
+  .task-success-icon {
+    animation: none;
+  }
+
+  .floating-tasks-container,
+  .floating-task-card,
+  .task-download-fill,
+  .task-action-btn,
+  .task-bottom-strip,
+  .task-widget-slide-enter-active,
+  .task-widget-slide-leave-active {
+    transition: none;
+  }
 }
 </style>

@@ -771,6 +771,12 @@ onUnmounted(() => {
     height: 32px;
     right: 8px;
   }
+
+  .quick-play-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
 }
 
 /* Sections */
@@ -862,6 +868,7 @@ onUnmounted(() => {
 }
 
 .section-link {
+  position: relative;
   background: var(--c-bg-2, #1A1A1A);
   border: 1px solid rgba(255, 255, 255, 0.04);
   box-shadow: 2px 2px 5px var(--sh-dark, rgba(0, 0, 0, 0.45)), -1px -1px 3px var(--sh-light, rgba(255, 255, 255, 0.02));
@@ -876,6 +883,18 @@ onUnmounted(() => {
   gap: 3px;
   transition: all 0.18s cubic-bezier(0.2, 0, 0, 1);
   user-select: none;
+}
+
+@media (max-width: 768px) {
+  .section-link::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .section-link:hover {

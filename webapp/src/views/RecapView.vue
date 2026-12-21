@@ -46,9 +46,38 @@
         </div>
       </header>
 
-      <div v-if="loading" class="desktop-state-box">
-        <div class="recap-loader-ring"></div>
-        <p class="story-state-text">Собираем итоги {{ year }} года...</p>
+      <div v-if="loading" class="desktop-bento-grid recap-skeleton" aria-busy="true" aria-label="Загрузка итогов года">
+        <section class="desktop-kpi-row">
+          <div v-for="i in 4" :key="i" class="neu-kpi-card skeleton-kpi-card">
+            <div class="skel-block skel-icon"></div>
+            <div class="skel-block skel-val"></div>
+            <div class="skel-block skel-lbl"></div>
+          </div>
+        </section>
+
+        <section class="neu-lcd-strip desktop-lcd-strip skeleton-lcd">
+          <div v-for="i in 4" :key="i" class="skel-block skel-lcd-item"></div>
+        </section>
+
+        <section class="desktop-mid-grid">
+          <div class="neu-bento-card skeleton-bento">
+            <div class="skel-block skel-head"></div>
+            <div class="skel-block skel-chart"></div>
+            <div class="records-row">
+              <div class="skel-block skel-pill"></div>
+              <div class="skel-block skel-pill"></div>
+            </div>
+          </div>
+          <div class="neu-bento-card skeleton-bento">
+            <div class="skel-block skel-head"></div>
+            <div class="kpi-grid">
+              <div v-for="i in 4" :key="i" class="neu-kpi-card skeleton-kpi-card">
+                <div class="skel-block skel-val"></div>
+                <div class="skel-block skel-lbl"></div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div v-else-if="error" class="desktop-state-box">
@@ -128,7 +157,7 @@
                     <div
                       class="month-bar-fill"
                       :class="{ 'is-peak': m.month === recap.records.peak_month.month && m.tracks > 0 }"
-                      :style="{ height: getMonthBarHeight(m.tracks) }"
+                      :style="getMonthBarStyle(m.tracks)"
                     ></div>
                   </div>
                   <span class="month-short">{{ shortMonth(m.label) }}</span>
@@ -374,9 +403,23 @@
       </header>
 
       <!-- Loading State -->
-      <div v-if="loading" class="story-state-box">
-        <div class="recap-loader-ring"></div>
-        <p class="story-state-text">Собираем итоги {{ year }} года...</p>
+      <div v-if="loading" class="story-body recap-skeleton" aria-busy="true" aria-label="Загрузка итогов года">
+        <div class="story-slide">
+          <div class="skel-block skel-kicker"></div>
+          <div class="skel-block skel-hero"></div>
+          <div class="skel-block skel-sub"></div>
+          <div class="kpi-grid">
+            <div v-for="i in 4" :key="i" class="neu-kpi-card skeleton-kpi-card">
+              <div class="skel-block skel-icon"></div>
+              <div class="skel-block skel-val"></div>
+              <div class="skel-block skel-lbl"></div>
+            </div>
+          </div>
+          <div class="neu-lcd-strip skeleton-lcd">
+            <div class="skel-block skel-lcd-item"></div>
+            <div class="skel-block skel-lcd-item"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Error State -->
@@ -456,7 +499,7 @@
                     <div
                       class="month-bar-fill"
                       :class="{ 'is-peak': m.month === recap.records.peak_month.month && m.tracks > 0 }"
-                      :style="{ height: getMonthBarHeight(m.tracks) }"
+                      :style="getMonthBarStyle(m.tracks)"
                     ></div>
                   </div>
                   <span class="month-short">{{ shortMonth(m.label) }}</span>
@@ -874,10 +917,10 @@ function shortMonth(label) {
   return (label || '').slice(0, 3)
 }
 
-function getMonthBarHeight(count) {
-  if (!count) return '6%'
-  const pct = Math.max(10, Math.round((count / maxMonthTracks.value) * 100))
-  return `${pct}%`
+function getMonthBarStyle(count) {
+  if (!count) return { transform: 'scaleY(0.06)' }
+  const ratio = Math.max(0.1, count / maxMonthTracks.value)
+  return { transform: `scaleY(${ratio.toFixed(4)})` }
 }
 
 function getGenreWidth(count) {
@@ -886,9 +929,10 @@ function getGenreWidth(count) {
 }
 
 function getProgressStyle(idx) {
-  if (idx < currentIndex.value) return { width: '100%' }
-  if (idx > currentIndex.value) return { width: '0%' }
-  return { width: `${Math.min(100, progress.value)}%` }
+  if (idx < currentIndex.value) return { transform: 'scaleX(1)' }
+  if (idx > currentIndex.value) return { transform: 'scaleX(0)' }
+  const ratio = Math.min(1, Math.max(0, progress.value / 100))
+  return { transform: `scaleX(${ratio.toFixed(4)})` }
 }
 
 function startTimer() {
@@ -1291,10 +1335,13 @@ onUnmounted(() => {
 }
 
 .story-progress-fill {
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, var(--c-accent), var(--c-accent-light));
   box-shadow: 0 0 8px var(--c-accent-glow);
-  transition: width 0.06s linear;
+  transform-origin: left;
+  transition: transform var(--dur-instant, 80ms) linear;
+  will-change: transform;
 }
 
 .story-header {
@@ -1545,10 +1592,13 @@ onUnmounted(() => {
 
 .month-bar-fill {
   width: 100%;
+  height: 100%;
   max-width: 16px;
   border-radius: var(--r-xs) var(--r-xs) 2px 2px;
   background: linear-gradient(180deg, var(--c-secondary), rgba(0, 188, 212, 0.35));
-  transition: height 0.4s ease;
+  transform-origin: bottom;
+  transition: transform var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
 }
 
 .month-bar-fill.is-peak {
@@ -1886,5 +1936,108 @@ onUnmounted(() => {
 .slide-fade-leave-to {
   opacity: 0;
   transform: translateX(-12px);
+}
+
+/* Bento KPI Skeleton */
+.recap-skeleton {
+  pointer-events: none;
+}
+
+.skeleton-kpi-card {
+  background: var(--c-bg-2);
+}
+
+.skel-block {
+  border-radius: var(--r-sm, 8px);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: recap-shimmer 1.6s ease-in-out infinite;
+}
+
+.skel-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.skel-val {
+  height: 26px;
+  width: 62%;
+  margin-top: 2px;
+}
+
+.skel-lbl {
+  height: 12px;
+  width: 78%;
+}
+
+.skeleton-lcd {
+  min-height: 40px;
+}
+
+.skel-lcd-item {
+  height: 16px;
+  width: 120px;
+}
+
+.skeleton-bento {
+  background: var(--c-bg-2);
+}
+
+.skel-head {
+  height: 22px;
+  width: 45%;
+}
+
+.skel-chart {
+  height: 155px;
+  width: 100%;
+  border-radius: var(--r-md, 12px);
+}
+
+.skel-pill {
+  height: 52px;
+  width: 100%;
+  border-radius: var(--r-md, 12px);
+}
+
+.skel-kicker {
+  height: 26px;
+  width: 124px;
+  border-radius: var(--r-full, 9999px);
+}
+
+.skel-hero {
+  height: 36px;
+  width: 82%;
+}
+
+.skel-sub {
+  height: 16px;
+  width: 68%;
+}
+
+@keyframes recap-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-progress-fill,
+  .month-bar-fill,
+  .slide-fade-enter-active,
+  .slide-fade-leave-active {
+    transition: none;
+  }
+
+  .recap-loader-ring,
+  .skel-block {
+    animation: none;
+  }
 }
 </style>

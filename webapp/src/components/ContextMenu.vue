@@ -15,7 +15,7 @@
             ref="menuSheet"
             class="menu-sheet" 
             :class="{ desktop: isDesktop }"
-            :style="isDesktop && adjustedPosition.x ? { left: adjustedPosition.x + 'px', top: adjustedPosition.y + 'px' } : {}"
+            :style="isDesktop && adjustedPosition.x ? { left: adjustedPosition.x + 'px', top: adjustedPosition.y + 'px', transformOrigin: menuTransformOrigin } : {}"
             @click.stop
             @contextmenu.stop.prevent
           >
@@ -187,34 +187,34 @@
                   </button>
                   <div class="menu-divider" />
 
-                  <!-- Remove from playlist (in playlist context) -->
-                  <button v-if="inPlaylistContext" class="menu-item danger" @mouseenter="handleRegularItemMouseEnter" @click="exec('removeFromPlaylist', playlistId)">
-                    <Minus :size="18" />
-                    <span>Убрать из плейлиста</span>
-                  </button>
-
                   <!-- Dislike action -->
                   <button class="menu-item" :class="{ 'disliked-active': isDisliked }" @mouseenter="handleRegularItemMouseEnter" @click="exec('toggleDislike')">
                     <ThumbsDown :size="18" :fill="isDisliked ? 'currentColor' : 'none'" />
                     <span>{{ isDisliked ? 'Убрать дизлайк' : 'Не нравится' }}</span>
                   </button>
 
-                  <div class="menu-divider" />
-
-                  <!-- Owner can delete -->
-                  <button v-if="isTrackOwner" class="menu-item danger" @mouseenter="handleRegularItemMouseEnter" @click="exec('delete')">
-                    <Trash2 :size="18" />
-                    <span>Удалить полностью</span>
-                  </button>
                   <!-- In library but not owner - remove from library -->
-                  <button v-else-if="isInLibrary" class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('removeFromLibrary')">
+                  <button v-if="!isTrackOwner && isInLibrary" class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('removeFromLibrary')">
                     <Minus :size="18" />
                     <span>Убрать из библиотеки</span>
                   </button>
-                  <!-- Not in library - add -->
-                  <button v-else class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('addToLibrary')">
+                  <!-- Not in library and not owner - add -->
+                  <button v-else-if="!isTrackOwner" class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('addToLibrary')">
                     <Plus :size="18" />
                     <span>Добавить в библиотеку</span>
+                  </button>
+
+                  <div v-if="inPlaylistContext || isTrackOwner" class="menu-divider" />
+
+                  <!-- Destructive actions separated at bottom -->
+                  <button v-if="inPlaylistContext" class="menu-item danger" @mouseenter="handleRegularItemMouseEnter" @click="exec('removeFromPlaylist', playlistId)">
+                    <Minus :size="18" />
+                    <span>Убрать из плейлиста</span>
+                  </button>
+
+                  <button v-if="isTrackOwner" class="menu-item danger" @mouseenter="handleRegularItemMouseEnter" @click="exec('delete')">
+                    <Trash2 :size="18" />
+                    <span>Удалить полностью</span>
                   </button>
                 </template>
 
@@ -262,15 +262,17 @@
                       <Edit3 :size="18" />
                       <span>Редактировать</span>
                     </button>
-                    <button 
-                      v-if="!menuData?.is_system && menuData?.system_type !== 'minecraft' && menuData?.system_type !== 'minecraft_main'" 
-                      class="menu-item danger" 
-                      @mouseenter="handleRegularItemMouseEnter" 
-                      @click="exec('delete')"
-                    >
-                      <Trash2 :size="18" />
-                      <span>Удалить плейлист</span>
-                    </button>
+                    <template v-if="!menuData?.is_system && menuData?.system_type !== 'minecraft' && menuData?.system_type !== 'minecraft_main'">
+                      <div class="menu-divider" />
+                      <button 
+                        class="menu-item danger" 
+                        @mouseenter="handleRegularItemMouseEnter" 
+                        @click="exec('delete')"
+                      >
+                        <Trash2 :size="18" />
+                        <span>Удалить плейлист</span>
+                      </button>
+                    </template>
                   </template>
                   <!-- For public playlists from other users: subscribe/unsubscribe -->
                   <template v-else-if="menuData?.is_public">
@@ -519,6 +521,7 @@ const renameInput = ref(null)
 const menuSheet = ref(null)
 const isDesktop = ref(false)
 const adjustedPosition = ref({ x: 0, y: 0 })
+const menuTransformOrigin = ref('top left')
 
 const handleTagClick = (tag) => {
   if (!tag) return
@@ -836,15 +839,19 @@ watch([isOpen, menuPosition], ([open, pos]) => {
       
       let x = pos.x
       let y = pos.y
+      let flippedX = false
+      let flippedY = false
       
       // Adjust if menu goes beyond right edge
       if (x + menuWidth + padding > window.innerWidth) {
         x = window.innerWidth - menuWidth - padding
+        flippedX = true
       }
       
       // Adjust if menu goes beyond bottom edge
       if (y + menuHeight + padding > window.innerHeight) {
         y = window.innerHeight - menuHeight - padding
+        flippedY = true
       }
       
       // Ensure minimum offset from edges
@@ -852,6 +859,7 @@ watch([isOpen, menuPosition], ([open, pos]) => {
       y = Math.max(padding, y)
       
       adjustedPosition.value = { x, y }
+      menuTransformOrigin.value = `${flippedY ? 'bottom' : 'top'} ${flippedX ? 'right' : 'left'}`
     })
   }
 })
@@ -1171,6 +1179,7 @@ const getTracksWord = (count) => {
 }
 
 .menu-close {
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -1181,6 +1190,14 @@ const getTracksWord = (count) => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .menu-close::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
 }
 
 .menu-tags {
@@ -1198,6 +1215,7 @@ const getTracksWord = (count) => {
   align-items: center;
   gap: 12px;
   width: calc(100% - 16px);
+  min-height: 44px;
   margin: 1px 8px;
   padding: 10px 14px;
   background: transparent;
@@ -1207,7 +1225,7 @@ const getTracksWord = (count) => {
   font-size: 14px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: background var(--dur-fast, 150ms) ease, color var(--dur-fast, 150ms) ease, transform var(--dur-instant, 80ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .menu-item:hover {
@@ -1428,7 +1446,7 @@ const getTracksWord = (count) => {
 /* Animations */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-fast, 150ms) ease;
 }
 
 .fade-enter-from,
@@ -1438,7 +1456,7 @@ const getTracksWord = (count) => {
 
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .slide-up-enter-from,
@@ -1449,13 +1467,29 @@ const getTracksWord = (count) => {
 /* Desktop scale animation */
 .scale-enter-active,
 .scale-leave-active {
-  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
-  transform-origin: top left;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), opacity var(--dur-fast, 150ms) ease;
 }
 
 .scale-enter-from,
 .scale-leave-to {
   transform: scale(0.9);
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active,
+  .slide-up-enter-active,
+  .slide-up-leave-active,
+  .scale-enter-active,
+  .scale-leave-active,
+  .flyout-scale-enter-active,
+  .flyout-scale-leave-active,
+  .menu-item,
+  .submenu-item,
+  .menu-back-btn,
+  .menu-item.has-submenu .submenu-arrow {
+    transition: none !important;
+  }
 }
 </style>

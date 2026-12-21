@@ -67,9 +67,12 @@
         <main ref="scrollRef" class="main-content">
           <!-- Pull-to-refresh indicator -->
           <div
-            v-if="pullDistance > 0 || isRefreshing"
             class="pull-to-refresh-indicator"
-            :style="{ transform: `translateY(${isRefreshing ? 60 : pullDistance}px)` }"
+            :class="{ 'ptr-spring': !isPulling && !isRefreshing }"
+            :style="{
+              transform: `translateY(${isRefreshing ? 60 : pullDistance}px)`,
+              opacity: (pullDistance > 0 || isRefreshing) ? 1 : 0
+            }"
           >
             <div class="ptr-spinner" :class="{ active: isRefreshing, ready: isPulling }">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
@@ -258,6 +261,18 @@
 
       <!-- Profile Context Menu -->
       <ProfileMenu v-if="authStore.isAuthenticated" v-model="showProfileMenu" placement="header" />
+
+      <!-- Global Confirm Dialog -->
+      <ConfirmDialog
+        :show="confirmState.show"
+        :type="confirmState.type"
+        :title="confirmState.title"
+        :message="confirmState.message"
+        :confirm-text="confirmState.confirmText"
+        :cancel-text="confirmState.cancelText"
+        @confirm="handleConfirm"
+        @cancel="handleCancel"
+      />
     </template>
 
   </div>
@@ -275,6 +290,8 @@ import { useExternalAccountsStore } from '@/stores/externalAccounts'
 import { useModals } from '@/composables/useModals'
 import PageHeader from '@/components/PageHeader.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import { useConfirmState } from './composables/useConfirm'
 import { MobileFooter } from '@/components/layout'
 import { useNetworkMonitor } from '@/composables/useNetworkMonitor'
 import { usePullToRefresh } from '@/composables/usePullToRefresh'
@@ -325,6 +342,7 @@ const { scrollRef, pullDistance, isPulling, isRefreshing } = usePullToRefresh(
 
 const { showFullPlayer } = useModals(telegram)
 const { isOpen: isContextMenuOpen, closeMenu: closeContextMenu } = useContextMenu()
+const { state: confirmState, handleConfirm, handleCancel } = useConfirmState()
 
 // Scroll to top helper for tab clicks and resets
 const scrollToContentTop = () => {
@@ -1224,7 +1242,11 @@ onUnmounted(() => {
   z-index: 10;
   pointer-events: none;
   transition: none;
-  will-change: transform;
+  will-change: transform, opacity;
+}
+
+.pull-to-refresh-indicator.ptr-spring {
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), opacity var(--dur-fast, 150ms) ease;
 }
 
 .ptr-spinner {
@@ -1334,6 +1356,7 @@ onUnmounted(() => {
 }
 
 .header-action-btn {
+  position: relative;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1373,7 +1396,20 @@ onUnmounted(() => {
   justify-content: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   transition: transform 0.15s ease;
-  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .header-action-btn::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+
+  .header-avatar-badge::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
 }
 
 .header-avatar-img {
@@ -1428,7 +1464,7 @@ onUnmounted(() => {
   inset: 0;
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(6px);
-  z-index: 9999;
+  z-index: var(--z-modal, 1200);
   display: flex;
   align-items: center;
   justify-content: center;

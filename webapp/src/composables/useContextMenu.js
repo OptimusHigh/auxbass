@@ -19,6 +19,7 @@ import { useModals } from '@/composables/useModals'
 import { playerApi, playlistsApi, albumsApi, tracksApi } from '@/api/client'
 import { getAllTrackArtists } from '@/utils/formatters'
 import { useShare } from '@/composables/useShare'
+import { confirmDialog } from './useConfirm'
 import { suppressNextClick, suppressNextContextMenu } from '@/utils/touch'
 
 // Singleton state - shared across all components
@@ -254,7 +255,14 @@ export function useContextMenu() {
     delete: async (track) => {
       if (!track?.id) return closeMenu()
       
-      if (confirm('Удалить трек полностью?')) {
+      const confirmed = await confirmDialog({
+        type: 'danger',
+        title: 'Удалить трек?',
+        message: 'Удалить трек полностью?',
+        confirmText: 'Удалить',
+        cancelText: 'Отмена'
+      })
+      if (confirmed) {
         try {
           await libraryStore.deleteTrack(track.id)
           uiStore.toast.success('Удалено', 'Трек удалён')
@@ -432,7 +440,14 @@ export function useContextMenu() {
     delete: async (playlist) => {
       if (!playlist?.id) return closeMenu()
       
-      if (confirm(`Удалить плейлист "${playlist.name}"?`)) {
+      const confirmed = await confirmDialog({
+        type: 'danger',
+        title: 'Удалить плейлист?',
+        message: `Удалить плейлист "${playlist.name}"?`,
+        confirmText: 'Удалить',
+        cancelText: 'Отмена'
+      })
+      if (confirmed) {
         try {
           await libraryStore.deletePlaylist(playlist.id)
           uiStore.toast.success('Удалено', `Плейлист "${playlist.name}" удалён`)

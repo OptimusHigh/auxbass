@@ -133,7 +133,7 @@
     <!-- Progress bar -->
     <div class="progress-container">
       <div class="slider-wrapper">
-        <div class="buffered-bar" :style="{ width: (buffered / (duration || 1)) * 100 + '%' }"></div>
+        <div class="buffered-bar" :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (buffered || 0) / (duration || 1)))})` }"></div>
         <input 
           type="range"
           class="progress-slider"
@@ -651,7 +651,7 @@ const playerDismissStyle = computed(() => {
   if (dragOffsetY.value <= 0) return {}
   return {
     transform: `translateY(${dragOffsetY.value}px)`,
-    transition: isDraggingPlayer.value ? 'none' : 'transform 0.22s cubic-bezier(0.2, 0, 0, 1)'
+    transition: isDraggingPlayer.value ? 'none' : 'transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1))'
   }
 })
 

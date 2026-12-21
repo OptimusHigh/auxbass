@@ -217,7 +217,6 @@ const handleItemContextMenu = (item, event) => {
   color: var(--c-text-3);
   font-size: 11px;
   padding: 10px 12px;
-  transition: all 0.2s ease;
   background: none;
   border: none;
   outline: none;
@@ -227,6 +226,7 @@ const handleItemContextMenu = (item, event) => {
   border-radius: 12px;
   position: relative;
   min-width: 64px;
+  transition: transform var(--dur-instant, 80ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), color var(--dur-instant, 80ms) ease;
 }
 
 .nav-item:focus,
@@ -257,7 +257,7 @@ const handleItemContextMenu = (item, event) => {
 
 .nav-icon {
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-instant, 80ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), color var(--dur-instant, 80ms) ease;
 }
 
 .nav-item.active .nav-icon {

@@ -285,7 +285,7 @@ const playerStyle = computed(() => {
   if (x === 0 && y === 0 && !isAnimating.value) return {}
   return {
     transform: `translate3d(${x}px, ${y}px, 0)`,
-    transition: isAnimating.value ? 'transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1)' : 'none'
+    transition: isAnimating.value ? 'transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1))' : 'none'
   }
 })
 
@@ -378,7 +378,8 @@ const formatTime = (seconds) => {
     -3px -3px 8px var(--sh-light),
     inset 0 1px 1px rgba(255, 255, 255, 0.08);
   border: var(--border-neu);
-  transition: box-shadow 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .mini-player:active:not([style*="translate"]) {
@@ -483,6 +484,7 @@ const formatTime = (seconds) => {
 }
 
 .lcd-indicator {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -491,7 +493,10 @@ const formatTime = (seconds) => {
   border-radius: 4px;
   color: var(--lcd-text);
   opacity: 0.35;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    text-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   cursor: pointer;
 }
 
@@ -536,6 +541,13 @@ const formatTime = (seconds) => {
 
 .lcd-indicator.like-indicator.active svg {
   filter: drop-shadow(0 0 4px rgba(255, 75, 123, 0.8));
+  animation: like-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes like-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.26); }
+  100% { transform: scale(1); }
 }
 
 .lcd-indicator.net-indicator.active {
@@ -563,7 +575,7 @@ const formatTime = (seconds) => {
   display: flex;
   flex-shrink: 0;
   border-radius: 6px;
-  overflow: hidden;
+  overflow: visible;
   background: rgba(0, 0, 0, 0.4);
   box-shadow: 
     0 2px 4px rgba(0, 0, 0, 0.5),
@@ -581,8 +593,17 @@ const formatTime = (seconds) => {
   align-items: center;
   justify-content: center;
   color: var(--lcd-text);
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   position: relative;
+}
+
+.lcd-btn:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.lcd-btn:last-child {
+  border-radius: 0 5px 5px 0;
 }
 
 /* Divider between buttons */
@@ -626,7 +647,8 @@ const formatTime = (seconds) => {
   background: var(--lcd-dot-inactive, rgba(77, 195, 255, 0.16));
   border-radius: 2px;
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
-  transition: background 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .lcd-dot.active {
@@ -666,6 +688,54 @@ const formatTime = (seconds) => {
 /* ─── Utilities ─── */
 .spin {
   animation: spin 1s linear infinite;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .lcd-indicator.like-indicator::after,
+  .lcd-indicator.shuffle-indicator::after,
+  .lcd-indicator.repeat-indicator::after {
+    content: '';
+    position: absolute;
+    top: -10px;
+    bottom: -10px;
+    left: -4px;
+    right: -4px;
+  }
+
+  .lcd-btn:first-child::before {
+    content: '';
+    position: absolute;
+    top: -9px;
+    bottom: -9px;
+    left: -12px;
+    right: 0;
+  }
+
+  .lcd-btn:last-child::before {
+    content: '';
+    position: absolute;
+    top: -9px;
+    bottom: -9px;
+    left: 0;
+    right: -12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-player,
+  .lcd-indicator,
+  .lcd-btn,
+  .lcd-dot {
+    transition-duration: 0.01ms !important;
+  }
+
+  .lcd-title-track.marquee,
+  .lcd-indicator.net-indicator.pulse,
+  .lcd-indicator.like-indicator.active svg,
+  .lcd-dot.next,
+  .spin {
+    animation: none !important;
+  }
 }
 
 /* @keyframes spin — defined in design-system.css */

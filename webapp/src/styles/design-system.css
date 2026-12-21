@@ -133,6 +133,16 @@
   --content-max-width: 1400px;
   --card-min-width: 136px;
   --quick-grid-cols: repeat(2, 1fr);
+
+  /* ─── Motion Tokens ─── */
+  --dur-instant: 80ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --stagger: 40ms;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -200,7 +210,10 @@
     5px 5px 12px var(--sh-dark),
     -2px -2px 6px var(--sh-light);
   border: var(--border-neu);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
   cursor: pointer;
   user-select: none;
 }
@@ -266,7 +279,11 @@
   box-shadow: 
     5px 5px 12px var(--sh-dark),
     -2px -2px 6px var(--sh-light);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .neu-btn-icon:hover {
@@ -320,7 +337,9 @@
     4px 4px 12px var(--sh-dark),
     -2px -2px 6px var(--sh-light),
     0 0 14px var(--c-accent-glow);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .neu-btn-primary:hover {
@@ -355,7 +374,10 @@
   box-shadow: 
     4px 4px 10px var(--sh-dark),
     -2px -2px 5px var(--sh-light);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .neu-btn-secondary:hover {
@@ -388,7 +410,11 @@
     3px 3px 7px var(--sh-dark),
     -1px -1px 3px var(--sh-light),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transition: all 0.1s ease;
+  transition:
+    transform var(--dur-instant) var(--ease-out),
+    color var(--dur-instant) var(--ease-out),
+    box-shadow var(--dur-instant) var(--ease-out),
+    background-color var(--dur-instant) var(--ease-out);
 }
 
 .neu-btn-rubber:hover {
@@ -404,7 +430,9 @@
 /* Flat touchable for lists */
 .neu-touch {
   border-radius: var(--r-md);
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .neu-touch:hover {
@@ -434,7 +462,9 @@
   box-shadow: 
     inset 2px 2px 5px var(--sh-inset-dark),
     inset -1px -1px 3px var(--sh-inset-light);
-  transition: all 0.15s ease;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .neu-input:focus {
@@ -457,7 +487,9 @@
   box-shadow: 
     inset 2px 2px 6px var(--sh-inset-dark),
     inset -1px -1px 3px var(--sh-inset-light);
-  transition: all 0.15s ease;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .neu-search:focus-within {
@@ -503,7 +535,7 @@
     3px 3px 6px var(--sh-dark),
     -1px -1px 3px var(--sh-light),
     0 0 8px var(--c-accent-glow);
-  transition: transform 0.1s ease;
+  transition: transform var(--dur-instant) var(--ease-out);
 }
 
 .neu-slider:active::-webkit-slider-thumb {
@@ -521,7 +553,7 @@
   box-shadow: 
     inset 2px 2px 5px var(--sh-inset-dark),
     inset -1px -1px 3px var(--sh-inset-light);
-  transition: background 0.2s ease;
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 .neu-toggle-thumb {
@@ -535,7 +567,10 @@
   box-shadow: 
     2px 2px 5px var(--sh-dark),
     -1px -1px 3px var(--sh-light);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 
 .neu-toggle.active {
@@ -654,18 +689,26 @@
 /* Transition classes */
 /* Animation utilities */
 /* Vue transitions */
-.fade-enter-active,
+.fade-enter-active {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-fast) var(--ease-in);
 }
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
 }
 
-.slide-up-enter-active,
+.slide-up-enter-active {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
 .slide-up-leave-active {
-  transition: transform 0.25s ease, opacity 0.25s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-in),
+    opacity var(--dur-fast) var(--ease-in);
 }
 .slide-up-enter-from,
 .slide-up-leave-to {
@@ -776,7 +819,11 @@
   white-space: nowrap;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
   box-shadow:
     3px 3px 6px var(--sh-dark),
     -2px -2px 4px var(--sh-light);
@@ -1057,7 +1104,10 @@
   justify-content: center;
   color: var(--c-accent-text, #000);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
   position: relative;
   font-size: 13px;
   font-weight: 600;
@@ -1120,7 +1170,10 @@
     4px 4px 8px var(--sh-dark),
     -2px -2px 4px var(--sh-light),
     0 0 12px var(--c-accent-glow);
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .btn-pill-primary:hover,
@@ -1162,7 +1215,10 @@
   font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
   box-shadow:
     3px 3px 6px var(--sh-dark),
     -1px -1px 3px var(--sh-light),
@@ -1192,7 +1248,11 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
   box-shadow: 2px 2px 5px var(--sh-dark);
 }
 
@@ -1252,7 +1312,10 @@
   font-weight: 600;
   padding: 12px 28px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
   box-shadow:
     4px 4px 8px var(--sh-dark),
     -2px -2px 4px var(--sh-light),
@@ -1282,7 +1345,12 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
   box-shadow: 0 4px 14px rgba(29, 185, 84, 0.15);
   user-select: none;
 }
@@ -1297,4 +1365,54 @@
 
 .btn-global-search:active {
   transform: scale(0.97);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   § 17. REDUCED MOTION ACCESSIBILITY
+   ═══════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0.01ms;
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+    --stagger: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Pause infinite decorative loops (pulse, equalizer, marquee, badges, skeletons) */
+  .equalizer,
+  .equalizer *,
+  .playing-indicator .bar,
+  .playing-bars *,
+  .lcd-title-track.marquee,
+  .hd-badge,
+  .lcd-indicator.net-indicator.pulse,
+  .net-indicator.pulse,
+  .header-import-pill,
+  [class*="skeleton"] {
+    animation-play-state: paused !important;
+    animation-name: none !important;
+  }
+
+  /* Keep essential loading spinners subtly functional */
+  .spinner,
+  .is-loading::after {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  /* Soften slide-up to instant opacity fade */
+  .slide-up-enter-from,
+  .slide-up-leave-to {
+    transform: none;
+  }
 }

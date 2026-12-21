@@ -846,38 +846,62 @@ export const useLibraryStore = defineStore('library', () => {
     if (isLiked === null || isLiked === undefined) {
       isLiked = isTrackLiked(trackId)
     }
-    
+
+    const prevLiked = Boolean(isLiked)
+    const existingTrack = findTrackInStore(trackId)
+    const prevLikedAt = existingTrack?.liked_at ?? null
+    const prevDisliked = existingTrack?.is_disliked ?? false
+    const prevDislikedAt = existingTrack?.disliked_at ?? null
+    const prevLikedTracks = likedTracks.value.map(t => (t?.id === trackId ? { ...t } : t))
+    const nowIso = new Date().toISOString()
+
+    // Optimistic UI update before awaiting API
+    let addedLocally = false
+    if (prevLiked) {
+      likedTracks.value = likedTracks.value.filter(t => t.id !== trackId)
+      saveToStorage(CACHE_KEY_LIKED, likedTracks.value.slice(0, 50))
+      await notifyTrackChange(trackId, { is_liked: false, liked_at: null })
+    } else {
+      await notifyTrackChange(trackId, { is_liked: true, liked_at: nowIso, is_disliked: false, disliked_at: null })
+      if (!likedTracks.value.some(t => t.id === trackId)) {
+        const track = findTrackInStore(trackId)
+        if (track) {
+          likedTracks.value.unshift({ ...track, is_liked: true, liked_at: nowIso, is_disliked: false, disliked_at: null })
+          saveToStorage(CACHE_KEY_LIKED, likedTracks.value.slice(0, 50))
+          addedLocally = true
+        }
+      } else {
+        addedLocally = true
+      }
+    }
+
     try {
-      if (isLiked) {
+      if (prevLiked) {
         await tracksApi.unlike(trackId)
-        await notifyTrackChange(trackId, { is_liked: false, liked_at: null })
-        likedTracks.value = likedTracks.value.filter(t => t.id !== trackId)
-        saveToStorage(CACHE_KEY_LIKED, likedTracks.value.slice(0, 50))
         return false
       } else {
         await tracksApi.like(trackId)
-        const nowIso = new Date().toISOString()
-        await notifyTrackChange(trackId, { is_liked: true, liked_at: nowIso, is_disliked: false, disliked_at: null })
-        
-        // Add to likedTracks locally or refetch
-        if (!likedTracks.value.some(t => t.id === trackId)) {
-          const track = findTrackInStore(trackId)
-          if (track) {
-            likedTracks.value.unshift({ ...track, is_liked: true, liked_at: nowIso, is_disliked: false, disliked_at: null })
-            saveToStorage(CACHE_KEY_LIKED, likedTracks.value.slice(0, 50))
-          } else {
-            await fetchLikedTracks()
-          }
+        if (!addedLocally && !likedTracks.value.some(t => t.id === trackId)) {
+          await fetchLikedTracks()
         }
         return true
       }
     } catch (error) {
       console.error('Failed to toggle like:', error)
+      // Roll back optimistic state
+      likedTracks.value = prevLikedTracks
+      saveToStorage(CACHE_KEY_LIKED, likedTracks.value.slice(0, 50))
+      await notifyTrackChange(trackId, {
+        is_liked: prevLiked,
+        liked_at: prevLikedAt,
+        is_disliked: prevDisliked,
+        disliked_at: prevDislikedAt
+      })
       // Handle 403 - show channel banner
       if (error.response?.status === 403) {
         authStore.promptChannelSetup('сохранения в любимые треки')
       }
-      return isLiked
+      return prevLiked
     }
   }
 

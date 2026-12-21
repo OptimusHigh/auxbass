@@ -26,7 +26,9 @@
         class="header-sub"
         :class="{ 'header-sub--hidden': hideSubHeaderOnScroll && isScrolled }"
       >
-        <slot name="sub-header"></slot>
+        <div class="header-sub-inner">
+          <slot name="sub-header"></slot>
+        </div>
       </div>
     </header>
 
@@ -150,16 +152,29 @@ defineExpose({
 }
 
 .header-sub {
-  transition: transform 0.2s ease, opacity 0.2s ease, max-height 0.2s ease;
-  max-height: 200px;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+              transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+              opacity var(--dur-fast, 150ms) ease;
+}
+
+.header-sub-inner {
   overflow: hidden;
+  min-height: 0;
 }
 
 .header-sub--hidden {
+  grid-template-rows: 0fr;
   transform: translateY(-10px);
   opacity: 0;
-  max-height: 0;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-sub {
+    transition: none !important;
+  }
 }
 
 /* Scrollable Content */

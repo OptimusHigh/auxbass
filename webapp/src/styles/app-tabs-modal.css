@@ -26,7 +26,11 @@
   border-radius: var(--r-full);
   color: var(--c-text-3);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
   position: relative;
   background: var(--rubber-bg);
   box-shadow: 
@@ -37,7 +41,11 @@
   border: 1px solid var(--rubber-border);
 }
 
-.tab-item svg { width: 20px; height: 20px; transition: filter 0.2s; }
+.tab-item svg {
+  width: 20px;
+  height: 20px;
+  transition: filter var(--dur-base) var(--ease-out);
+}
 
 .tab-item::before {
   content: '';
@@ -129,7 +137,7 @@
     inset 4px 4px 8px var(--sh-inset-dark),
     inset -2px -2px 4px var(--sh-inset-light);
   outline: none;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--dur-base) var(--ease-out);
 }
 
 .modal-input:focus {
@@ -151,7 +159,10 @@
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .btn-primary {

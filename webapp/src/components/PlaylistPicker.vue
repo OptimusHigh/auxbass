@@ -237,7 +237,7 @@ const handleSelect = async (playlist) => {
   box-shadow:
     0 24px 48px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(255, 255, 255, 0.05);
-  animation: modal-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: modal-enter var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @keyframes modal-enter {
@@ -600,11 +600,58 @@ const handleSelect = async (playlist) => {
 /* Transitions */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-base, 220ms) ease;
 }
 
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 768px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal {
+    max-width: 100%;
+    max-height: 85vh;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: none;
+    transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .fade-enter-from .modal,
+  .fade-leave-to .modal {
+    transform: translateY(100%);
+  }
+
+  .fade-leave-active .modal {
+    transition: transform var(--dur-fast, 150ms) var(--ease-in, cubic-bezier(0.55, 0, 1, 0.45));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .fade-enter-active,
+  .fade-leave-active,
+  .fade-leave-active .modal,
+  .playlist-option,
+  .modal-close,
+  .action-icon,
+  .create-first-btn {
+    transition: none !important;
+  }
+
+  .mini-spinner {
+    animation: none !important;
+  }
 }
 </style>

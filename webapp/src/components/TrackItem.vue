@@ -87,7 +87,7 @@
     <button 
       class="track-like" 
       :class="{ liked: isLiked }" 
-      @click.stop="$emit('like')"
+      @click.stop="handleLikeClick"
     >
       <svg v-if="isLiked" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -298,6 +298,11 @@ const handleTagClick = (tag) => {
   const cleanTag = tag.replace(/^#/, '')
   router.push({ path: '/search', query: { tag: cleanTag } })
 }
+
+const handleLikeClick = () => {
+  triggerHaptic('light')
+  emit('like')
+}
 </script>
 
 <style scoped>
@@ -315,7 +320,11 @@ const handleTagClick = (tag) => {
   margin: 0 0 0 8px; /* No vertical margin, spacing handled by gap */
   border-radius: var(--r-md);
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   background: transparent;
   border: 1px solid transparent;
   box-sizing: border-box;
@@ -364,7 +373,7 @@ const handleTagClick = (tag) => {
   box-shadow: 
     4px 4px 8px var(--sh-dark),
     -2px -2px 4px var(--sh-light);
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .track-item.playing .track-cover {
@@ -447,7 +456,7 @@ const handleTagClick = (tag) => {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--c-text-1);
-  transition: color 0.15s ease;
+  transition: color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .compact .track-title {
@@ -499,7 +508,8 @@ const handleTagClick = (tag) => {
   color: var(--c-accent);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
 }
 
@@ -558,6 +568,7 @@ const handleTagClick = (tag) => {
 
 /* ─── Download Button ─── */
 .track-download {
+  position: relative;
   width: 32px;
   height: 32px;
   background: var(--c-bg-3);
@@ -567,7 +578,10 @@ const handleTagClick = (tag) => {
   justify-content: center;
   color: var(--c-warning, #FFA000);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
   border-radius: var(--r-sm);
   box-shadow: 
@@ -587,6 +601,7 @@ const handleTagClick = (tag) => {
 
 /* ─── Like Button ─── */
 .track-like {
+  position: relative;
   width: 32px;
   height: 32px;
   background: none;
@@ -597,7 +612,11 @@ const handleTagClick = (tag) => {
   color: var(--c-text-3);
   cursor: pointer;
   opacity: 0.5;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
   border-radius: var(--r-full);
 }
@@ -615,10 +634,18 @@ const handleTagClick = (tag) => {
 
 .track-like.liked svg {
   filter: drop-shadow(0 0 6px var(--c-accent-glow));
+  animation: like-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes like-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.26); }
+  100% { transform: scale(1); }
 }
 
 /* ─── Add to Library Button ─── */
 .track-add-library {
+  position: relative;
   width: 32px;
   height: 32px;
   background: var(--c-accent);
@@ -628,13 +655,16 @@ const handleTagClick = (tag) => {
   justify-content: center;
   color: #000;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
   border-radius: var(--r-full);
   box-shadow: 
     2px 2px 4px var(--sh-dark),
     -1px -1px 2px var(--sh-light),
-    0 0 8px var(--c-accent-glow));
+    0 0 8px var(--c-accent-glow);
 }
 
 .track-add-library:hover {
@@ -642,7 +672,7 @@ const handleTagClick = (tag) => {
   box-shadow: 
     3px 3px 6px var(--sh-dark),
     -2px -2px 4px var(--sh-light),
-    0 0 12px var(--c-accent-glow));
+    0 0 12px var(--c-accent-glow);
 }
 
 .track-item:active {
@@ -670,7 +700,7 @@ const handleTagClick = (tag) => {
   transform: scale(0.95);
   box-shadow: 
     inset 1px 1px 2px rgba(0, 0, 0, 0.2),
-    0 0 8px var(--c-accent-glow));
+    0 0 8px var(--c-accent-glow);
 }
 
 .in-library-badge {
@@ -778,6 +808,34 @@ const handleTagClick = (tag) => {
 .track-album::before {
   content: '•';
   margin: 0 4px;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .track-like::after,
+  .track-download::after,
+  .track-add-library::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-item,
+  .track-cover,
+  .track-title,
+  .track-tag-badge,
+  .track-download,
+  .track-like,
+  .track-add-library {
+    transition-duration: 0.01ms !important;
+  }
+
+  .playing-indicator .bar,
+  .playing-indicator-mini .bar,
+  .track-like.liked svg {
+    animation: none !important;
+  }
 }
 
 </style>

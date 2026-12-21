@@ -124,15 +124,17 @@
         <!-- Maintenance details expandable section -->
         <Transition name="expand">
           <div v-if="isMaintenance && maintenanceExpanded" class="maintenance-details">
-            <p>Ведутся технические работы или обновление сервиса.</p>
-            <p>Ваша медиатека в безопасности — все треки сохранены в Telegram-канале.</p>
-            <div class="maintenance-actions">
-              <button class="banner-action-btn downloaded-btn" @click="router.push('/downloaded')">
-                Слушать скачанное
-              </button>
-              <button class="maintenance-dismiss-btn" @click="dismiss">
-                Понятно
-              </button>
+            <div class="maintenance-details-inner">
+              <p>Ведутся технические работы или обновление сервиса.</p>
+              <p>Ваша медиатека в безопасности — все треки сохранены в Telegram-канале.</p>
+              <div class="maintenance-actions">
+                <button class="banner-action-btn downloaded-btn" @click="router.push('/downloaded')">
+                  Слушать скачанное
+                </button>
+                <button class="maintenance-dismiss-btn" @click="dismiss">
+                  Понятно
+                </button>
+              </div>
             </div>
           </div>
         </Transition>
@@ -292,7 +294,7 @@ onUnmounted(() => {
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   cursor: default;
-  transition: all 0.25s ease;
+  transition: background var(--dur-base, 220ms) ease, border-color var(--dur-base, 220ms) ease, color var(--dur-base, 220ms) ease;
 }
 
 .banner-main {
@@ -467,11 +469,18 @@ onUnmounted(() => {
 
 /* Maintenance expanded details */
 .maintenance-details {
-  padding: 8px 16px 12px;
+  display: grid;
+  grid-template-rows: 1fr;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
   font-size: 12px;
   line-height: 1.5;
   background: rgba(0, 0, 0, 0.15);
+}
+
+.maintenance-details-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding: 8px 16px 12px;
 }
 
 .maintenance-details p {
@@ -508,11 +517,11 @@ onUnmounted(() => {
 
 /* Transitions */
 .banner-enter-active {
-  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+  transition: transform var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), opacity var(--dur-base, 220ms) ease;
 }
 
 .banner-leave-active {
-  transition: transform 0.25s ease-in, opacity 0.25s ease-in;
+  transition: transform var(--dur-base, 220ms) var(--ease-in, cubic-bezier(0.55, 0, 1, 0.45)), opacity var(--dur-fast, 150ms) ease;
 }
 
 .banner-enter-from {
@@ -525,21 +534,41 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-.expand-enter-active,
+.expand-enter-active {
+  transition: grid-template-rows var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+              transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+              opacity var(--dur-fast, 150ms) ease;
+}
+
 .expand-leave-active {
-  transition: max-height 0.25s ease, opacity 0.2s ease;
-  overflow: hidden;
+  transition: grid-template-rows var(--dur-fast, 150ms) var(--ease-in, cubic-bezier(0.55, 0, 1, 0.45)),
+              transform var(--dur-fast, 150ms) var(--ease-in, cubic-bezier(0.55, 0, 1, 0.45)),
+              opacity var(--dur-fast, 150ms) ease;
 }
 
 .expand-enter-from,
 .expand-leave-to {
-  max-height: 0;
+  grid-template-rows: 0fr;
+  transform: translateY(-4px);
   opacity: 0;
 }
 
-.expand-enter-to {
-  max-height: 180px;
-  opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+  .network-banner,
+  .banner-enter-active,
+  .banner-leave-active,
+  .expand-enter-active,
+  .expand-leave-active,
+  .banner-action-btn,
+  .banner-toggle-btn svg,
+  .banner-dismiss {
+    transition: none !important;
+  }
+
+  .spin,
+  .spin-slow {
+    animation: none !important;
+  }
 }
 
 /* Mobile safe area */

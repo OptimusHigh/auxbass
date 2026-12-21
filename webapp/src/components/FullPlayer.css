@@ -50,7 +50,8 @@
   flex-shrink: 0;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-  transition: all 0.2s ease;
+  transition: background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .swipe-indicator:hover {
@@ -71,6 +72,7 @@
 }
 
 .close-btn {
+  position: relative;
   width: 42px;
   height: 42px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -81,11 +83,20 @@
   justify-content: center;
   cursor: pointer;
   color: var(--c-text-1);
-  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-shadow: 
     3px 4px 8px rgba(0, 0, 0, 0.4),
     -1px -1px 3px rgba(255, 255, 255, 0.05),
     inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+.close-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 
 .close-btn:active {
@@ -115,6 +126,7 @@
 
 .header-actions .menu-btn,
 .header-actions .share-header-btn {
+  position: relative;
   width: 42px;
   height: 42px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -125,11 +137,21 @@
   justify-content: center;
   cursor: pointer;
   color: var(--c-text-1);
-  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-shadow: 
     3px 4px 8px rgba(0, 0, 0, 0.4),
     -1px -1px 3px rgba(255, 255, 255, 0.05),
     inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+.header-actions .menu-btn::after,
+.header-actions .share-header-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 
 .header-actions .menu-btn:active,
@@ -169,7 +191,7 @@
     0 0 50px rgba(29, 185, 84, 0.15),
     inset 0 1px 1px rgba(255, 255, 255, 0.2);
   overflow: hidden;
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   border: 1px solid rgba(255, 255, 255, 0.12);
   position: relative;
 }
@@ -253,6 +275,7 @@
 }
 
 .like-btn {
+  position: relative;
   width: 42px;
   height: 42px;
   min-width: 42px;
@@ -264,11 +287,21 @@
   align-items: center;
   justify-content: center;
   color: var(--c-text-3);
-  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-shadow: 
     3px 4px 8px rgba(0, 0, 0, 0.4),
     -1px -1px 3px rgba(255, 255, 255, 0.05),
     inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+.like-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 
 .like-btn:active {
@@ -289,6 +322,13 @@
 
 .like-btn.liked svg {
   filter: drop-shadow(0 0 6px rgba(255, 75, 123, 0.7));
+  animation: like-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes like-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.26); }
+  100% { transform: scale(1); }
 }
 
 /* HD Badge */
@@ -337,7 +377,7 @@
 
 .track-artist .artist-link {
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .track-artist .artist-link:hover {
@@ -358,7 +398,8 @@
   color: var(--c-text-3);
   margin-top: 4px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   padding: 2px 8px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
@@ -421,20 +462,22 @@
   position: absolute;
   left: 0;
   top: 0;
+  width: 100%;
   height: 100%;
+  transform-origin: left;
   background: rgba(255, 255, 255, 0.2);
   border-radius: var(--r-full);
   z-index: 1;
   pointer-events: none;
-  transition: width 0.2s linear;
+  transition: transform var(--dur-base, 220ms) linear;
 }
 
 .progress-slider {
   position: absolute;
   left: 0;
-  top: -6px;
+  top: -19px;
   width: 100%;
-  height: 18px;
+  height: 44px;
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
@@ -452,7 +495,8 @@
   border: 1px solid rgba(255, 255, 255, 0.5);
   background: linear-gradient(145deg, #ffffff 0%, #d4d4d4 100%);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-shadow: 
     0 2px 8px rgba(0, 0, 0, 0.6),
     inset 0 1px 1px rgba(255, 255, 255, 0.8),
@@ -472,6 +516,7 @@
   font-weight: 600;
   color: var(--c-text-3);
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 /* ─── Main Controls ─── */
@@ -485,6 +530,7 @@
 }
 
 .control-btn {
+  position: relative;
   width: 54px;
   height: 54px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -495,7 +541,11 @@
   align-items: center;
   justify-content: center;
   color: var(--c-text-1);
-  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-shadow: 
     4px 5px 12px rgba(0, 0, 0, 0.5),
     -2px -2px 6px rgba(255, 255, 255, 0.05),
@@ -593,6 +643,7 @@
 }
 
 .volume-btn {
+  position: relative;
   width: 36px;
   height: 36px;
   border: none;
@@ -602,7 +653,13 @@
   align-items: center;
   justify-content: center;
   color: var(--c-text-3);
-  transition: color 0.15s ease;
+  transition: color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.volume-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .volume-btn:active {
@@ -635,7 +692,7 @@
   box-shadow: 
     0 2px 6px rgba(0, 0, 0, 0.6),
     inset 0 1px 1px rgba(255, 255, 255, 0.8);
-  transition: transform 0.1s ease;
+  transition: transform var(--dur-instant, 80ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .volume-slider:active::-webkit-slider-thumb {
@@ -643,6 +700,7 @@
 }
 
 .lyrics-toggle-btn, .queue-toggle-btn {
+  position: relative;
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -657,7 +715,11 @@
     3px 4px 8px rgba(0, 0, 0, 0.4),
     -1px -1px 3px rgba(255, 255, 255, 0.05),
     inset 0 1px 1px rgba(255, 255, 255, 0.18);
-  transition: all 0.18s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
 }
 
@@ -734,6 +796,7 @@
 }
 
 .close-queue {
+  position: relative;
   width: 36px;
   height: 36px;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -747,7 +810,16 @@
   box-shadow: 
     3px 3px 6px rgba(0, 0, 0, 0.4),
     -1px -1px 3px rgba(255, 255, 255, 0.04);
-  transition: all 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.close-queue::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .close-queue:active {
@@ -772,7 +844,8 @@
   position: relative;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.04);
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   user-select: none;
   touch-action: pan-y;
   box-shadow: 
@@ -864,7 +937,7 @@
   justify-content: center;
   color: var(--c-accent);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .queue-item.swiping .delete-indicator {
@@ -925,11 +998,27 @@
   flex-direction: column;
 }
 
+/* ─── Lyrics & Queue Sheet Transitions ─── */
 .slide-up-lyrics-enter-active,
+.slide-up-queue-enter-active {
+  transition: transform var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.slide-up-lyrics-leave-active,
+.slide-up-queue-leave-active {
+  transition: transform var(--dur-base, 220ms) var(--ease-in, cubic-bezier(0.55, 0, 1, 0.45)),
+    opacity var(--dur-fast, 150ms) var(--ease-in, cubic-bezier(0.55, 0, 1, 0.45));
+}
+
 .slide-up-lyrics-enter-from,
-/* ─── Queue Animation ─── */
-.slide-up-queue-enter-active,
+.slide-up-lyrics-leave-to,
 .slide-up-queue-enter-from,
+.slide-up-queue-leave-to {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
 /* ─── Global SVG Scalability for Controls ─── */
 .close-btn svg,
 .header-actions .menu-btn svg,
@@ -940,25 +1029,25 @@
 .queue-toggle-btn svg {
   width: 22px;
   height: 22px;
-  transition: width 0.15s ease, height 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .control-btn svg {
   width: 28px;
   height: 28px;
-  transition: width 0.15s ease, height 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .play-btn svg {
   width: 32px;
   height: 32px;
-  transition: width 0.15s ease, height 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .control-btn.secondary svg {
   width: 20px;
   height: 20px;
-  transition: width 0.15s ease, height 0.15s ease;
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 /* ─── Responsive Adjustments for Compact & Desktop Screens ─── */
@@ -980,6 +1069,23 @@
   .header-actions .share-header-btn {
     width: 38px;
     height: 38px;
+  }
+
+  .close-btn::after,
+  .header-actions .menu-btn::after,
+  .header-actions .share-header-btn::after,
+  .like-btn::after,
+  .control-btn.secondary::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+
+  .lyrics-toggle-btn::after,
+  .queue-toggle-btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
   }
   
   .player-cover {
@@ -1064,6 +1170,28 @@
   .header-actions .share-header-btn {
     width: 34px;
     height: 34px;
+  }
+
+  .close-btn::after,
+  .header-actions .menu-btn::after,
+  .header-actions .share-header-btn::after,
+  .like-btn::after,
+  .control-btn.secondary::after,
+  .lyrics-toggle-btn::after,
+  .queue-toggle-btn::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+
+  .control-btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+
+  .volume-btn::after {
+    inset: -7px;
   }
   
   .close-btn svg,
@@ -1286,8 +1414,67 @@
     width: 30px;
     height: 30px;
   }
+
+  .like-btn::after,
+  .lyrics-toggle-btn::after,
+  .queue-toggle-btn::after {
+    inset: -7px;
+  }
+
+  .control-btn::after {
+    inset: -5px;
+  }
+
+  .control-btn.secondary::after {
+    inset: -8px;
+  }
   
   .volume-container {
     gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .full-player,
+  .swipe-indicator,
+  .close-btn,
+  .header-actions .menu-btn,
+  .header-actions .share-header-btn,
+  .cover-image,
+  .like-btn,
+  .track-artist .artist-link,
+  .track-album-subtitle,
+  .buffered-bar,
+  .progress-slider::-webkit-slider-thumb,
+  .control-btn,
+  .volume-btn,
+  .volume-slider::-webkit-slider-thumb,
+  .lyrics-toggle-btn,
+  .queue-toggle-btn,
+  .close-queue,
+  .queue-item,
+  .delete-indicator,
+  .close-btn svg,
+  .header-actions .menu-btn svg,
+  .header-actions .share-header-btn :deep(svg),
+  .like-btn svg,
+  .volume-btn svg,
+  .lyrics-toggle-btn svg,
+  .queue-toggle-btn svg,
+  .control-btn svg,
+  .play-btn svg,
+  .control-btn.secondary svg,
+  .slide-up-lyrics-enter-active,
+  .slide-up-lyrics-leave-active,
+  .slide-up-queue-enter-active,
+  .slide-up-queue-leave-active {
+    transition-duration: 0.01ms !important;
+  }
+
+  .arrow,
+  .hd-badge,
+  .loading-spinner,
+  .like-btn.liked svg {
+    animation: none !important;
   }
 }
