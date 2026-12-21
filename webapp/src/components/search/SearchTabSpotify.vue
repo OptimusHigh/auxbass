@@ -1,17 +1,5 @@
 <template>
   <div class="spotify-results-mode">
-    <!-- Back to full search breadcrumb bar -->
-    <div class="sc-nav-breadcrumb-bar">
-      <button class="sc-back-search-btn" @click="$emit('resetToAllSearch')">
-        <ArrowLeft :size="15" />
-        <span>Все разделы поиска</span>
-      </button>
-      <div class="sc-service-pill sp">
-        <span class="sp-badge">SP</span>
-        <span>Spotify</span>
-      </div>
-    </div>
-
     <!-- Sub-tab Switcher -->
     <div class="sc-tab-switcher">
       <button 
@@ -129,7 +117,7 @@
 </template>
 
 <script setup>
-import { ArrowLeft, Globe, FileSpreadsheet, ExternalLink, Upload } from 'lucide-vue-next'
+import { Globe, FileSpreadsheet, ExternalLink, Upload } from 'lucide-vue-next'
 import ExternalTrackItem from '@/components/ExternalTrackItem.vue'
 import NoResultsBox from '@/components/NoResultsBox.vue'
 import { useTasksStore } from '@/stores/tasks'
@@ -164,6 +152,7 @@ const isTrackInLibrary = (item) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -171,16 +160,28 @@ const isTrackInLibrary = (item) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #ffffff);
   letter-spacing: -0.01em;
 }
 
 .section-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.45));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
 }
 
 .section-loading-indicator {
@@ -189,7 +190,7 @@ const isTrackInLibrary = (item) => {
   justify-content: center;
   gap: 8px;
   padding: 16px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
 }
 
@@ -215,21 +216,35 @@ const isTrackInLibrary = (item) => {
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: rgba(30, 215, 96, 0.12);
-  border: 1px solid rgba(30, 215, 96, 0.3);
-  border-radius: 12px;
-  color: #1ed760;
-  font-size: 0.9rem;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-full, 9999px);
+  color: var(--c-accent-light, #1ed760);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  font-family: inherit;
 }
 
 .sc-load-more-btn:hover:not(:disabled) {
-  background: #1ed760;
-  color: #000;
-  border-color: #1ed760;
-  box-shadow: 0 4px 16px rgba(30, 215, 96, 0.3);
+  background: var(--c-accent, #1db954);
+  color: var(--c-accent-text, #000000);
+  transform: translateY(-1px);
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    0 0 14px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+}
+
+.sc-load-more-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .sc-load-more-btn:disabled {
@@ -238,59 +253,22 @@ const isTrackInLibrary = (item) => {
 }
 
 .sc-end-notice {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-/* Spotify Navigation & Sub-tabs */
-.sc-nav-breadcrumb-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  padding: 2px 0;
-}
-
-.sc-back-search-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--c-text-1, #fff);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-}
-
-.sc-back-search-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: var(--c-accent, #1db954);
-  transform: translateX(-2px);
-}
-
-.sc-service-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.5));
+  color: var(--c-text-3, #808080);
 }
 
+/* Spotify Sub-tabs — Dark Neumorphism Recessed Well */
 .sc-tab-switcher {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 16px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--c-bg-0, #0d0d0d);
   padding: 4px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--r-md, 12px);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
 }
 
 .sc-subtab-btn {
@@ -299,25 +277,46 @@ const isTrackInLibrary = (item) => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: none;
-  background: none;
-  color: var(--c-text-3);
+  padding: 8px 14px;
+  border-radius: var(--r-sm, 8px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  font-family: inherit;
 }
 
-.sc-subtab-btn:hover {
-  color: var(--c-text-1);
+.sc-subtab-btn:hover:not(.active) {
+  color: var(--c-text-1, #ffffff);
+}
+
+.sc-subtab-btn:active {
+  transform: scale(0.98);
 }
 
 .sc-subtab-btn.active {
-  background: #1ed760;
-  color: #000;
-  box-shadow: 0 2px 10px rgba(30, 215, 96, 0.35);
+  background: var(--c-bg-3, #222222);
+  color: var(--c-accent, #1db954);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
+  box-shadow:
+    2px 2px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -1px -1px 3px var(--sh-light, rgba(255, 255, 255, 0.055)),
+    0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+}
+
+.sc-subtab-count {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: var(--r-full, 9999px);
 }
 
 /* Spotify Styling */
@@ -335,50 +334,12 @@ const isTrackInLibrary = (item) => {
 }
 
 .sp-count {
-  background: rgba(30, 215, 96, 0.2);
-  color: #1ed760;
+  background: var(--c-bg-2, #1a1a1a);
+  color: var(--c-accent, #1db954);
 }
 
-.sp-sync-btn {
-  background: #1ed760 !important;
-  color: #000 !important;
-  box-shadow: 0 2px 8px rgba(30, 215, 96, 0.3) !important;
-}
-
-.sp-sync-btn:hover:not(:disabled) {
-  background: #22e668 !important;
-}
-
-.sp-progress-banner {
-  background: rgba(30, 215, 96, 0.1) !important;
-  border-color: rgba(30, 215, 96, 0.25) !important;
-}
-
-.sp-bar-fill {
-  background: #1ed760 !important;
-}
-
-.sp-banner-icon {
-  background: rgba(30, 215, 96, 0.12) !important;
-  color: #1ed760 !important;
-}
-
-.sp-primary {
-  background: #1ed760 !important;
-  color: #000 !important;
-  font-weight: 700 !important;
-}
-
-.sp-primary:hover:not(:disabled) {
-  background: #22e668 !important;
-}
-
-.sp-placeholder {
-  color: #1ed760 !important;
-}
-
-.sp-header-card {
-  border-left: 3px solid #1ed760;
+.sc-subtab-btn.active .sp-count {
+  background: var(--c-bg-0, #0d0d0d);
 }
 
 /* Exportify View Card */
@@ -393,18 +354,22 @@ const isTrackInLibrary = (item) => {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: rgba(29, 185, 84, 0.08);
-  border: 1px solid rgba(29, 185, 84, 0.2);
-  border-radius: 16px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-lg, 16px);
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.055));
   padding: 20px 24px;
 }
 
 .sp-exportify-icon-large {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: rgba(29, 185, 84, 0.16);
-  color: #1ed760;
+  border-radius: var(--r-lg, 16px);
+  background: var(--c-bg-1, #121212);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
+  color: var(--c-accent, #1db954);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -415,14 +380,14 @@ const isTrackInLibrary = (item) => {
   margin: 0 0 6px 0;
   font-size: 17px;
   font-weight: 700;
-  color: #fff;
+  color: var(--c-text-1, #ffffff);
 }
 
 .sp-exportify-subtitle {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #a7b1bc;
+  color: var(--c-text-2, #b3b3b3);
 }
 
 .sp-exportify-steps-grid {
@@ -432,9 +397,12 @@ const isTrackInLibrary = (item) => {
 }
 
 .sp-step-card {
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-md, 12px);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
   padding: 18px 16px;
   display: flex;
   flex-direction: column;
@@ -442,16 +410,15 @@ const isTrackInLibrary = (item) => {
 }
 
 .sp-step-card.highlight {
-  background: rgba(29, 185, 84, 0.06);
-  border-color: rgba(29, 185, 84, 0.25);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
 }
 
 .sp-step-badge {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #1db954;
-  color: #000;
+  background: var(--c-accent, #1db954);
+  color: var(--c-accent-text, #000000);
   font-weight: 700;
   font-size: 12px;
   display: flex;
@@ -463,13 +430,13 @@ const isTrackInLibrary = (item) => {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #f1f3f5;
+  color: var(--c-text-1, #ffffff);
 }
 
 .sp-step-card p {
   margin: 0;
   font-size: 12px;
-  color: #8b929a;
+  color: var(--c-text-2, #b3b3b3);
   line-height: 1.4;
 }
 
@@ -478,7 +445,7 @@ const isTrackInLibrary = (item) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #1ed760;
+  color: var(--c-accent, #1db954);
   text-decoration: underline;
   font-size: 13px;
   font-weight: 600;
@@ -490,20 +457,37 @@ const isTrackInLibrary = (item) => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #1db954;
-  color: #000;
+  background: var(--c-accent, #1db954);
+  color: var(--c-accent-text, #000000);
   border: none;
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-full, 9999px);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  box-shadow:
+    3px 3px 8px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+  font-family: inherit;
 }
 
 .sp-open-modal-btn:hover {
-  background: #24d864;
+  background: var(--c-accent-light, #1ed760);
   transform: translateY(-1px);
+}
+
+.sp-open-modal-btn:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-load-more-btn,
+  .sc-subtab-btn,
+  .sp-open-modal-btn {
+    transition: none;
+  }
 }
 </style>

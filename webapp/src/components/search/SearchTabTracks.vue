@@ -196,6 +196,7 @@ const libraryStore = useLibraryStore()
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -203,16 +204,28 @@ const libraryStore = useLibraryStore()
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #ffffff);
   letter-spacing: -0.01em;
 }
 
 .section-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.45));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
 }
 
 .track-results-list {
@@ -225,7 +238,7 @@ const libraryStore = useLibraryStore()
 .section-header.global-section {
   margin-top: 24px;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .section-loading-indicator {
@@ -234,7 +247,7 @@ const libraryStore = useLibraryStore()
   justify-content: center;
   gap: 8px;
   padding: 16px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
 }
 
@@ -247,20 +260,34 @@ const libraryStore = useLibraryStore()
   padding: 12px;
   margin-top: 12px;
   margin-bottom: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--c-bg-2, #1a1a1a);
   color: var(--c-accent, #1db954);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-md, 12px);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
   font-size: 13px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   font-family: inherit;
 }
 
 .load-more-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--c-bg-3, #222222);
   transform: translateY(-1px);
+}
+
+.load-more-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow:
+    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
 }
 
 .load-more-btn:disabled {
@@ -272,5 +299,11 @@ const libraryStore = useLibraryStore()
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-more-btn {
+    transition: none;
+  }
 }
 </style>

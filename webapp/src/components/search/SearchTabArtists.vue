@@ -82,6 +82,7 @@ const getArtistCoverStyle = (artist) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -89,16 +90,28 @@ const getArtistCoverStyle = (artist) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #ffffff);
   letter-spacing: -0.01em;
 }
 
 .section-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.45));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
 }
 
 .artists-grid {
@@ -124,7 +137,7 @@ const getArtistCoverStyle = (artist) => {
   width: var(--card-min-width, 136px);
   cursor: pointer;
   user-select: none;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @media (min-width: 768px) {
@@ -145,16 +158,19 @@ const getArtistCoverStyle = (artist) => {
 .feed-card-cover {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
+  border-radius: var(--r-md, 12px);
   overflow: hidden;
   position: relative;
-  background: var(--c-bg-2, #181818);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.055));
   margin-bottom: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--c-text-3, #808080);
 }
 
 .artist-card .artist-cover {
@@ -164,7 +180,7 @@ const getArtistCoverStyle = (artist) => {
 .artist-initials {
   font-size: 24px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .artist-card .feed-card-title,
@@ -176,7 +192,7 @@ const getArtistCoverStyle = (artist) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s;
+  transition: transform var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .feed-card:hover .feed-card-cover img {
@@ -186,7 +202,7 @@ const getArtistCoverStyle = (artist) => {
 .feed-card-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #ffffff);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -195,7 +211,7 @@ const getArtistCoverStyle = (artist) => {
 
 .feed-card-subtitle {
   font-size: 12px;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.5));
+  color: var(--c-text-2, #b3b3b3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -214,13 +230,21 @@ const getArtistCoverStyle = (artist) => {
 
 .card-tag {
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--c-accent, #1db954);
-  background: rgba(29, 185, 84, 0.12);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
   padding: 1px 6px;
   border-radius: 4px;
   white-space: nowrap;
   letter-spacing: 0.2px;
   line-height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-card,
+  .feed-card-cover img {
+    transition: none;
+  }
 }
 </style>

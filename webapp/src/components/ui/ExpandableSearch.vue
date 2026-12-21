@@ -26,18 +26,21 @@
         @input="handleInput"
         @keydown.esc.prevent="closeSearch"
       />
-      <div v-if="loading" class="search-spinner"></div>
-      
-      <!-- Clear query button -->
-      <button 
-        v-if="modelValue && !loading" 
-        type="button" 
-        class="search-action-btn clear-btn" 
-        @click="clearQuery"
-        title="Очистить"
-      >
-        <X :size="16" />
-      </button>
+      <div class="search-trailing-slot">
+        <div v-if="loading" class="search-spinner"></div>
+
+        <!-- Clear query button -->
+        <button
+          v-else-if="modelValue"
+          type="button"
+          class="search-action-btn clear-btn"
+          @click="clearQuery"
+          title="Очистить"
+          aria-label="Очистить"
+        >
+          <X :size="16" />
+        </button>
+      </div>
 
       <!-- Collapse / Close search bar button -->
       <button 
@@ -156,7 +159,9 @@ defineExpose({
 .expandable-search-container {
   display: flex;
   align-items: center;
-  transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    flex var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    width var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
 }
 
@@ -170,32 +175,44 @@ defineExpose({
 .search-trigger-btn {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: var(--c-bg-2, rgba(255, 255, 255, 0.08));
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--c-bg-2, #1a1a1a);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   color: var(--c-text-2, rgba(255, 255, 255, 0.8));
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition:
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
 }
 
 .search-trigger-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--c-bg-3, #222);
   color: var(--c-text-1, #fff);
   transform: translateY(-1px) scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    5px 5px 10px var(--sh-dark, rgba(0, 0, 0, 0.5)),
+    -3px -3px 6px var(--sh-light, rgba(255, 255, 255, 0.04));
 }
 
 .search-trigger-btn:active {
   transform: scale(0.95);
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
 }
 
 .search-trigger-icon {
   color: var(--c-text-2, rgba(255, 255, 255, 0.75));
-  transition: color 0.2s ease;
+  transition: color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .search-trigger-btn:hover .search-trigger-icon {
@@ -210,14 +227,14 @@ defineExpose({
   width: 100%;
   height: 40px;
   padding: 0 12px;
-  background: var(--c-bg-0, #101010);
+  background: var(--c-bg-0, #0d0d0d);
   border-radius: 20px;
   box-shadow:
-    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.05)),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
-  transition: box-shadow 0.2s ease;
-  animation: expandIn 0.22s cubic-bezier(0.2, 0, 0, 1);
+    inset 3px 3px 6px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
+    inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.05)),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: expandIn var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @keyframes expandIn {
@@ -233,8 +250,8 @@ defineExpose({
 
 .search-input-box:focus-within {
   box-shadow:
-    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.05)),
+    inset 3px 3px 6px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
+    inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.05)),
     0 0 0 2px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
 }
 
@@ -260,6 +277,15 @@ defineExpose({
   color: var(--c-text-3, rgba(255, 255, 255, 0.45));
 }
 
+.search-trailing-slot {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .search-action-btn {
   display: flex;
   align-items: center;
@@ -271,35 +297,58 @@ defineExpose({
   border: none;
   color: var(--c-text-3, rgba(255, 255, 255, 0.5));
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   flex-shrink: 0;
   padding: 0;
 }
 
 .search-action-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--c-bg-3, rgba(255, 255, 255, 0.12));
   color: var(--c-text-1, #fff);
 }
 
 .search-action-btn.close-btn {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--c-bg-2, rgba(255, 255, 255, 0.06));
   color: var(--c-text-2, rgba(255, 255, 255, 0.7));
   margin-left: 2px;
 }
 
 .search-action-btn.close-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--c-bg-4, rgba(255, 255, 255, 0.18));
   color: var(--c-text-1, #fff);
 }
 
 .search-spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid var(--c-bg-3, rgba(255, 255, 255, 0.1));
   border-top-color: var(--c-accent, #1db954);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expandable-search-container,
+  .search-trigger-btn,
+  .search-trigger-icon,
+  .search-input-box,
+  .search-action-btn {
+    transition: none;
+  }
+
+  .search-input-box,
+  .search-spinner {
+    animation: none;
+  }
+
+  .search-trigger-btn:hover,
+  .search-trigger-btn:active {
+    transform: none;
+  }
 }
 
 /* @keyframes spin — defined in design-system.css */

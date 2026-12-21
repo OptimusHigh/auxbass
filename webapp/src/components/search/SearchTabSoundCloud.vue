@@ -1,17 +1,5 @@
 <template>
   <div class="soundcloud-results-mode">
-    <!-- Back to full search breadcrumb bar -->
-    <div class="sc-nav-breadcrumb-bar">
-      <button class="sc-back-search-btn" @click="$emit('resetToAllSearch')">
-        <ArrowLeft :size="15" />
-        <span>Все разделы поиска</span>
-      </button>
-      <div class="sc-service-pill sc">
-        <span class="sc-badge">SC</span>
-        <span>SoundCloud</span>
-      </div>
-    </div>
-
     <!-- Sub-tab Switcher (4 tabs) -->
     <div class="sc-tab-switcher">
       <button 
@@ -170,7 +158,7 @@
       <div class="sc-sync-bar-track">
         <div 
           class="sc-sync-bar-fill" 
-          :style="{ width: `${Math.round((syncJobProgress.processed_tracks / (syncJobProgress.total_tracks || 1)) * 100)}%` }"
+          :style="{ transform: `scaleX(${Math.min(1, Math.max(0, (syncJobProgress.processed_tracks || 0) / (syncJobProgress.total_tracks || 1)))})` }"
         ></div>
       </div>
     </div>
@@ -785,6 +773,7 @@ const displayedPlaylists = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -792,16 +781,28 @@ const displayedPlaylists = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #ffffff);
   letter-spacing: -0.01em;
 }
 
 .section-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.45));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
 }
 
 .section-loading-indicator {
@@ -810,7 +811,7 @@ const displayedPlaylists = computed(() => {
   justify-content: center;
   gap: 8px;
   padding: 24px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
 }
 
@@ -847,21 +848,35 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: rgba(255, 85, 0, 0.12);
-  border: 1px solid rgba(255, 85, 0, 0.3);
-  border-radius: 12px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-full, 9999px);
   color: #ff7700;
-  font-size: 0.9rem;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  font-family: inherit;
 }
 
 .sc-load-more-btn:hover:not(:disabled) {
   background: #ff5500;
   color: #fff;
-  border-color: #ff5500;
-  box-shadow: 0 4px 16px rgba(255, 85, 0, 0.3);
+  transform: translateY(-1px);
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    0 4px 14px rgba(255, 85, 0, 0.35);
+}
+
+.sc-load-more-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .sc-load-more-btn:disabled {
@@ -870,60 +885,28 @@ const displayedPlaylists = computed(() => {
 }
 
 .sc-end-notice {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-/* SoundCloud Navigation & Sub-tabs */
-.sc-nav-breadcrumb-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  padding: 2px 0;
-}
-
-.sc-back-search-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--c-text-1, #fff);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-}
-
-.sc-back-search-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #ff5500;
-  transform: translateX(-2px);
-}
-
-.sc-service-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.5));
+  color: var(--c-text-3, #808080);
 }
 
+/* SoundCloud Sub-tabs — Dark Neumorphism Recessed Well */
 .sc-tab-switcher {
   display: flex;
   gap: 6px;
   margin-bottom: 16px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--c-bg-0, #0d0d0d);
   padding: 4px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--r-md, 12px);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sc-tab-switcher::-webkit-scrollbar {
+  display: none;
 }
 
 .sc-subtab-btn {
@@ -934,67 +917,111 @@ const displayedPlaylists = computed(() => {
   justify-content: center;
   gap: 6px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: none;
-  background: none;
-  color: var(--c-text-3);
+  border-radius: var(--r-sm, 8px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   white-space: nowrap;
+  font-family: inherit;
 }
 
-.sc-subtab-btn:hover {
-  color: var(--c-text-1);
+.sc-subtab-btn:hover:not(.active) {
+  color: var(--c-text-1, #ffffff);
+}
+
+.sc-subtab-btn:active {
+  transform: scale(0.98);
 }
 
 .sc-subtab-btn.active {
-  background: #ff5500;
-  color: #fff;
-  box-shadow: 0 2px 10px rgba(255, 85, 0, 0.35);
+  background: var(--c-bg-3, #222222);
+  color: var(--c-accent, #1db954);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
+  box-shadow:
+    2px 2px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -1px -1px 3px var(--sh-light, rgba(255, 255, 255, 0.055)),
+    0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
 }
 
 .sc-subtab-count {
   font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-2, #1a1a1a);
+  color: var(--c-text-2, #b3b3b3);
 }
 
-/* Filter Pills Bar */
+.sc-subtab-btn.active .sc-subtab-count {
+  background: var(--c-bg-0, #0d0d0d);
+  color: var(--c-accent, #1db954);
+}
+
+/* Filter Pills Bar — Dark Neumorphism Recessed Well */
 .sc-filter-pills-bar {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-bottom: 14px;
+  padding: 4px;
+  max-width: 100%;
   overflow-x: auto;
-  padding-bottom: 2px;
+  scrollbar-width: none;
+  background: var(--c-bg-0, #0d0d0d);
+  border-radius: var(--r-full, 9999px);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+}
+
+.sc-filter-pills-bar::-webkit-scrollbar {
+  display: none;
 }
 
 .sc-filter-pill {
-  padding: 5px 12px;
-  border-radius: 20px;
+  padding: 6px 12px;
+  border-radius: var(--r-full, 9999px);
   font-size: 12px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--c-text-2, #b3b3b3);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   white-space: nowrap;
+  font-family: inherit;
 }
 
-.sc-filter-pill:hover {
-  background: rgba(255, 85, 0, 0.15);
-  border-color: rgba(255, 85, 0, 0.3);
-  color: #ffaa77;
+.sc-filter-pill:hover:not(.active) {
+  color: var(--c-text-1, #ffffff);
+}
+
+.sc-filter-pill:active {
+  transform: scale(0.97);
 }
 
 .sc-filter-pill.active {
-  background: rgba(255, 85, 0, 0.25);
-  border-color: #ff5500;
-  color: #fff;
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
+  color: var(--c-accent, #1db954);
+  box-shadow:
+    2px 2px 5px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -1px -1px 2px var(--sh-light, rgba(255, 255, 255, 0.055));
 }
 
 .sc-likes-filter-notice {
@@ -1002,23 +1029,26 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
-  background: rgba(255, 85, 0, 0.1);
+  background: var(--c-bg-2, #1a1a1a);
   border: 1px solid rgba(255, 85, 0, 0.25);
-  border-radius: 10px;
+  border-radius: var(--r-md, 12px);
   margin-bottom: 12px;
   font-size: 13px;
-  color: var(--c-text-1);
+  color: var(--c-text-1, #ffffff);
 }
 
 .clear-filter-mini-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: none;
-  border-radius: 6px;
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-sm, 8px);
   color: #ffaa77;
   font-size: 11px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  font-family: inherit;
 }
 
 .clear-filter-mini-btn:hover {
@@ -1031,10 +1061,13 @@ const displayedPlaylists = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: rgba(255, 85, 0, 0.06);
-  border: 1px solid rgba(255, 85, 0, 0.2);
-  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-lg, 16px);
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.055));
   margin-bottom: 16px;
   flex-wrap: wrap;
   gap: 12px;
@@ -1058,7 +1091,7 @@ const displayedPlaylists = computed(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(255, 85, 0, 0.2);
+  background: var(--c-bg-1, #121212);
   color: #ff5500;
   display: flex;
   align-items: center;
@@ -1074,7 +1107,7 @@ const displayedPlaylists = computed(() => {
 .sc-likes-username {
   font-size: 15px;
   font-weight: 700;
-  color: var(--c-text-1);
+  color: var(--c-text-1, #ffffff);
 }
 
 .sc-user-badges-row {
@@ -1084,19 +1117,24 @@ const displayedPlaylists = computed(() => {
 }
 
 .sc-meta-stat-pill {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 2px 8px;
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-full, 9999px);
+  padding: 3px 10px;
   font-size: 11px;
-  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  font-family: inherit;
 }
 
 .sc-meta-stat-pill:hover,
 .sc-meta-stat-pill.active {
-  background: rgba(255, 85, 0, 0.2);
+  background: var(--c-bg-1, #121212);
   border-color: rgba(255, 85, 0, 0.4);
   color: #ffaa77;
 }
@@ -1115,18 +1153,26 @@ const displayedPlaylists = computed(() => {
   background: #ff5500;
   color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-full, 9999px);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(255, 85, 0, 0.3);
-  transition: all 0.2s ease;
+  box-shadow:
+    3px 3px 8px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    0 2px 10px rgba(255, 85, 0, 0.3);
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   font-family: inherit;
 }
 
 .sc-sync-btn:hover:not(:disabled) {
   background: #ff6611;
   transform: translateY(-1px);
+}
+
+.sc-sync-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .sc-sync-btn:disabled {
@@ -1137,20 +1183,30 @@ const displayedPlaylists = computed(() => {
 .sc-refresh-icon-btn {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--c-text-2);
+  border-radius: 50%;
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  color: var(--c-text-2, #b3b3b3);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055));
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .sc-refresh-icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--c-bg-4, #2a2a2a);
+  color: var(--c-text-1, #ffffff);
+}
+
+.sc-refresh-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .spin-icon {
@@ -1160,10 +1216,13 @@ const displayedPlaylists = computed(() => {
 /* @keyframes spin — defined in design-system.css */
 
 .sc-sync-progress-banner {
-  padding: 10px 14px;
-  background: rgba(255, 85, 0, 0.1);
+  padding: 12px 14px;
+  background: var(--c-bg-2, #1a1a1a);
   border: 1px solid rgba(255, 85, 0, 0.25);
-  border-radius: 10px;
+  border-radius: var(--r-md, 12px);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
   margin-bottom: 14px;
 }
 
@@ -1182,8 +1241,12 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   font-size: 12px;
   font-weight: 600;
-  color: var(--c-text-1);
-  margin-bottom: 6px;
+  color: var(--c-text-1, #ffffff);
+  margin-bottom: 8px;
+}
+
+.sc-sync-count {
+  font-variant-numeric: tabular-nums;
 }
 
 .sc-sync-msg {
@@ -1197,17 +1260,22 @@ const displayedPlaylists = computed(() => {
 }
 
 .sc-sync-bar-track {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
+  height: 5px;
+  background: var(--c-bg-0, #0d0d0d);
+  border-radius: var(--r-full, 9999px);
   overflow: hidden;
+  box-shadow:
+    inset 1px 1px 3px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
 }
 
 .sc-sync-bar-fill {
+  width: 100%;
   height: 100%;
   background: #ff5500;
-  border-radius: 2px;
-  transition: width 0.3s ease;
+  border-radius: var(--r-full, 9999px);
+  transform-origin: left;
+  transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 /* Playlists Grid */
@@ -1220,28 +1288,39 @@ const displayedPlaylists = computed(() => {
 
 .sc-playlist-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-lg, 16px);
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.055));
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition:
+    transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   display: flex;
   flex-direction: column;
 }
 
 .sc-playlist-card:hover {
-  background: rgba(255, 85, 0, 0.08);
-  border-color: rgba(255, 85, 0, 0.3);
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  background: var(--c-bg-3, #222222);
+  transform: translateY(-3px);
+  box-shadow:
+    8px 8px 18px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -3px -3px 8px var(--sh-light, rgba(255, 255, 255, 0.055));
+}
+
+.sc-playlist-card:active {
+  transform: scale(0.98);
 }
 
 .sc-card-artwork-box {
   position: relative;
   width: 100%;
   padding-top: 100%;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--c-bg-1, #121212);
   overflow: hidden;
 }
 
@@ -1252,7 +1331,7 @@ const displayedPlaylists = computed(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: transform var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .sc-playlist-card:hover .sc-card-artwork {
@@ -1269,7 +1348,7 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   justify-content: center;
   color: rgba(255, 85, 0, 0.4);
-  background: rgba(255, 85, 0, 0.05);
+  background: var(--c-bg-1, #121212);
 }
 
 .sc-card-badge-layer {
@@ -1309,7 +1388,7 @@ const displayedPlaylists = computed(() => {
 .sc-card-title {
   font-size: 14px;
   font-weight: 700;
-  color: var(--c-text-1);
+  color: var(--c-text-1, #ffffff);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1318,7 +1397,7 @@ const displayedPlaylists = computed(() => {
 
 .sc-card-author {
   font-size: 12px;
-  color: var(--c-text-3);
+  color: var(--c-text-3, #808080);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1329,7 +1408,7 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: var(--c-text-3);
+  color: var(--c-text-3, #808080);
   margin-top: 4px;
 }
 
@@ -1339,12 +1418,14 @@ const displayedPlaylists = computed(() => {
   justify-content: center;
   gap: 6px;
   padding: 8px;
-  background: rgba(255, 85, 0, 0.15);
-  border-top: 1px solid rgba(255, 85, 0, 0.2);
+  background: var(--c-bg-1, #121212);
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
   color: #ffaa77;
   font-size: 11px;
   font-weight: 600;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .sc-playlist-card:hover .sc-card-hover-action {
@@ -1364,21 +1445,27 @@ const displayedPlaylists = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--c-text-2);
+  padding: 7px 14px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   font-family: inherit;
 }
 
 .sc-back-to-playlists-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--c-bg-3, #222222);
+  color: var(--c-text-1, #ffffff);
   transform: translateX(-2px);
 }
 
@@ -1386,9 +1473,12 @@ const displayedPlaylists = computed(() => {
   display: flex;
   gap: 20px;
   padding: 18px;
-  background: rgba(255, 85, 0, 0.06);
-  border: 1px solid rgba(255, 85, 0, 0.2);
-  border-radius: 16px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-lg, 16px);
+  box-shadow:
+    6px 6px 14px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -3px -3px 8px var(--sh-light, rgba(255, 255, 255, 0.055));
   align-items: center;
   flex-wrap: wrap;
 }
@@ -1396,9 +1486,11 @@ const displayedPlaylists = computed(() => {
 .sc-playlist-cover-wrap {
   width: 120px;
   height: 120px;
-  border-radius: 12px;
+  border-radius: var(--r-md, 12px);
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
   flex-shrink: 0;
 }
 
@@ -1411,7 +1503,7 @@ const displayedPlaylists = computed(() => {
 .sc-playlist-cover-placeholder {
   width: 100%;
   height: 100%;
-  background: rgba(255, 85, 0, 0.2);
+  background: var(--c-bg-1, #121212);
   color: #ff5500;
   display: flex;
   align-items: center;
@@ -1437,7 +1529,7 @@ const displayedPlaylists = computed(() => {
 .sc-playlist-title {
   font-size: 22px;
   font-weight: 800;
-  color: var(--c-text-1);
+  color: var(--c-text-1, #ffffff);
   margin: 0;
   line-height: 1.2;
 }
@@ -1447,12 +1539,12 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: var(--c-text-2);
+  color: var(--c-text-2, #b3b3b3);
   flex-wrap: wrap;
 }
 
 .sc-dot-divider {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--c-text-3, #808080);
 }
 
 .sc-playlist-actions-row {
@@ -1473,19 +1565,21 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--c-text-2);
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .sc-link-external-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--c-bg-4, #2a2a2a);
+  color: var(--c-text-1, #ffffff);
 }
 
 /* Not connected banner */
@@ -1495,9 +1589,12 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   text-align: center;
   padding: 36px 16px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
+  background: var(--c-bg-1, #121212);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  border-radius: var(--r-lg, 16px);
+  box-shadow:
+    inset 3px 3px 8px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -2px -2px 5px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
   margin-top: 16px;
 }
 
@@ -1505,8 +1602,11 @@ const displayedPlaylists = computed(() => {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(255, 85, 0, 0.12);
+  background: var(--c-bg-2, #1a1a1a);
   color: #ff5500;
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1516,13 +1616,13 @@ const displayedPlaylists = computed(() => {
 .sc-banner-title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1);
+  color: var(--c-text-1, #ffffff);
   margin: 0 0 6px 0;
 }
 
 .sc-banner-desc {
   font-size: 13px;
-  color: var(--c-text-3);
+  color: var(--c-text-2, #b3b3b3);
   max-width: 440px;
   line-height: 1.5;
   margin: 0 0 16px 0;
@@ -1533,12 +1633,14 @@ const displayedPlaylists = computed(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 9px 16px;
-  border-radius: 10px;
+  padding: 9px 18px;
+  border-radius: var(--r-full, 9999px);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   border: none;
   font-family: inherit;
 }
@@ -1546,11 +1648,38 @@ const displayedPlaylists = computed(() => {
 .sc-btn.primary {
   background: #ff5500;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(255, 85, 0, 0.3);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    0 4px 12px rgba(255, 85, 0, 0.3);
 }
 
 .sc-btn.primary:hover {
   background: #ff6611;
   transform: translateY(-1px);
+}
+
+.sc-btn.primary:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-load-more-btn,
+  .sc-subtab-btn,
+  .sc-filter-pill,
+  .clear-filter-mini-btn,
+  .sc-meta-stat-pill,
+  .sc-sync-btn,
+  .sc-refresh-icon-btn,
+  .sc-sync-bar-fill,
+  .sc-playlist-card,
+  .sc-card-artwork,
+  .sc-card-hover-action,
+  .sc-back-to-playlists-btn,
+  .sc-link-external-btn,
+  .sc-btn,
+  .sc-pulse-icon {
+    transition: none;
+    animation: none;
+  }
 }
 </style>

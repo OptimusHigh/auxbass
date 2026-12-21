@@ -14,7 +14,7 @@
           <ChevronLeft :size="18" />
         </button>
         <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
-        <span v-if="title && total > 0" class="toolbar-count">{{ total }}</span>
+        <span v-if="title && total > 0 && !isSearchOpen" class="toolbar-count">{{ total }}</span>
       </div>
 
       <!-- Left action controls (hidden when search is open) -->
@@ -590,6 +590,10 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+.library-toolbar.search-active .toolbar-title {
+  max-width: 40%;
+}
+
 @media (max-width: 767px) {
   .toolbar-title {
     display: none;
@@ -604,23 +608,33 @@ onUnmounted(() => {
   height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--c-bg-2, #1a1a1a);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
   color: var(--c-text-1, #fff);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   user-select: none;
 }
 
 .toolbar-back-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--c-bg-3, #222);
+  border-color: rgba(255, 255, 255, 0.12);
   transform: scale(1.05);
 }
 
 .toolbar-back-btn:active {
   transform: scale(0.94);
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--c-bg-4, #2a2a2a);
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
 }
 
 .toolbar-heading {
@@ -641,6 +655,7 @@ onUnmounted(() => {
   color: var(--c-text-2, #b0b0b0);
   white-space: nowrap;
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 1024px) {
@@ -694,7 +709,7 @@ onUnmounted(() => {
 
 .toolbar-actions-right.search-active {
   flex: 1;
-  width: 100%;
+  min-width: 0;
 }
 
 
@@ -740,6 +755,8 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 500;
   color: var(--c-text-3, rgba(255, 255, 255, 0.5));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Global search footer button inside library search */
@@ -761,7 +778,10 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   user-select: none;
 }
 
@@ -785,17 +805,20 @@ onUnmounted(() => {
   margin-top: 12px;
   margin-bottom: 8px;
   background: var(--c-bg-3, rgba(255, 255, 255, 0.05));
-  color: var(--c-accent, #10b981);
+  color: var(--c-accent, #1db954);
   border: 1px solid var(--c-bg-4, rgba(255, 255, 255, 0.1));
   border-radius: 10px;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .load-more-btn:hover {
-  background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+  background: var(--c-bg-4, rgba(255, 255, 255, 0.08));
 }
 
 .load-more-btn:disabled {
@@ -808,5 +831,24 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-back-btn,
+  .btn-global-search-subtle,
+  .load-more-btn {
+    transition: none;
+  }
+
+  .toolbar-back-btn:hover,
+  .toolbar-back-btn:active,
+  .btn-global-search-subtle:hover,
+  .btn-global-search-subtle:active {
+    transform: none;
+  }
+
+  .spin-anim {
+    animation: none;
+  }
 }
 </style>

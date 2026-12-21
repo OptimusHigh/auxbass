@@ -1,17 +1,5 @@
 <template>
   <div class="youtube-results-mode">
-    <!-- Back to full search breadcrumb bar -->
-    <div class="sc-nav-breadcrumb-bar">
-      <button class="sc-back-search-btn" @click="$emit('resetToAllSearch')">
-        <ArrowLeft :size="15" />
-        <span>Все разделы поиска</span>
-      </button>
-      <div class="sc-service-pill yt">
-        <span class="yt-badge">YT</span>
-        <span>YouTube Music</span>
-      </div>
-    </div>
-
     <!-- Section Header -->
     <div class="section-header">
       <span class="section-title">
@@ -66,7 +54,6 @@
 </template>
 
 <script setup>
-import { ArrowLeft } from 'lucide-vue-next'
 import ExternalTrackItem from '@/components/ExternalTrackItem.vue'
 import NoResultsBox from '@/components/NoResultsBox.vue'
 import { useTasksStore } from '@/stores/tasks'
@@ -99,51 +86,6 @@ const isTrackInLibrary = (item) => {
   padding-bottom: 32px;
 }
 
-.sc-nav-breadcrumb-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  gap: 8px;
-}
-
-.sc-back-search-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  padding: 6px 12px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.sc-back-search-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.sc-service-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.sc-service-pill.yt {
-  background: rgba(255, 0, 51, 0.12);
-  border: 1px solid rgba(255, 0, 51, 0.3);
-  color: #ff334b;
-}
-
 .yt-badge {
   display: inline-flex;
   align-items: center;
@@ -161,6 +103,7 @@ const isTrackInLibrary = (item) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -168,16 +111,28 @@ const isTrackInLibrary = (item) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #ffffff);
   letter-spacing: -0.01em;
 }
 
 .section-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.45));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
 }
 
 .section-loading-indicator {
@@ -186,7 +141,7 @@ const isTrackInLibrary = (item) => {
   justify-content: center;
   gap: 8px;
   padding: 16px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
 }
 
@@ -212,21 +167,35 @@ const isTrackInLibrary = (item) => {
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: rgba(255, 0, 51, 0.12);
-  border: 1px solid rgba(255, 0, 51, 0.3);
-  border-radius: 12px;
-  color: #ff334b;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-full, 9999px);
+  color: #ff4e64;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  font-family: inherit;
 }
 
 .sc-load-more-btn:hover:not(:disabled) {
-  background: rgba(255, 0, 51, 0.22);
-  border-color: rgba(255, 0, 51, 0.5);
+  background: #ff0033;
   color: #fff;
   transform: translateY(-1px);
+  box-shadow:
+    5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    0 4px 14px rgba(255, 0, 51, 0.35);
+}
+
+.sc-load-more-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .sc-load-more-btn:disabled {
@@ -236,17 +205,23 @@ const isTrackInLibrary = (item) => {
 
 .sc-end-notice {
   font-size: 12px;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.4));
+  color: var(--c-text-3, #808080);
   font-style: italic;
 }
 
 .spinner.small {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  border: 2px solid var(--c-bg-4, #2a2a2a);
   border-top-color: #ff0033;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-load-more-btn {
+    transition: none;
+  }
 }
 
 /* @keyframes spin — defined in design-system.css */

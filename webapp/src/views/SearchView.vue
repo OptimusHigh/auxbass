@@ -1,52 +1,63 @@
 <template>
   <div class="search-view">
-    <!-- Search Bar -->
-    <div class="search-bar-wrapper">
-      <SearchBar
-        v-model="searchQuery"
-        placeholder="Поиск по трекам, тегам #, артистам, плейлистам..."
-        :loading="isLoading"
-        @input="debouncedSearch"
-        @clear="handleClear"
-      />
-    </div>
+    <!-- Unified Search Header & Filters -->
+    <div class="search-header-panel">
+      <div class="search-bar-wrapper">
+        <SearchBar
+          v-model="searchQuery"
+          placeholder="Поиск по трекам, тегам #, артистам, плейлистам..."
+          :loading="isLoading"
+          @input="debouncedSearch"
+          @clear="handleClear"
+        />
+      </div>
 
-    <!-- Filter chips (when query is active OR when a tab filter is active) -->
-    <div v-if="searchQuery.trim() || activeFilter !== 'all'" class="search-type-chips">
-      <button 
-        v-for="chip in primaryFilterChips" 
-        :key="chip.id"
-        class="type-chip"
-        :class="{ active: activeFilter === chip.id }"
-        @click="setFilter(chip.id)"
-      >
-        <span>{{ chip.label }}</span>
-        <span v-if="getChipBadge(chip.id)" class="chip-badge">{{ getChipBadge(chip.id) }}</span>
-      </button>
+      <!-- Filter rows (when query is active OR when a tab filter is active) -->
+      <div v-if="searchQuery.trim() || activeFilter !== 'all'" class="search-filters-area">
+        <!-- Row 1: Primary Filter Bar -->
+        <div class="search-type-chips">
+          <button
+            v-for="chip in primaryFilterChips"
+            :key="chip.id"
+            class="type-chip"
+            :class="{ active: activeFilter === chip.id }"
+            @click="setFilter(chip.id)"
+          >
+            <span>{{ chip.label }}</span>
+            <span v-if="getChipBadge(chip.id)" class="chip-badge">{{ getChipBadge(chip.id) }}</span>
+          </button>
 
-      <button
-        type="button"
-        class="type-chip sources-toggle-chip"
-        :class="{ expanded: showSources || isSourceFilterActive, active: isSourceFilterActive && !showSources }"
-        :aria-expanded="showSources || isSourceFilterActive"
-        @click="toggleSources"
-      >
-        <span>Источники</span>
-        <ChevronDown :size="14" class="sources-chevron" :class="{ rotated: showSources || isSourceFilterActive }" />
-      </button>
+          <button
+            type="button"
+            class="type-chip sources-toggle-chip"
+            :class="{
+              expanded: showSources || isSourceFilterActive,
+              active: isSourceFilterActive
+            }"
+            :aria-expanded="showSources || isSourceFilterActive"
+            @click="toggleSources"
+          >
+            <span>Источники</span>
+            <span v-if="activeSourceCode" class="source-indicator-pill" :class="activeFilter">{{ activeSourceCode }}</span>
+            <ChevronDown :size="14" class="sources-chevron" :class="{ rotated: showSources || isSourceFilterActive }" />
+          </button>
+        </div>
 
-      <template v-if="showSources || isSourceFilterActive">
-        <button
-          v-for="chip in sourceFilterChips"
-          :key="chip.id"
-          class="type-chip source-chip"
-          :class="{ active: activeFilter === chip.id }"
-          @click="setFilter(chip.id)"
-        >
-          <span>{{ chip.label }}</span>
-          <span v-if="getChipBadge(chip.id)" class="chip-badge">{{ getChipBadge(chip.id) }}</span>
-        </button>
-      </template>
+        <!-- Row 2: Explicit 3-column Sources Sub-Bar -->
+        <div v-if="showSources || isSourceFilterActive" class="search-sources-subbar">
+          <button
+            v-for="chip in sourceFilterChips"
+            :key="chip.id"
+            type="button"
+            class="type-chip source-chip"
+            :class="[{ active: activeFilter === chip.id }, `provider-${chip.id}`]"
+            @click="setFilter(chip.id)"
+          >
+            <span class="source-chip-label">{{ chip.label }}</span>
+            <span v-if="getChipBadge(chip.id)" class="chip-badge">{{ getChipBadge(chip.id) }}</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Search Results Mode -->
@@ -1496,6 +1507,12 @@ const showSources = ref(false)
 const isSourceFilterActive = computed(() =>
   ['soundcloud', 'spotify', 'youtube'].includes(activeFilter.value)
 )
+const activeSourceCode = computed(() => {
+  if (activeFilter.value === 'soundcloud') return 'SC'
+  if (activeFilter.value === 'spotify') return 'SP'
+  if (activeFilter.value === 'youtube') return 'YT'
+  return null
+})
 
 const toggleSources = () => {
   if (isSourceFilterActive.value) {
@@ -2123,60 +2140,156 @@ onUnmounted(() => {
   margin: 0 auto;
 }
 
-.search-bar-wrapper {
-  margin-bottom: 12px;
+.search-header-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
 }
 
-/* Type filter chips */
+.search-bar-wrapper {
+  margin: 0;
+}
+
+.search-bar-wrapper :deep(.search-bar) {
+  margin-bottom: 0;
+}
+
+.search-filters-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Row 1: Primary Type Filter Bar */
 .search-type-chips {
   display: flex;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 8px;
-  margin-bottom: 16px;
+  padding: 6px 4px;
+  margin: -6px -4px;
 }
 
 .search-type-chips::-webkit-scrollbar {
   display: none;
 }
 
+/* Row 2: Explicit 3-column Sources Sub-Bar */
+.search-sources-subbar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--r-md, 12px);
+  background: var(--c-bg-1, #121212);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 3px 3px 6px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+}
+
+@media (min-width: 680px) {
+  .search-sources-subbar {
+    max-width: 540px;
+  }
+}
+
 .type-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 7px 14px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: var(--c-text-2, rgba(255, 255, 255, 0.8));
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.18s ease;
+  box-shadow:
+    3px 3px 7px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   font-family: inherit;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.type-chip:hover {
+  color: var(--c-text-1, #ffffff);
+  background: var(--c-bg-3, #222222);
+}
+
+.type-chip:active {
+  transform: scale(0.97);
+  box-shadow:
+    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
 }
 
 .type-chip.active {
   background: var(--c-accent, #1db954);
-  color: #000;
+  color: var(--c-accent-text, #000000);
   border-color: transparent;
+  box-shadow:
+    3px 3px 8px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055)),
+    0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
 }
 
-.sources-toggle-chip {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
+.type-chip.active:hover {
+  background: var(--c-accent-light, #1ed760);
+  color: var(--c-accent-text, #000000);
 }
 
-.sources-toggle-chip.expanded {
-  border-color: rgba(29, 185, 84, 0.35);
+.sources-toggle-chip.expanded:not(.active) {
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
   color: var(--c-text-1, #ffffff);
+  box-shadow:
+    inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+}
+
+.source-indicator-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: var(--r-full, 9999px);
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--c-accent-text, #000000);
+}
+
+.source-chip {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  font-size: 12px;
+}
+
+.source-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sources-chevron {
+  flex-shrink: 0;
   transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
@@ -2184,24 +2297,22 @@ onUnmounted(() => {
   transform: rotate(180deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .type-chip,
-  .sources-chevron {
-    transition: none;
-  }
-}
-
 .chip-badge {
   font-size: 11px;
-  background: rgba(0, 0, 0, 0.2);
+  font-variant-numeric: tabular-nums;
+  min-width: 20px;
+  text-align: center;
+  background: var(--c-bg-0, #0d0d0d);
+  color: var(--c-text-2, #b3b3b3);
   padding: 1px 6px;
-  border-radius: 10px;
+  border-radius: var(--r-full, 9999px);
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .type-chip.active .chip-badge {
-  background: rgba(0, 0, 0, 0.25);
-  color: #000;
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--c-accent-text, #000000);
 }
 
 .search-results-container {
@@ -2216,14 +2327,15 @@ onUnmounted(() => {
 
 /* ─── Smart URL Preview Card ─── */
 .url-preview-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-lg, 16px);
   padding: 16px;
   margin-bottom: 20px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-  animation: fadeIn 0.25s ease;
+  box-shadow:
+    6px 6px 14px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -3px -3px 8px var(--sh-light, rgba(255, 255, 255, 0.055));
+  animation: fadeIn var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @keyframes fadeIn {
@@ -2235,7 +2347,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-2, #b3b3b3);
   font-size: 14px;
   padding: 12px 4px;
 }
@@ -2251,7 +2363,7 @@ onUnmounted(() => {
 }
 
 .url-preview-error {
-  color: #ff6b6b;
+  color: var(--c-error, #f44336);
   font-size: 14px;
   padding: 8px 4px;
 }
@@ -2292,8 +2404,8 @@ onUnmounted(() => {
 .url-type-badge {
   font-size: 12px;
   font-weight: 600;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.75));
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--c-text-2, #b3b3b3);
+  background: var(--c-bg-3, #222222);
   padding: 3px 10px;
   border-radius: 6px;
 }
@@ -2308,9 +2420,11 @@ onUnmounted(() => {
 .url-preview-cover {
   width: 72px;
   height: 72px;
-  border-radius: 12px;
+  border-radius: var(--r-md, 12px);
   object-fit: cover;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
   flex-shrink: 0;
 }
 
@@ -2322,7 +2436,7 @@ onUnmounted(() => {
 .url-preview-title {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--c-text-1, #ffffff);
   margin: 0 0 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -2331,7 +2445,7 @@ onUnmounted(() => {
 
 .url-preview-author {
   font-size: 13px;
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  color: var(--c-text-2, #b3b3b3);
   margin: 0 0 6px;
   white-space: nowrap;
   overflow: hidden;
@@ -2340,7 +2454,7 @@ onUnmounted(() => {
 
 .url-preview-meta {
   font-size: 12px;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.5));
+  color: var(--c-text-3, #808080);
 }
 
 .url-preview-actions {
@@ -2354,20 +2468,31 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  border-radius: 10px;
+  border-radius: var(--r-full, 9999px);
   background: var(--c-accent, #1db954);
-  color: #000;
+  color: var(--c-accent-text, #000000);
   font-size: 13px;
   font-weight: 700;
   border: none;
   cursor: pointer;
-  transition: all 0.2s;
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055)),
+    0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   font-family: inherit;
 }
 
 .btn-url-primary:hover:not(:disabled) {
-  filter: brightness(1.1);
+  background: var(--c-accent-light, #1ed760);
   transform: translateY(-1px);
+}
+
+.btn-url-primary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-url-primary:disabled {
@@ -2387,19 +2512,32 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-3, #222222);
+  color: var(--c-text-1, #ffffff);
   font-size: 13px;
   font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055));
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   font-family: inherit;
 }
 
 .btn-url-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--c-bg-4, #2a2a2a);
+}
+
+.btn-url-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
 }
 
 .btn-url-secondary:disabled {
@@ -2408,8 +2546,8 @@ onUnmounted(() => {
 }
 
 .btn-url-secondary.is-completed {
-  background: rgba(29, 185, 84, 0.15);
-  border-color: rgba(29, 185, 84, 0.35);
+  background: var(--c-bg-1, #121212);
+  border: var(--border-neu-glow, 1px solid rgba(29, 185, 84, 0.25));
   color: var(--c-accent, #1db954);
   opacity: 1;
 }
@@ -2417,5 +2555,16 @@ onUnmounted(() => {
 .btn-url-secondary .spinner.small {
   width: 16px;
   height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-chip,
+  .sources-chevron,
+  .url-preview-card,
+  .btn-url-primary,
+  .btn-url-secondary {
+    transition: none;
+    animation: none;
+  }
 }
 </style>

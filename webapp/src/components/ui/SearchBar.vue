@@ -10,12 +10,20 @@
       :placeholder="placeholder"
       @input="handleInput"
     />
-    <div v-if="loading" class="search-spinner"></div>
-    <button v-show="modelValue && !loading" class="clear-search" @click="clear">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
-      </svg>
-    </button>
+    <div class="search-bar-trailing">
+      <div v-if="loading" class="search-spinner"></div>
+      <button
+        v-else-if="modelValue"
+        type="button"
+        class="clear-search"
+        aria-label="Очистить поиск"
+        @click="clear"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
+        </svg>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -71,7 +79,7 @@ defineExpose({
   box-shadow:
     inset 3px 3px 6px var(--sh-inset-dark),
     inset -2px -2px 4px var(--sh-inset-light);
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   margin-bottom: 16px;
 }
 
@@ -84,6 +92,7 @@ defineExpose({
 
 .search-bar input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--c-text-1);
@@ -102,17 +111,30 @@ defineExpose({
   flex-shrink: 0;
 }
 
+.search-bar-trailing {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .clear-search {
   background: none;
   border: none;
   color: var(--c-text-3);
   cursor: pointer;
-  padding: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  transition: color 0.2s, background-color 0.2s;
+  transition:
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .clear-search:hover {
@@ -128,6 +150,17 @@ defineExpose({
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-bar,
+  .clear-search {
+    transition: none;
+  }
+
+  .search-spinner {
+    animation: none;
+  }
 }
 
 /* @keyframes spin — defined in design-system.css */

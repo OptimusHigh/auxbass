@@ -1,59 +1,131 @@
 /* ================================
-   Search Results Styles (neumorphic)
+   Search Results Styles (Dark Neumorphism)
    ================================ */
 
-.search-results { padding: 0 4px; }
-.search-section { margin-bottom: 20px; }
+.search-results {
+  padding: 0 4px;
+}
 
-.search-artists-list,
-.search-albums-list,
-.search-artist-item,
-.search-album-item,
-.search-artist-item:active,
-.search-album-item:active,
+.search-section,
+.result-section {
+  margin-bottom: 28px;
+}
+
+/* Unified Section / Result Headers */
+.result-header,
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.header-left,
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-text-1, #ffffff);
+  letter-spacing: -0.01em;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.result-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-text-1, #ffffff);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.result-count,
+.section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-0, #0d0d0d);
+  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-2, #b3b3b3);
+  flex-shrink: 0;
+}
+
+.section-loading-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 16px;
+  color: var(--c-text-2, #b3b3b3);
+  font-size: 13px;
+}
+
 .avatar-initials {
   font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-3);
+  color: var(--c-text-3, #808080);
 }
 
-.search-artist-info,
-.search-album-info,
-.search-artist-name,
-.search-album-name,
-.search-artist-count,
-.search-album-artist,
-.search-album-cover,
-.search-album-cover img,
-/* Scope toggle — neumorphic */
+/* Scope toggle — Dark Neumorphism */
 .scope-btn {
   flex: 1;
   padding: 8px 12px;
-  border: none;
-  border-radius: var(--r-full);
-  background: var(--c-bg-3);
-  color: var(--c-text-2);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-2, #1a1a1a);
+  color: var(--c-text-2, #b3b3b3);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 
-    3px 3px 6px var(--sh-dark),
-    -2px -2px 4px var(--sh-light);
+  transition:
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055));
+}
+
+.scope-btn:hover {
+  color: var(--c-text-1, #ffffff);
+  background: var(--c-bg-3, #222222);
 }
 
 .scope-btn.active {
-  background: var(--c-accent);
-  color: black;
-  box-shadow: 
-    3px 3px 6px var(--sh-dark),
-    -2px -2px 4px var(--sh-light),
-    0 0 10px var(--c-accent-glow);
+  background: var(--c-accent, #1db954);
+  color: var(--c-accent-text, #000000);
+  border-color: transparent;
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055)),
+    0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
 }
 
 .scope-btn:active {
   transform: scale(0.97);
-  box-shadow: 
-    inset 2px 2px 4px var(--sh-inset-dark),
-    inset -1px -1px 2px var(--sh-inset-light);
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
+    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope-btn {
+    transition: none;
+  }
 }

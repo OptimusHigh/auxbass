@@ -321,6 +321,10 @@ defineExpose({
   min-width: 0;
 }
 
+.library-toolbar.search-active .toolbar-title {
+  max-width: 40%;
+}
+
 @media (max-width: 767px) {
   .toolbar-title {
     display: none;
@@ -335,23 +339,33 @@ defineExpose({
   height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--c-bg-2, #1a1a1a);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow:
+    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
+    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
   color: var(--c-text-1, #fff);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   user-select: none;
 }
 
 .toolbar-back-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--c-bg-3, #222);
+  border-color: rgba(255, 255, 255, 0.12);
   transform: scale(1.05);
 }
 
 .toolbar-back-btn:active {
   transform: scale(0.94);
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--c-bg-4, #2a2a2a);
+  box-shadow:
+    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
+    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
 }
 
 .toolbar-heading {
@@ -384,11 +398,25 @@ defineExpose({
   color: var(--c-text-2);
   font-size: 13px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media (max-width: 480px) {
   .stats {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-back-btn {
+    transition: none;
+  }
+
+  .toolbar-back-btn:hover,
+  .toolbar-back-btn:active {
+    transform: none;
   }
 }
 </style>
