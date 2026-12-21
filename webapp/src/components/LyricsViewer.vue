@@ -698,7 +698,9 @@ onUnmounted(() => {
   line-height: 1.8;
   color: #e2e8f0;
   white-space: pre-wrap;
+  -webkit-user-select: text;
   user-select: text;
+  -webkit-touch-callout: default;
 }
 
 /* States (Loading, Instrumental, Empty) */

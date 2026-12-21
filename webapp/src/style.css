@@ -48,6 +48,25 @@ body {
   flex-direction: column;
   overflow: hidden;
   background-color: var(--c-bg-0);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+.selectable-text {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
 }
 
 /* ═══════════════════════════════════════════════════════════

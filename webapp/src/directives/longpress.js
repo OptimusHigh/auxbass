@@ -51,6 +51,7 @@ export const longpress = {
       state.timer = setTimeout(() => {
         if (!state.moved) {
           state.triggered = true
+          window.getSelection?.()?.removeAllRanges?.()
           triggerHaptic()
           suppressNextClick()
           suppressNextContextMenu()
@@ -97,8 +98,10 @@ export const longpress = {
     // Capture click to suppress click immediately following a long-press
     el.addEventListener('click', clickCapture, true)
     
-    // Prevent iOS callout
+    // Prevent iOS callout & text selection on long-press
     el.style.webkitTouchCallout = 'none'
+    el.style.webkitUserSelect = 'none'
+    el.style.userSelect = 'none'
   },
 
   unmounted(el) {

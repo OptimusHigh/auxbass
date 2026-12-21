@@ -204,6 +204,7 @@ const handleTouchStart = (e) => {
     longPressTimer = setTimeout(() => {
       if (!touchMoved) {
         isLongPressTriggered = true
+        window.getSelection?.()?.removeAllRanges?.()
         triggerHaptic()
         suppressNextClick()
         suppressNextContextMenu()
@@ -328,6 +329,9 @@ const handleLikeClick = () => {
   background: transparent;
   border: 1px solid transparent;
   box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .track-item:hover {
