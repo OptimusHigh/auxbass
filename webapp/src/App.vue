@@ -212,7 +212,7 @@
       <!-- PWA install banner & guide modal -->
       <PwaInstallBanner />
       <PwaInstallModal />
-      <WelcomeGuideModal />
+      <WelcomeGuideModal v-if="authStore.isAuthenticated" />
 
       <!-- Global toast notifications -->
       <ToastContainer />
@@ -947,50 +947,71 @@ onMounted(async () => {
   // Handle deep link / start_param navigation
   await handleStartParams()
   
-  // Trigger onboarding guide if eligible
-  try {
-    const rawParam = telegram?.initDataUnsafe?.start_param || ''
-    const urlParams = new URLSearchParams(window.location.search)
-    const urlStartApp = urlParams.get('startapp') || urlParams.get('tgWebAppStartParam') || ''
-    const effectiveParam = (rawParam || urlStartApp).toLowerCase().trim()
+  // Trigger onboarding guide if eligible (only for authenticated users, never on login page)
+  const triggerWelcomeGuideIfEligible = () => {
+    if (!authStore.isAuthenticated || route.name === 'login') return
+    try {
+      const rawParam = telegram?.initDataUnsafe?.start_param || ''
+      const urlParams = new URLSearchParams(window.location.search)
+      const urlStartApp = urlParams.get('startapp') || urlParams.get('tgWebAppStartParam') || ''
+      const effectiveParam = (rawParam || urlStartApp).toLowerCase().trim()
 
-    const isExplicitMc = 
-      effectiveParam === 'minecraft_media_guide' ||
-      effectiveParam === 'minecraft_media' || 
-      window.location.search.toLowerCase().includes('startapp=minecraft') ||
-      window.location.search.toLowerCase().includes('minecraft_media')
+      const isExplicitMc =
+        effectiveParam === 'minecraft_media_guide' ||
+        effectiveParam === 'minecraft_media' ||
+        window.location.search.toLowerCase().includes('startapp=minecraft') ||
+        window.location.search.toLowerCase().includes('minecraft_media')
 
-    const isExplicitDefault = 
-      effectiveParam === 'guide' || 
-      effectiveParam === 'meloman_guide' || 
-      effectiveParam === 'default_guide' ||
-      urlParams.has('guide') ||
-      window.location.search.toLowerCase().includes('startapp=guide') ||
-      window.location.search.toLowerCase().includes('guide=1') ||
-      window.location.search.toLowerCase().includes('guide=default')
+      const isExplicitDefault =
+        effectiveParam === 'guide' ||
+        effectiveParam === 'meloman_guide' ||
+        effectiveParam === 'default_guide' ||
+        urlParams.has('guide') ||
+        window.location.search.toLowerCase().includes('startapp=guide') ||
+        window.location.search.toLowerCase().includes('guide=1') ||
+        window.location.search.toLowerCase().includes('guide=default')
 
-    // Detect if user account was created or reset recently (within last 30 minutes)
-    let isFreshUser = false
-    if (authStore.user?.created_at) {
-      const createdMs = new Date(authStore.user.created_at).getTime()
-      if (!isNaN(createdMs) && (Date.now() - createdMs) < 30 * 60 * 1000) {
-        if (!sessionStorage.getItem('tg_fresh_guide_shown')) {
-          isFreshUser = true
-          sessionStorage.setItem('tg_fresh_guide_shown', 'true')
+      // Detect if user account was created or reset recently (within last 30 minutes)
+      let isFreshUser = false
+      if (authStore.user?.created_at) {
+        const createdMs = new Date(authStore.user.created_at).getTime()
+        if (!isNaN(createdMs) && (Date.now() - createdMs) < 30 * 60 * 1000) {
+          if (!sessionStorage.getItem('tg_fresh_guide_shown')) {
+            isFreshUser = true
+            sessionStorage.setItem('tg_fresh_guide_shown', 'true')
+          }
         }
       }
-    }
 
-    if (isExplicitMc) {
-      setTimeout(() => welcomeGuide.openGuide('minecraft'), 300)
-    } else if (isExplicitDefault) {
-      setTimeout(() => welcomeGuide.openGuide('default'), 300)
-    } else if (isFreshUser || (!welcomeGuide.hasSeenGuide('default') && !window.location.search.includes('no_guide'))) {
-      setTimeout(() => welcomeGuide.openGuide('default'), 700)
+      if (isExplicitMc) {
+        setTimeout(() => {
+          if (authStore.isAuthenticated && route.name !== 'login') welcomeGuide.openGuide('minecraft')
+        }, 300)
+      } else if (isExplicitDefault) {
+        setTimeout(() => {
+          if (authStore.isAuthenticated && route.name !== 'login') welcomeGuide.openGuide('default')
+        }, 300)
+      } else if (isFreshUser || (!welcomeGuide.hasSeenGuide('default') && !window.location.search.includes('no_guide'))) {
+        setTimeout(() => {
+          if (authStore.isAuthenticated && route.name !== 'login') welcomeGuide.openGuide('default')
+        }, 700)
+      }
+    } catch (err) {
+      console.warn('[App] Welcome guide init error:', err)
     }
-  } catch (err) {
-    console.warn('[App] Welcome guide init error:', err)
   }
+
+  triggerWelcomeGuideIfEligible()
+  watch(
+    () => authStore.isAuthenticated,
+    (authed) => {
+      if (authed) {
+        triggerWelcomeGuideIfEligible()
+      } else {
+        welcomeGuide.closeGuide(false)
+      }
+    }
+  )
 
   // === Start network monitoring & update tracking ===
   networkMonitor.startMonitoring()
