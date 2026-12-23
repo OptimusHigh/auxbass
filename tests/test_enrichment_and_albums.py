@@ -342,3 +342,80 @@ async def test_lastfm_circuit_breaker_on_pro_required():
         assert res2 is None
         assert mock_sess.get.call_count == 1
 
+
+def test_audio_resolver_ydl_opts_includes_pot_and_cookies(tmp_path):
+    """AudioResolver._get_ydl_opts passes bgutilhttp PO-token and cookiefile when configured."""
+    from types import SimpleNamespace
+    from bot.services.ingestion.audio_resolver import AudioResolver
+
+    cookies = tmp_path / "cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n")
+
+    fake_settings = SimpleNamespace(
+        ytdlp_timeout=30,
+        ytdlp_pot_base_url="http://172.18.0.1:4416",
+        ytdlp_cookies_file=str(cookies),
+    )
+
+    resolver = AudioResolver()
+    with patch("bot.services.ingestion.audio_resolver.get_settings", return_value=fake_settings), \
+         patch("bot.services.ingestion.audio_resolver.get_proxy_url", return_value="http://172.18.0.1:10809"):
+        opts = resolver._get_ydl_opts()
+
+    assert opts["proxy"] == "http://172.18.0.1:10809"
+    assert opts["cookiefile"] == str(cookies)
+    assert opts["extractor_args"]["youtubepot-bgutilhttp"]["base_url"] == ["http://172.18.0.1:4416"]
+    assert opts["extractor_args"]["youtube"]["player_client"] == ["mweb", "web"]
+
+
+def test_audio_resolver_ranks_fallout3_above_new_vegas():
+    """
+    When target album is 'Fallout 3 (Original Game Soundtrack)',
+    official Fallout 3 YouTube track beats Fallout New Vegas (both YouTube and SoundCloud).
+    """
+    from bot.services.ingestion.audio_resolver import AudioResolver
+    from bot.services.ingestion.base import TrackMetadata
+
+    resolver = AudioResolver()
+    target = TrackMetadata(
+        provider_name="spotify",
+        url="https://open.spotify.com/track/123",
+        title="Main Title",
+        artist="Inon Zur,\xa0Fallout",
+        album="Fallout 3 (Original Game Soundtrack)",
+        duration=125,
+    )
+
+    candidates = [
+        {
+            "id": "sc1",
+            "webpage_url": "https://soundcloud.com/idk/inon-zur-main-title",
+            "title": "Inon Zur - Main Title (Fallout New Vegas)",
+            "uploader": "idk",
+            "duration": 124,
+        },
+        {
+            "id": "QTw6EONlwZU",
+            "webpage_url": "https://www.youtube.com/watch?v=QTw6EONlwZU",
+            "title": "Main Title",
+            "uploader": "Inon Zur",
+            "duration": 125,
+            "description": "Provided to YouTube by Republic of Music Main Title · Inon Zur · Fallout Fallout New Vegas ℗ Bethesda",
+        },
+        {
+            "id": "zaCdY1mfctw",
+            "webpage_url": "https://www.youtube.com/watch?v=zaCdY1mfctw",
+            "title": "Main Title",
+            "uploader": "Inon Zur",
+            "duration": 125,
+            "description": "Provided to YouTube by Republic of Music Main Title · Inon Zur · Fallout Fallout 3 ℗ Bethesda",
+        },
+    ]
+
+    ranked = resolver._rank_candidates(target, candidates, exclude_urls=set())
+    assert len(ranked) == 3
+    assert ranked[0]["id"] == "zaCdY1mfctw"
+    assert ranked[0]["_penalty"] < ranked[1]["_penalty"]
+    assert ranked[2]["id"] == "sc1"
+
+

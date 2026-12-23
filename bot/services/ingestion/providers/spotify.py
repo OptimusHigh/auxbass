@@ -186,13 +186,17 @@ class SpotifyProvider(BaseMusicProvider):
             if attempt == 0:
                 await asyncio.sleep(0.5)
 
-        title = entity_data.get("title") or entity_data.get("name")
+        title = (entity_data.get("title") or entity_data.get("name") or "").replace("\xa0", " ").strip() or None
         author = None
         artists = entity_data.get("artists") or []
         if artists:
-            author = ", ".join(a.get("name") for a in artists if isinstance(a, dict) and a.get("name"))
+            author = ", ".join(
+                a.get("name").replace("\xa0", " ").strip()
+                for a in artists
+                if isinstance(a, dict) and a.get("name")
+            )
         elif entity_data.get("subtitle"):
-            author = entity_data.get("subtitle")
+            author = entity_data.get("subtitle").replace("\xa0", " ").strip()
 
         cover_url = None
         images = (
@@ -306,8 +310,8 @@ class SpotifyProvider(BaseMusicProvider):
             if not isinstance(item, dict):
                 continue
 
-            t_title = item.get("title") or f"Track {idx}"
-            t_artist = item.get("subtitle") or entity.author or "Artist"
+            t_title = (item.get("title") or f"Track {idx}").replace("\xa0", " ").strip()
+            t_artist = (item.get("subtitle") or entity.author or "Artist").replace("\xa0", " ").strip()
             dur_ms = item.get("duration") or 0
             duration = int(dur_ms / 1000) if dur_ms else None
             uri = item.get("uri") or ""
