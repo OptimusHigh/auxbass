@@ -419,3 +419,93 @@ def test_audio_resolver_ranks_fallout3_above_new_vegas():
     assert ranked[2]["id"] == "sc1"
 
 
+def test_audio_resolver_ytmusic_structured_album_and_label_safety():
+    """
+    1. Structured ytmusicapi candidates rank Fallout 3 above Fallout New Vegas and third-party covers.
+    2. Copyright/label text after '℗' in description (e.g. 'Dark Horse Records' for album 'Dark Matter')
+       does NOT cause false penalties.
+    3. Year/tag parentheticals like '(2024)' or '(Free Download)' are not penalized as mismatched albums.
+    """
+    from bot.services.ingestion.audio_resolver import AudioResolver
+    from bot.services.ingestion.base import TrackMetadata
+
+    resolver = AudioResolver()
+
+    # Case 1: ytmusicapi conversion + ranking
+    ytm_raw_f3 = {
+        "videoId": "zaCdY1mfctw",
+        "resultType": "song",
+        "title": "Main Title",
+        "artists": [{"name": "Inon Zur"}, {"name": "Fallout"}],
+        "album": {"name": "Fallout 3 (Original Game Soundtrack)"},
+        "duration_seconds": 125,
+        "views": "323K",
+    }
+    ytm_raw_fnv = {
+        "videoId": "QTw6EONlwZU",
+        "resultType": "song",
+        "title": "Main Title",
+        "artists": [{"name": "Inon Zur"}, {"name": "Fallout"}],
+        "album": {"name": "Fallout New Vegas (Original Game Soundtrack)"},
+        "duration_seconds": 125,
+        "views": "500K",
+    }
+    ytm_raw_cover = {
+        "videoId": "cover1",
+        "resultType": "song",
+        "title": "Main Title",
+        "artists": [{"name": "AYDUmusic"}],
+        "album": {"name": "Fallout 3 (Original Game Soundtrack)"},
+        "duration_seconds": 125,
+        "views": "900K",
+    }
+    c_f3 = resolver._ytm_result_to_candidate(ytm_raw_f3)
+    c_fnv = resolver._ytm_result_to_candidate(ytm_raw_fnv)
+    c_cov = resolver._ytm_result_to_candidate(ytm_raw_cover)
+
+    target_f3 = TrackMetadata(
+        provider_name="spotify",
+        url="https://open.spotify.com/track/123",
+        title="Main Title",
+        artist="Inon Zur",
+        album="Fallout 3 (Original Game Soundtrack)",
+        duration=125,
+    )
+    ranked_f3 = resolver._rank_candidates(target_f3, [c_cov, c_fnv, c_f3], exclude_urls=set())
+    assert ranked_f3[0]["id"] == "zaCdY1mfctw"
+    assert ranked_f3[1]["id"] == "QTw6EONlwZU"
+    assert ranked_f3[2]["id"] == "cover1"
+
+    # Case 2: Dark Matter album with 'Dark Horse Records' in copyright tail
+    target_dm = TrackMetadata(
+        provider_name="spotify",
+        url="https://open.spotify.com/track/456",
+        title="Dark Matter",
+        artist="Some Band",
+        album="Dark Matter",
+        duration=200,
+    )
+    c_dm_official = {
+        "id": "dm1",
+        "webpage_url": "https://www.youtube.com/watch?v=dm1",
+        "title": "Dark Matter",
+        "uploader": "Some Band - Topic",
+        "duration": 200,
+        "description": "Provided to YouTube by Distro · Dark Matter · Some Band ℗ 2024 Dark Horse Records",
+    }
+    c_dm_year = {
+        "id": "dm2",
+        "webpage_url": "https://soundcloud.com/someband/dark-matter",
+        "title": "Dark Matter (2024) [Free Download]",
+        "uploader": "Some Band",
+        "duration": 200,
+    }
+    ranked_dm = resolver._rank_candidates(target_dm, [c_dm_year, c_dm_official], exclude_urls=set())
+    assert ranked_dm[0]["id"] == "dm1"
+    # Official topic should have a strong negative penalty (no false +200 label penalty)
+    assert ranked_dm[0]["_penalty"] < -80.0
+    # Year/Free Download should not receive +80 parenthetical penalty
+    assert ranked_dm[1]["_penalty"] < 0.0
+
+
+

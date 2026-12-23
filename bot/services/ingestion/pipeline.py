@@ -368,6 +368,8 @@ class IngestionPipeline:
                         extra["genre"] = t.get("genre")
                     if t.get("tags") and "tags" not in extra:
                         extra["tags"] = t.get("tags")
+                    if t.get("isrc") and "isrc" not in extra:
+                        extra["isrc"] = t.get("isrc")
                     if job.provider_name == "soundcloud":
                         extra["is_soundcloud"] = True
 

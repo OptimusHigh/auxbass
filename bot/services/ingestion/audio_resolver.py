@@ -6,11 +6,12 @@ and YouTube Music fallback audio sourcing.
 """
 import os
 import re
+import math
 import shutil
 import logging
 import asyncio
 import tempfile
-from typing import Optional, List, Set, Callable, Tuple
+from typing import Optional, List, Set, Callable, Tuple, Dict, Any
 
 import aiohttp
 import yt_dlp
@@ -21,6 +22,7 @@ from shared.matching import (
     clean_track_metadata,
     fuzzy_match_artist,
     fuzzy_match_title,
+    fuzzy_match_album,
     normalize_title,
     normalize_unicode,
     remove_parenthetical,
@@ -29,6 +31,7 @@ from shared.matching import (
     are_version_details_compatible,
     ARTIST_MATCH_THRESHOLD,
     TITLE_MATCH_THRESHOLD,
+    ALBUM_MATCH_THRESHOLD,
 )
 from .base import TrackMetadata, DownloadedAudio, calculate_preview_range
 
@@ -41,6 +44,8 @@ NON_ALBUM_PAREN_KEYWORDS = {
     "rework", "flip", "live", "acoustic", "instrumental", "cover",
     "slowed", "reverb", "sped up", "speed up", "feat", "ft", "featuring",
     "prod", "explicit", "clean", "radio", "extended", "club", "dub",
+    "free", "download", "release", "unreleased", "bass", "boosted",
+    "bassboosted", "snippet", "with",
 }
 
 
@@ -56,14 +61,87 @@ def _extract_album_core(album: Optional[str]) -> str:
     return cleaned
 
 
+def _parse_ytm_views(views_val: Any) -> int:
+    """Parse ytmusicapi views strings like '323K', '1.5M', '938' into int."""
+    if isinstance(views_val, int):
+        return max(0, views_val)
+    if not views_val or not isinstance(views_val, str):
+        return 0
+    s = views_val.strip().upper().replace(",", "").replace(" ", "")
+    m = re.match(r"^(\d+(?:\.\d+)?)([KMB]?)$", s)
+    if not m:
+        return 0
+    num = float(m.group(1))
+    mult = {"": 1, "K": 1_000, "M": 1_000_000, "B": 1_000_000_000}[m.group(2)]
+    return int(num * mult)
+
+
 class AudioResolver:
     """
     Resolves an unencrypted audio stream for any given TrackMetadata,
-    matching duration, artist, and title, and downloads it in 320kbps MP3.
-    Features candidate retry loop and automatic fallback to YouTube Music on DRM.
+    matching duration, artist, title, and album, and downloads it in 320kbps MP3.
+    Uses ytmusicapi (songs -> videos) with ISRC support, SoundCloud & ytsearch fallbacks.
     """
 
     MAX_DURATION_DIFF_SECONDS = 15
+
+    def __init__(self):
+        self._ytm_client = None
+        self._ytm_proxy: Optional[str] = None
+
+    def _get_ytmusic_client(self):
+        """Lazily create/reuse YTMusic client configured with proxy."""
+        try:
+            from ytmusicapi import YTMusic
+        except ImportError:
+            return None
+
+        proxy = get_proxy_url()
+        if self._ytm_client is None or self._ytm_proxy != proxy:
+            proxies = {"http": proxy, "https": proxy} if proxy else None
+            self._ytm_client = YTMusic(proxies=proxies, language="en")
+            self._ytm_proxy = proxy
+        return self._ytm_client
+
+    def _ytm_result_to_candidate(self, item: Dict[str, Any], is_isrc_search: bool = False) -> Optional[Dict[str, Any]]:
+        """Convert ytmusicapi search result dict to unified candidate dict."""
+        if not isinstance(item, dict):
+            return None
+        vid = item.get("videoId")
+        if not vid:
+            return None
+        artists = [
+            a.get("name").replace("\xa0", " ").strip()
+            for a in (item.get("artists") or [])
+            if isinstance(a, dict) and a.get("name")
+        ]
+        dur_sec = item.get("duration_seconds")
+        if not dur_sec and item.get("duration"):
+            parts = str(item["duration"]).split(":")
+            try:
+                if len(parts) == 2:
+                    dur_sec = int(parts[0]) * 60 + int(parts[1])
+                elif len(parts) == 3:
+                    dur_sec = int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+            except ValueError:
+                dur_sec = 0
+        album_obj = item.get("album")
+        album_name = album_obj.get("name", "").replace("\xa0", " ").strip() if isinstance(album_obj, dict) else ""
+        url = f"https://www.youtube.com/watch?v={vid}"
+        return {
+            "id": vid,
+            "webpage_url": url,
+            "url": url,
+            "title": (item.get("title") or "").replace("\xa0", " ").strip(),
+            "uploader": ", ".join(artists),
+            "artists_list": artists,
+            "album": album_name,
+            "duration": int(dur_sec or 0),
+            "verified": item.get("resultType") == "song",
+            "isrc_search": is_isrc_search,
+            "views": _parse_ytm_views(item.get("views")),
+            "source": "ytmusic",
+        }
 
     def _get_ydl_opts(self, extra: Optional[dict] = None) -> dict:
         settings = get_settings()
@@ -132,55 +210,78 @@ class AudioResolver:
         first_artist = clean_artist_raw.split(",")[0].split(" feat")[0].split(" ft")[0].strip()
         album_core = _extract_album_core(track_meta.album)
         base_query = f"{first_artist} {clean_title_raw}".strip()
-        yt_primary_query = (
+        yt_album_query = (
             f"{first_artist} {album_core} {clean_title_raw}".strip()
             if album_core and len(album_core) >= 3 and album_core not in clean_artist
             else base_query
         )
+        isrc = (track_meta.extra or {}).get("isrc") if track_meta.extra else None
         downloaded_audio_path = None
         matched_candidate_title = None
         matched_candidate_url = None
 
+        all_candidates_map: Dict[str, Dict[str, Any]] = {}
+
+        def _merge_candidates(cands: Any):
+            if not isinstance(cands, list):
+                return
+            for c in cands:
+                if not isinstance(c, dict):
+                    continue
+                cu = c.get("webpage_url") or c.get("url") or (f"https://www.youtube.com/watch?v={c['id']}" if c.get("id") else "")
+                if not cu:
+                    continue
+                existing = all_candidates_map.get(cu)
+                # Prefer structured ytmusic entry over flat ytsearch entry
+                if not existing or (c.get("source") == "ytmusic" and existing.get("source") != "ytmusic"):
+                    all_candidates_map[cu] = c
+
         # =========================================================================
-        # Concurrently search both SoundCloud and YouTube candidates
+        # Step 0: Fast-path ISRC search via YouTube Music if ISRC is available
         # =========================================================================
+        if isrc and isinstance(isrc, str) and isrc.strip():
+            isrc_cands = await self._search_ytmusic(isrc.strip(), filter_type="songs", limit=5, is_isrc_search=True)
+            _merge_candidates(isrc_cands)
+
+        # =========================================================================
+        # Step 1: Concurrently search YouTube Music (verified songs) & SoundCloud
+        # =========================================================================
+        ytm_task = self._search_ytmusic(base_query, filter_type="songs", limit=20)
         sc_task = self._search_candidates(base_query, limit=10)
-        yt_task = self._search_youtube_candidates(yt_primary_query, limit=10)
+        tasks = [ytm_task, sc_task]
+        if yt_album_query != base_query:
+            tasks.append(self._search_ytmusic(yt_album_query, filter_type="songs", limit=10))
 
-        sc_candidates, yt_candidates = await asyncio.gather(sc_task, yt_task, return_exceptions=True)
-        all_candidates = []
-        if isinstance(sc_candidates, list):
-            all_candidates.extend(sc_candidates)
-        if isinstance(yt_candidates, list):
-            all_candidates.extend(yt_candidates)
+        step1_results = await asyncio.gather(*tasks, return_exceptions=True)
+        for res in step1_results:
+            _merge_candidates(res)
 
-        ranked = self._rank_candidates(track_meta, all_candidates, exclude_set)
-
+        ranked = self._rank_candidates(track_meta, list(all_candidates_map.values()), exclude_set)
         is_studio = not bool(extract_version_markers(clean_title_raw))
 
-        # Ensure we have resilient alternative candidates if primary pool is small or sub-optimal
-        best_penalty = ranked[0].get("_penalty", 999.0) if ranked else 999.0
-        if len(ranked) < 3 or best_penalty > 10.0:
-            more_queries = []
-            if yt_primary_query != base_query:
-                more_queries.append(base_query)
+        # =========================================================================
+        # Step 2: Fallback to YouTube Music videos & ytsearch if no strong verified song found
+        # =========================================================================
+        top_cand = ranked[0] if ranked else None
+        has_strong_verified = bool(
+            top_cand and top_cand.get("verified") and top_cand.get("_penalty", 999.0) <= -20.0
+        )
+
+        if not has_strong_verified or len(ranked) < 3:
+            fallback_tasks = [
+                self._search_ytmusic(yt_album_query, filter_type="videos", limit=8),
+                self._search_youtube_candidates(yt_album_query, limit=8),
+            ]
+            if yt_album_query != base_query:
+                fallback_tasks.append(self._search_youtube_candidates(base_query, limit=6))
             if is_studio:
-                more_queries.append(f"{first_artist} {clean_title_raw} audio".strip())
-            more_queries.append(f"{first_artist} {clean_title_raw} topic".strip())
+                fallback_tasks.append(self._search_youtube_candidates(f"{first_artist} {clean_title_raw} audio".strip(), limit=6))
 
-            seen_urls = {c.get("webpage_url") or c.get("url") for c in ranked}
-            for q in more_queries:
-                try:
-                    more_yt = await self._search_youtube_candidates(q, limit=6)
-                    for mc in self._rank_candidates(track_meta, more_yt, exclude_set):
-                        mc_url = mc.get("webpage_url") or mc.get("url")
-                        if mc_url and mc_url not in seen_urls:
-                            seen_urls.add(mc_url)
-                            ranked.append(mc)
-                except Exception as q_err:
-                    logger.debug(f"[AudioResolver] Auxiliary YouTube query '{q}' failed: {q_err}")
+            fb_results = await asyncio.gather(*fallback_tasks, return_exceptions=True)
+            for res in fb_results:
+                _merge_candidates(res)
 
-            ranked.sort(key=lambda x: x.get("_penalty", 999.0))
+            ranked = self._rank_candidates(track_meta, list(all_candidates_map.values()), exclude_set)
 
         for cand in ranked:
             cand_url = cand.get("webpage_url") or cand.get("url")
@@ -264,6 +365,32 @@ class AudioResolver:
             mime_type="audio/mpeg",
         )
 
+    async def _search_ytmusic(
+        self,
+        query: str,
+        filter_type: str = "songs",
+        limit: int = 20,
+        is_isrc_search: bool = False,
+    ) -> List[dict]:
+        """Search YouTube Music structured catalog via ytmusicapi."""
+        def _run():
+            ytm = self._get_ytmusic_client()
+            if not ytm:
+                return []
+            raw_items = ytm.search(query, filter=filter_type, ignore_spelling=True, limit=limit) or []
+            out = []
+            for item in raw_items:
+                cand = self._ytm_result_to_candidate(item, is_isrc_search=is_isrc_search)
+                if cand:
+                    out.append(cand)
+            return out
+
+        try:
+            return await asyncio.to_thread(_run)
+        except Exception as e:
+            logger.debug(f"[AudioResolver] YTMusic search ({filter_type}) failed for '{query}': {e}")
+            return []
+
     async def _search_candidates(self, query: str, limit: int = 10) -> List[dict]:
         """Search SoundCloud for potential unencrypted candidate streams."""
         def _search():
@@ -316,7 +443,6 @@ class AudioResolver:
         clean_target_artist = (target.artist or "").replace("\xa0", " ").lower().strip()
         first_artist = clean_target_artist.split(",")[0].split(" feat")[0].split(" ft")[0].strip()
         album_core = _extract_album_core(target.album)
-        album_tokens = album_core.split() if album_core else []
 
         for c in candidates:
             if not isinstance(c, dict):
@@ -331,8 +457,11 @@ class AudioResolver:
             cand_dur = int(c.get("duration") or 0)
             cand_title = (c.get("title") or "").replace("\xa0", " ")
             cand_uploader = (c.get("uploader") or c.get("channel") or "").replace("\xa0", " ").strip()
+            cand_artists_list = [str(a).replace("\xa0", " ").lower().strip() for a in (c.get("artists_list") or []) if a]
             cand_desc = (c.get("description") or "").replace("\xa0", " ").lower()
-            cand_album = (c.get("album") or "").replace("\xa0", " ").lower()
+            cand_album = (c.get("album") or "").replace("\xa0", " ").lower().strip()
+            is_verified_song = bool(c.get("verified"))
+            views = int(c.get("views") or c.get("view_count") or 0)
 
             # If uploader not present in flat entry, try extracting from soundcloud URL path
             if not cand_uploader and "soundcloud.com/" in cand_url:
@@ -342,9 +471,9 @@ class AudioResolver:
 
             cand_uploader_lower = cand_uploader.lower()
             cand_title_lower = cand_title.lower()
-            cand_text = f"{cand_title_lower} {cand_album} {cand_desc}"
 
             # Check duration difference
+            dur_relax_penalty = 0.0
             if target.duration and cand_dur:
                 diff = abs(cand_dur - target.duration)
                 if diff > self.MAX_DURATION_DIFF_SECONDS:
@@ -352,11 +481,14 @@ class AudioResolver:
                     clean_target_t = target.title.lower()
                     clean_cand_t = cand_title_lower
                     if diff <= 35 and (fuzzy_match_title(target.title, cand_title) >= 0.7 or clean_target_t in clean_cand_t):
-                        diff += 60.0  # Heavy penalty so exact duration matches take priority
+                        dur_relax_penalty = 60.0  # Heavy penalty so exact duration matches take priority
                     else:
                         continue
             else:
-                diff = 10  # neutral penalty if duration unknown
+                diff = 8  # neutral penalty if duration unknown
+
+            # Smooth spotDL-style exponential duration penalty: 0s->0, 2s->8.2, 5s->17.7, 10s->28.4, 15s->35.0
+            duration_penalty = (1.0 - math.exp(-0.1 * diff)) * 45.0 + dur_relax_penalty
 
             title_score = fuzzy_match_title(target.title, cand_title)
             norm_target_title = normalize_title(target.title)
@@ -389,40 +521,7 @@ class AudioResolver:
                 if target_markers:
                     version_bonus -= 15.0
 
-            # Album alignment when target album is known (e.g. Fallout 3 vs Fallout New Vegas)
-            if album_core and len(album_core) >= 3:
-                has_album_match = bool(re.search(rf'(?<!\w){re.escape(album_core)}(?!\w)', cand_text))
-                if has_album_match:
-                    version_bonus -= 50.0
-                else:
-                    # YouTube auto-generated Topic descriptions contain "Provided to YouTube by ... <Album>"
-                    if "provided to youtube by" in cand_desc:
-                        version_penalty += 80.0
-
-                    # Check non-version parentheticals in candidate title (e.g. "(Fallout New Vegas)")
-                    for paren_m in re.findall(r'[\(\[]([^\)\]]+)[\)\]]', cand_title_lower):
-                        p_clean = " ".join(paren_m.split())
-                        if p_clean in target.title.lower():
-                            continue
-                        p_words = set(re.findall(r'\w+', p_clean))
-                        if p_words & NON_ALBUM_PAREN_KEYWORDS:
-                            continue
-                        if p_clean and album_core not in p_clean and p_clean not in album_core:
-                            version_penalty += 150.0
-                            break
-
-                    # If album_core has a series prefix + number/word (e.g. "fallout 3", "crysis 2"),
-                    # penalize candidates mentioning the series prefix with a DIFFERENT sequel/subtitle.
-                    if len(album_tokens) >= 2 and len(album_tokens[0]) >= 4:
-                        series_prefix = album_tokens[0]
-                        expected_next = album_tokens[1]
-                        for m_series in re.finditer(rf'(?<!\w){re.escape(series_prefix)}\s+([a-z0-9]+)', cand_text):
-                            found_next = m_series.group(1)
-                            if found_next != expected_next and found_next not in ("soundtrack", "ost", "theme", "music"):
-                                version_penalty += 200.0
-                                break
-
-            # Studio official upload bonuses (Artist - Topic or Official Audio)
+            # Artist match check (supports both ytmusic structured artists_list and uploader/channel string)
             is_topic = cand_uploader_lower.endswith(" - topic")
             clean_uploader_nospace = cand_uploader_lower.replace(" ", "")
             clean_artist_nospace = clean_target_artist.replace(" ", "")
@@ -435,14 +534,64 @@ class AudioResolver:
                 or (len(first_artist) > 3 and first_artist in cand_uploader_lower)
                 or (len(clean_artist_nospace) > 3 and clean_artist_nospace in clean_uploader_nospace)
                 or (len(first_artist_nospace) > 3 and first_artist_nospace in clean_uploader_nospace)
+                or (fuzzy_match_artist(first_artist, cand_uploader_lower) >= ARTIST_MATCH_THRESHOLD)
+                or any(fuzzy_match_artist(first_artist, ca) >= ARTIST_MATCH_THRESHOLD for ca in cand_artists_list)
             )
 
-            if is_topic:
+            # Album alignment when target album is known
+            if album_core and len(album_core) >= 3:
+                if cand_album:
+                    # Structured album field from ytmusicapi (cleanest signal!)
+                    cand_album_core = _extract_album_core(cand_album)
+                    album_matches = (
+                        fuzzy_match_album(target.album, cand_album) >= ALBUM_MATCH_THRESHOLD
+                        or (cand_album_core and cand_album_core == album_core)
+                        or bool(re.search(rf'(?<!\w){re.escape(album_core)}(?!\w)', cand_album))
+                    )
+                    if album_matches:
+                        version_bonus -= 60.0
+                    else:
+                        version_penalty += 90.0
+                else:
+                    # Fallback for ytsearch / SoundCloud without structured album field:
+                    # Strip label/copyright tail ("℗ ...", "Released on:") before checking description
+                    clean_desc = re.split(r'(?:℗|released on:|auto-generated by youtube)', cand_desc, maxsplit=1)[0]
+                    cand_meta_text = f"{cand_title_lower} {clean_desc}"
+                    has_album_match = bool(re.search(rf'(?<!\w){re.escape(album_core)}(?!\w)', cand_meta_text))
+                    if has_album_match:
+                        version_bonus -= 50.0
+                    else:
+                        if "provided to youtube by" in cand_desc:
+                            version_penalty += 25.0
+
+                        # Check non-version / non-year parentheticals in candidate title (e.g. "(Fallout New Vegas)")
+                        for paren_m in re.findall(r'[\(\[]([^\)\]]+)[\)\]]', cand_title_lower):
+                            p_clean = " ".join(paren_m.split())
+                            if p_clean in target.title.lower():
+                                continue
+                            if re.fullmatch(r'(?:19|20)\d{2}', p_clean):
+                                continue
+                            p_words = set(re.findall(r'\w+', p_clean))
+                            if p_words & NON_ALBUM_PAREN_KEYWORDS:
+                                continue
+                            if p_clean and album_core not in p_clean and p_clean not in album_core:
+                                version_penalty += 80.0
+                                break
+
+            if is_verified_song and is_artist:
+                version_bonus -= 65.0  # Verified official song on YouTube Music
+            elif is_topic:
                 version_bonus -= 60.0  # Official distributor album upload on YouTube Music
             elif is_artist:
                 version_bonus -= 45.0  # Official artist channel upload
+            elif c.get("source") == "ytmusic" and (not first_artist or first_artist not in cand_title_lower):
+                version_penalty += 200.0  # Different artist on YouTube Music (cover/unrelated)
             else:
                 version_penalty += 35.0  # Third-party reupload penalty
+
+            # ISRC exact match bonus when artist & title match
+            if c.get("isrc_search") and is_artist:
+                version_bonus -= 30.0
 
             # Official title markers
             if any(k in cand_title_lower for k in (
@@ -454,8 +603,13 @@ class AudioResolver:
             elif any(k in cand_title_lower for k in ("(audio)", "[audio]", "(lyric video)", "[lyric video]")):
                 version_bonus -= 10.0
 
+            # Gentle views tiebreaker (up to -10.0) for official/verified uploads
+            views_bonus = 0.0
+            if views > 0 and (is_artist or is_topic or is_verified_song):
+                views_bonus = -min(10.0, math.log10(views + 1) * 1.2)
+
             # Total penalty: lower is better
-            total_penalty = diff * 1.5 + (1.0 - title_score) * 20 + version_penalty + version_bonus
+            total_penalty = duration_penalty + (1.0 - title_score) * 20 + version_penalty + version_bonus + views_bonus
             c_with_score = dict(c)
             c_with_score["_penalty"] = total_penalty
             valid_candidates.append((total_penalty, c_with_score))
