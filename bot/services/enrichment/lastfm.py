@@ -30,6 +30,7 @@ class LastFmClient:
         self._session: Optional[aiohttp.ClientSession] = None
         self._last_request_time = 0.0
         self._api_key: Optional[str] = None
+        self._pro_blocked: bool = False
     
     @property
     def api_key(self) -> Optional[str]:
@@ -41,8 +42,8 @@ class LastFmClient:
     
     @property
     def is_configured(self) -> bool:
-        """Check if API key is configured"""
-        return bool(self.api_key)
+        """Check if API key is configured and active"""
+        return bool(self.api_key) and not self._pro_blocked
     
     async def _get_session(self) -> aiohttp.ClientSession:
         """Get or create HTTP session"""
@@ -70,7 +71,7 @@ class LastFmClient:
     
     async def _request(self, method: str, params: Optional[Dict] = None) -> Optional[Dict]:
         """Make API request with rate limiting"""
-        if not self.api_key:
+        if not self.api_key or self._pro_blocked:
             return None
         
         await self._rate_limit()
@@ -94,6 +95,15 @@ class LastFmClient:
                         logger.debug(f"Last.fm API error: {data.get('message')}")
                         return None
                     return data
+                elif response.status == 403:
+                    body = await response.text()
+                    if '"error":33' in body or "Pro Required" in body:
+                        if not self._pro_blocked:
+                            logger.warning("Last.fm API disabled for this session: API key requires Last.fm Pro (error 33)")
+                            self._pro_blocked = True
+                    else:
+                        logger.warning(f"Last.fm API status 403: {body[:150]}")
+                    return None
                 else:
                     logger.warning(f"Last.fm API status {response.status}")
                     return None

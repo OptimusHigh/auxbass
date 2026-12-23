@@ -436,11 +436,22 @@ class IngestionPipeline:
                     else:
                         album_artist = job.author or (tracks_meta[0].artist if tracks_meta else "Unknown Artist")
 
+                    provider_tracklist = [
+                        {
+                            "track_number": t.track_number or i,
+                            "title": t.title,
+                            "artist": t.artist,
+                            "duration": t.duration or 0,
+                        }
+                        for i, t in enumerate(tracks_meta, 1)
+                    ]
+
                     job.album_id = await album_service.find_or_create_album(
                         album_name=job.title,
                         artist_name=album_artist,
                         cover_url=job.cover_url,
                         total_tracks=len(tracks_meta),
+                        full_tracklist=provider_tracklist if provider_tracklist else None,
                     )
                 except Exception as alb_err:
                     logger.warning(f"[Ingestion] Could not find_or_create_album: {alb_err}")
@@ -567,7 +578,7 @@ class IngestionPipeline:
                                 await album_service.assign_track_to_album(
                                     track_id=existing.id,
                                     album_id=job.album_id,
-                                    track_number=len(job.imported_track_ids) + 1,
+                                    track_number=track_meta.track_number or (idx + 1),
                                 )
                             except Exception as alb_err:
                                 logger.warning(f"[Ingestion] Failed assigning existing track {existing.id} to album {job.album_id}: {alb_err}")
@@ -728,7 +739,7 @@ class IngestionPipeline:
                                 await album_service.assign_track_to_album(
                                     track_id=save_result.track_id,
                                     album_id=job.album_id,
-                                    track_number=len(job.imported_track_ids) + 1,
+                                    track_number=track_meta.track_number or (idx + 1),
                                 )
                             except Exception as alb_err:
                                 logger.warning(f"[Ingestion] Failed assigning new track {save_result.track_id} to album {job.album_id}: {alb_err}")

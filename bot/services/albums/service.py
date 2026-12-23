@@ -19,7 +19,7 @@ from shared.models import (
 )
 from shared.matching import (
     normalize_artist, normalize_title, normalize_album, fuzzy_match_album,
-    ALBUM_MATCH_THRESHOLD
+    fuzzy_match_title, ALBUM_MATCH_THRESHOLD, TITLE_MATCH_THRESHOLD
 )
 
 logger = logging.getLogger(__name__)
@@ -117,17 +117,31 @@ class AlbumService:
         total_tracks: Optional[int] = None,
     ):
         """Update album with new info if current is missing or can be improved"""
+        # Guard against attaching a mismatched Deezer tracklist (e.g. 79-track or 1-track single
+        # onto an already-known 22-track album).
+        tracklist_compatible = True
+        if full_tracklist and album.total_tracks and album.total_tracks > 0:
+            if album.total_tracks > 1 and len(full_tracklist) == 1:
+                tracklist_compatible = False
+            elif abs(len(full_tracklist) - album.total_tracks) > max(2, int(album.total_tracks * 0.35)):
+                tracklist_compatible = False
+            if not tracklist_compatible:
+                logger.warning(
+                    f"Skipping mismatched full_tracklist ({len(full_tracklist)} tracks) for album {album.id} "
+                    f"'{album.name}' (total_tracks={album.total_tracks})"
+                )
+
         if cover_url and not album.cover_url:
             album.cover_url = cover_url
         if release_date and not album.release_date:
             album.release_date = release_date
-        if deezer_album_id and not album.deezer_album_id:
+        if deezer_album_id and not album.deezer_album_id and tracklist_compatible:
             album.deezer_album_id = deezer_album_id
         if total_tracks and (not album.total_tracks or album.total_tracks == 0):
             album.total_tracks = total_tracks
             
-        # Update full_tracklist if missing or if the new one is more complete (has durations)
-        if full_tracklist:
+        # Update full_tracklist if missing or if the new one is same-size and more complete (has durations)
+        if full_tracklist and tracklist_compatible:
             if not album.full_tracklist:
                 album.full_tracklist = json.dumps(full_tracklist)
                 if not album.total_tracks:
@@ -137,11 +151,12 @@ class AlbumService:
                     existing_list = json.loads(album.full_tracklist)
                     existing_has_zero_durs = any(not it.get("duration") for it in existing_list)
                     new_has_durs = any(bool(it.get("duration")) for it in full_tracklist)
-                    if existing_has_zero_durs and new_has_durs:
+                    same_size = (len(existing_list) == len(full_tracklist))
+                    if existing_has_zero_durs and new_has_durs and same_size:
                         album.full_tracklist = json.dumps(full_tracklist)
                         album.total_tracks = len(full_tracklist)
                 except Exception:
-                    album.full_tracklist = json.dumps(full_tracklist)
+                    pass
         album.updated_at = utcnow()
     
     async def assign_track_to_album(
@@ -149,6 +164,7 @@ class AlbumService:
         track_id: int,
         album_id: int,
         track_number: Optional[int] = None,
+        overwrite_track_number: bool = True,
     ):
         """
         Assign a track to an album.
@@ -157,6 +173,7 @@ class AlbumService:
             track_id: Track ID
             album_id: Album ID
             track_number: Position in album (1-based)
+            overwrite_track_number: If False, keep existing positive track_number intact
         """
         async with get_session() as session:
             # 1. Check if this exact track is already assigned to this album
@@ -171,12 +188,14 @@ class AlbumService:
             existing = result.scalar_one_or_none()
             
             if existing:
-                # Update track number if provided
-                if track_number is not None and existing.track_number != track_number:
-                    existing.track_number = track_number
+                # Update track number if provided and allowed
+                if track_number is not None and track_number > 0 and existing.track_number != track_number:
+                    if overwrite_track_number or not existing.track_number:
+                        existing.track_number = track_number
                 return
             
             # 2. Prevent duplicate tracks on the same track_number position
+            effective_track_number = track_number or 0
             if track_number and track_number > 0:
                 pos_result = await session.execute(
                     select(AlbumTrack, Track)
@@ -199,19 +218,30 @@ class AlbumService:
                         )
                         existing_at.track_id = track_id
                         return
-                    else:
-                        # Position already taken - don't add duplicate
+                    elif new_track and fuzzy_match_title(existing_t.title or "", new_track.title or "") >= TITLE_MATCH_THRESHOLD:
+                        # Same song already at this position - skip duplicate assignment
                         logger.debug(
                             f"Album {album_id} position {track_number} already occupied by track {existing_t.id}. "
                             f"Skipping duplicate assignment for track {track_id}."
                         )
                         return
+                    else:
+                        # Different track (e.g. multi-disc or metadata collision) — place at end instead of dropping
+                        max_num = await session.scalar(
+                            select(func.max(AlbumTrack.track_number))
+                            .where(AlbumTrack.album_id == album_id)
+                        ) or track_number
+                        effective_track_number = max_num + 1
+                        logger.info(
+                            f"Album {album_id} position {track_number} occupied by '{existing_t.title}'; "
+                            f"assigning track {track_id} to position {effective_track_number}."
+                        )
             
             # Create assignment
             album_track = AlbumTrack(
                 track_id=track_id,
                 album_id=album_id,
-                track_number=track_number or 0,
+                track_number=effective_track_number,
             )
             session.add(album_track)
             
@@ -296,6 +326,27 @@ class AlbumService:
                 )
                 return None
             
+            # Check if track is already assigned to a matching album (e.g. from Spotify album import)
+            existing_assignment = await session.execute(
+                select(AlbumTrack, Album)
+                .join(Album, Album.id == AlbumTrack.album_id)
+                .where(AlbumTrack.track_id == track_id)
+                .limit(1)
+            )
+            assigned_row = existing_assignment.first()
+            if assigned_row:
+                existing_at, existing_alb = assigned_row
+                if fuzzy_match_album(enrichment.album_name, existing_alb.name) >= ALBUM_MATCH_THRESHOLD:
+                    # Already assigned to the right album — do not overwrite track_number or fetch Deezer tracklist
+                    if (not existing_at.track_number) and enrichment.track_number:
+                        await self.assign_track_to_album(
+                            track_id=track_id,
+                            album_id=existing_alb.id,
+                            track_number=enrichment.track_number,
+                            overwrite_track_number=False,
+                        )
+                    return existing_alb.id
+
             # Load full tracklist - Deezer first (has accurate durations, track positions and deezer IDs), Last.fm fallback
             full_tracklist = None
             total_tracks = None
@@ -305,6 +356,7 @@ class AlbumService:
                 full_tracklist = await self._fetch_album_tracklist(
                     enrichment.deezer_album_id,
                     expected_artist=track.artist,
+                    expected_album=enrichment.album_name,
                 )
             
             # 2. Fallback to Last.fm if Deezer unavailable
@@ -323,16 +375,17 @@ class AlbumService:
                 artist_name=track.artist or "",
                 cover_url=enrichment.cover_url,
                 release_date=enrichment.release_date,
-                deezer_album_id=enrichment.deezer_album_id,
+                deezer_album_id=enrichment.deezer_album_id if full_tracklist else None,
                 total_tracks=total_tracks,
                 full_tracklist=full_tracklist,
             )
             
-            # Assign track
+            # Assign track without overwriting any pre-existing track_number
             await self.assign_track_to_album(
                 track_id=track_id,
                 album_id=album_id,
                 track_number=enrichment.track_number,
+                overwrite_track_number=False,
             )
             
             return album_id
@@ -340,11 +393,12 @@ class AlbumService:
     async def _fetch_album_tracklist(
         self,
         deezer_album_id: int,
-        expected_artist: Optional[str] = None
+        expected_artist: Optional[str] = None,
+        expected_album: Optional[str] = None,
     ) -> Optional[List[dict]]:
         """
         Fetch full album tracklist from Deezer.
-        Validates that album artist matches expected_artist.
+        Validates that album artist and album title match expected values.
         
         Returns list of track info dicts with:
         - track_number: position in album
@@ -357,15 +411,22 @@ class AlbumService:
             from bot.services.enrichment.deezer import deezer_client
             from shared.matching import fuzzy_match_artist, ARTIST_MATCH_THRESHOLD
             
-            # Validate album artist if expected_artist is specified
-            if expected_artist:
+            # Validate album artist & title if specified
+            if expected_artist or expected_album:
                 full_album = await deezer_client.get_album(deezer_album_id)
                 if full_album:
                     deezer_artist = full_album.get("artist", {}).get("name", "")
-                    if deezer_artist and fuzzy_match_artist(expected_artist, deezer_artist) < ARTIST_MATCH_THRESHOLD:
+                    if expected_artist and deezer_artist and fuzzy_match_artist(expected_artist, deezer_artist) < ARTIST_MATCH_THRESHOLD:
                         logger.warning(
                             f"Deezer album {deezer_album_id} artist '{deezer_artist}' does not match "
                             f"expected artist '{expected_artist}'. Rejecting Deezer tracklist."
+                        )
+                        return None
+                    deezer_title = full_album.get("title", "")
+                    if expected_album and deezer_title and fuzzy_match_album(expected_album, deezer_title) < ALBUM_MATCH_THRESHOLD:
+                        logger.warning(
+                            f"Deezer album {deezer_album_id} title '{deezer_title}' does not match "
+                            f"expected album '{expected_album}'. Rejecting Deezer tracklist."
                         )
                         return None
             

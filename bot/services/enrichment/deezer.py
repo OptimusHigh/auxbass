@@ -18,8 +18,11 @@ from shared.matching import (
     normalize_title,
     fuzzy_match_artist,
     fuzzy_match_title,
+    fuzzy_match_album,
+    is_bogus_album_name,
     ARTIST_MATCH_THRESHOLD,
     TITLE_MATCH_THRESHOLD,
+    ALBUM_MATCH_THRESHOLD,
 )
 
 logger = logging.getLogger(__name__)
@@ -94,7 +97,8 @@ class DeezerClient:
         title: str,
         artist: str,
         duration: Optional[int] = None,
-        limit: int = 10
+        limit: int = 10,
+        expected_album: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """
         Search for a track on Deezer.
@@ -104,6 +108,7 @@ class DeezerClient:
             artist: Artist name
             duration: Optional track duration in seconds for validation
             limit: Max results to fetch
+            expected_album: Optional expected album name to prefer/validate matches
         
         Returns:
             Best matching track data or None
@@ -142,6 +147,9 @@ class DeezerClient:
         # Find best match
         best_match = None
         best_score = 0.0
+        norm_req_title = normalize_title(title)
+        req_words = set(norm_req_title.split()) if norm_req_title else set()
+        has_expected_album = bool(expected_album and not is_bogus_album_name(expected_album))
         
         for track in data["data"]:
             deezer_title = track.get("title", "")
@@ -163,6 +171,16 @@ class DeezerClient:
             
             # Combined score (weighted)
             combined = (title_score * 0.6) + (artist_score * 0.4)
+
+            # Guard against short multi-word titles that differ by a whole word
+            # despite high char-level similarity (e.g. "First Light" vs "First Flight")
+            norm_dz_title = normalize_title(deezer_title)
+            dz_words = set(norm_dz_title.split()) if norm_dz_title else set()
+            if norm_req_title and norm_dz_title and norm_req_title != norm_dz_title:
+                if req_words and dz_words and max(len(req_words), len(dz_words)) >= 2:
+                    word_jaccard = len(req_words & dz_words) / len(req_words | dz_words)
+                    if word_jaccard < 0.50:
+                        combined -= 0.20
             
             # Duration validation if duration is available
             if duration and duration > 0 and deezer_duration > 0:
@@ -171,8 +189,25 @@ class DeezerClient:
                     # Very large duration discrepancy (> 45s) — skip candidate
                     continue
                 elif dur_diff > 25:
-                    # Moderate discrepancy — penalize score
-                    combined -= 0.15
+                    # Moderate discrepancy — penalize heavily
+                    combined -= 0.20
+                elif dur_diff > 10:
+                    # Noticeable discrepancy (> 10s) — slight penalty
+                    combined -= 0.08
+                elif dur_diff <= 3:
+                    combined += 0.03
+            
+            # Album alignment check when expected_album is known
+            cand_album_title = track.get("album", {}).get("title", "")
+            if has_expected_album and cand_album_title:
+                alb_sim = fuzzy_match_album(expected_album, cand_album_title)
+                if alb_sim >= ALBUM_MATCH_THRESHOLD:
+                    combined += 0.12
+                else:
+                    # Reject weak fuzzy title matches from a completely different album
+                    if title_score < 0.95:
+                        continue
+                    combined -= 0.05
             
             # Prefer tracks from studio albums over singles/compilations
             album_type = track.get("album", {}).get("type", "")

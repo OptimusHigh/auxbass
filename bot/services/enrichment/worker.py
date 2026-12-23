@@ -11,8 +11,14 @@ from datetime import datetime, timezone
 from sqlalchemy import select, func
 
 from shared.database import get_session
-from shared.models import Track, TrackEnrichment, TrackTag, TagSource, EnrichmentStatus, utcnow
-from shared.matching import clean_track_metadata, normalize_artist, is_bogus_album_name
+from shared.models import Track, TrackEnrichment, TrackTag, TagSource, EnrichmentStatus, Album, AlbumTrack, utcnow
+from shared.matching import (
+    clean_track_metadata,
+    normalize_artist,
+    is_bogus_album_name,
+    fuzzy_match_album,
+    ALBUM_MATCH_THRESHOLD,
+)
 from .processor import enrichment_processor, EnrichmentResult
 
 logger = logging.getLogger(__name__)
@@ -146,8 +152,28 @@ class EnrichmentWorker:
     async def _enrich_track(self, track_id: int, title: str, artist: str, duration: Optional[int] = None):
         """Enrich a single track"""
         try:
+            # Look up any pre-existing album context (from Spotify/provider import or album assignment)
+            expected_album: Optional[str] = None
+            async with get_session() as pre_session:
+                existing_enr = await pre_session.scalar(
+                    select(TrackEnrichment).where(TrackEnrichment.track_id == track_id)
+                )
+                if existing_enr and existing_enr.album_name and not is_bogus_album_name(existing_enr.album_name):
+                    expected_album = existing_enr.album_name
+                else:
+                    assigned_album_name = await pre_session.scalar(
+                        select(Album.name)
+                        .join(AlbumTrack, AlbumTrack.album_id == Album.id)
+                        .where(AlbumTrack.track_id == track_id)
+                        .limit(1)
+                    )
+                    if assigned_album_name and not is_bogus_album_name(assigned_album_name):
+                        expected_album = assigned_album_name
+
             # Get enrichment data
-            result = await enrichment_processor.enrich_track(title, artist or "", duration=duration)
+            result = await enrichment_processor.enrich_track(
+                title, artist or "", duration=duration, expected_album=expected_album
+            )
             
             async with get_session() as session:
                 track = await session.get(Track, track_id)
@@ -169,16 +195,27 @@ class EnrichmentWorker:
                     is_from_provider = is_soundcloud or (track.forward_source_name == "spotify")
 
                     # Update enrichment data non-destructively:
-                    # 1. Album: For SoundCloud tracks, never attach unrelated Deezer albums
+                    # 1. Album: For SoundCloud tracks, never attach unrelated Deezer albums.
+                    # When track already has a real album name, only accept Deezer/Last.fm
+                    # album metadata (ID, track_number, release_date) if the album names match.
+                    has_real_album = bool(enrichment.album_name and not is_bogus_album_name(enrichment.album_name))
+                    album_matches_existing = True
+                    if has_real_album:
+                        if result.album_name and not is_bogus_album_name(result.album_name):
+                            album_matches_existing = (
+                                fuzzy_match_album(enrichment.album_name, result.album_name) >= ALBUM_MATCH_THRESHOLD
+                            )
+                        else:
+                            album_matches_existing = False
+
                     if not is_soundcloud:
-                        has_real_album = bool(enrichment.album_name and not is_bogus_album_name(enrichment.album_name))
                         if result.album_name:
                             if not has_real_album and not is_bogus_album_name(result.album_name):
                                 enrichment.album_name = result.album_name
                         elif is_bogus_album_name(enrichment.album_name):
                             enrichment.album_name = None
 
-                        if result.deezer_album_id and (not enrichment.deezer_album_id or not has_real_album):
+                        if result.deezer_album_id and not enrichment.deezer_album_id and album_matches_existing:
                             enrichment.deezer_album_id = result.deezer_album_id
                     elif is_bogus_album_name(enrichment.album_name):
                         enrichment.album_name = None
@@ -212,16 +249,17 @@ class EnrichmentWorker:
                     # 4. Cover: Never overwrite an existing high-res cover (e.g. SoundCloud 500x500, Telegram file_id)
                     # BUT do replace YouTube covers (16:9 video frame / letterbox) with official square Deezer artwork (1000x1000)
                     is_yt_cover = bool(enrichment.cover_url and ("ytimg.com" in enrichment.cover_url or "youtube.com" in enrichment.cover_url))
-                    if result.cover_url and (not enrichment.cover_url or is_yt_cover):
+                    if result.cover_url and (not enrichment.cover_url or is_yt_cover) and album_matches_existing:
                         enrichment.cover_url = result.cover_url
 
-                    # 5. Missing supplementary metadata
-                    if result.release_date and not enrichment.release_date:
-                        enrichment.release_date = result.release_date
-                    if result.track_number and not enrichment.track_number:
-                        enrichment.track_number = result.track_number
-                    if result.deezer_track_id and not enrichment.deezer_track_id:
-                        enrichment.deezer_track_id = result.deezer_track_id
+                    # 5. Missing supplementary metadata (album-scoped fields require album match)
+                    if album_matches_existing:
+                        if result.release_date and not enrichment.release_date:
+                            enrichment.release_date = result.release_date
+                        if result.track_number and not enrichment.track_number:
+                            enrichment.track_number = result.track_number
+                        if result.deezer_track_id and not enrichment.deezer_track_id:
+                            enrichment.deezer_track_id = result.deezer_track_id
                     if result.lastfm_url and not enrichment.lastfm_url:
                         enrichment.lastfm_url = result.lastfm_url
                     
@@ -247,12 +285,12 @@ class EnrichmentWorker:
                     
                     logger.info(f"Enriched track {track_id}: {track.title} - {track.artist} (provider: {track.forward_source_name or 'upload'})")
                 else:
-                    # Check if track already has enrichment from provider (cover, genre, tags)
+                    # Check if track already has enrichment from provider (cover, genre, tags, album)
                     enrichment = await session.scalar(
                         select(TrackEnrichment)
                         .where(TrackEnrichment.track_id == track_id)
                     )
-                    if enrichment and (enrichment.cover_url or enrichment.genre or enrichment.tags):
+                    if enrichment and (enrichment.cover_url or enrichment.genre or enrichment.tags or enrichment.album_name):
                         track.enrichment_status = EnrichmentStatus.COMPLETED
                         track.updated_at = utcnow()
                         self._stats["success"] += 1

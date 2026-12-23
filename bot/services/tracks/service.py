@@ -75,9 +75,13 @@ class TrackService:
                 async with get_session() as session:
                     track = await session.get(Track, track_id)
                     forward_src = track.forward_source_name if track else None
+                    already_in_album = await session.scalar(
+                        select(AlbumTrack.id).where(AlbumTrack.track_id == track_id).limit(1)
+                    )
 
                 # Auto-assign album if found, but NOT for SoundCloud singles/remixes
-                if result.album_name and forward_src != "soundcloud":
+                # or tracks already assigned to an album (e.g. Spotify album import)
+                if result.album_name and forward_src != "soundcloud" and not already_in_album:
                     try:
                         await album_service.auto_assign_album_from_enrichment(track_id)
                     except Exception as e:

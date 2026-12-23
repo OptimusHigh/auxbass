@@ -10,7 +10,14 @@ from dataclasses import dataclass, field
 from .deezer import deezer_client
 from .lastfm import lastfm_client
 from .tracklist_matcher import album_tracklist_matcher
-from shared.matching import normalize_genre, GENRE_MAPPINGS, fuzzy_match_album, ALBUM_MATCH_THRESHOLD, clean_track_metadata
+from shared.matching import (
+    normalize_genre,
+    GENRE_MAPPINGS,
+    fuzzy_match_album,
+    ALBUM_MATCH_THRESHOLD,
+    clean_track_metadata,
+    is_bogus_album_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +71,7 @@ class EnrichmentProcessor:
         title: str,
         artist: str,
         duration: Optional[int] = None,
+        expected_album: Optional[str] = None,
     ) -> EnrichmentResult:
         """
         Enrich a track with metadata from external APIs.
@@ -72,6 +80,7 @@ class EnrichmentProcessor:
             title: Track title
             artist: Artist name
             duration: Optional track duration in seconds
+            expected_album: Optional known album name to prevent cross-album contamination
         
         Returns:
             EnrichmentResult with all found metadata
@@ -117,7 +126,9 @@ class EnrichmentProcessor:
                     result.lastfm_url = lastfm_data["lastfm_url"]
         
         # 2. Enhance with Deezer (covers, track numbers, IDs, canonical metadata)
-        deezer_data = await self._enrich_from_deezer(search_title, search_artist, duration=duration)
+        deezer_data = await self._enrich_from_deezer(
+            search_title, search_artist, duration=duration, expected_album=expected_album
+        )
         
         if deezer_data:
             if not result.success:
@@ -231,6 +242,18 @@ class EnrichmentProcessor:
         if result.genre:
             result.genre = normalize_genre(result.genre)
         
+        # Never leak mismatched album metadata when expected_album is already known
+        has_expected_album = bool(expected_album and not is_bogus_album_name(expected_album))
+        if has_expected_album and result.album_name:
+            if fuzzy_match_album(expected_album, result.album_name) < ALBUM_MATCH_THRESHOLD:
+                logger.info(
+                    f"Dropping mismatched enrichment album '{result.album_name}' for '{title}' "
+                    f"(expected '{expected_album}')"
+                )
+                result.album_name = None
+                result.deezer_album_id = None
+                result.track_number = None
+        
         return result
     
     async def _enrich_from_deezer(
@@ -238,10 +261,13 @@ class EnrichmentProcessor:
         title: str,
         artist: str,
         duration: Optional[int] = None,
+        expected_album: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Get enrichment data from Deezer"""
         try:
-            track = await deezer_client.search_track(title, artist, duration=duration)
+            track = await deezer_client.search_track(
+                title, artist, duration=duration, expected_album=expected_album
+            )
             
             if not track:
                 return None
@@ -255,29 +281,40 @@ class EnrichmentProcessor:
             if isinstance(artist_obj, dict) and artist_obj.get("name"):
                 result["canonical_artist"] = artist_obj["name"]
             
-            # Get album info
+            # Get album info — validate against expected_album if known
             album = track.get("album", {})
-            if album:
-                result["album"] = album.get("title")
+            deezer_album_title = album.get("title") if album else None
+            album_matches_expected = True
+            if expected_album and not is_bogus_album_name(expected_album) and deezer_album_title:
+                album_matches_expected = (
+                    fuzzy_match_album(expected_album, deezer_album_title) >= ALBUM_MATCH_THRESHOLD
+                )
+                if not album_matches_expected:
+                    logger.info(
+                        f"Deezer match '{track.get('title')}' belongs to album '{deezer_album_title}' "
+                        f"!= expected '{expected_album}'; omitting Deezer album fields."
+                    )
+
+            if album and album_matches_expected:
+                result["album"] = deezer_album_title
                 result["deezer_album_id"] = album.get("id")
                 
                 # Get high-res cover
                 cover = album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium")
                 if cover:
                     result["cover_url"] = cover
-            
-            # Get track position in album
-            if album.get("id"):
-                album_tracks = await deezer_client.get_album_tracks(album["id"])
-                for i, t in enumerate(album_tracks, 1):
-                    if t.get("id") == track.get("id"):
-                        result["track_number"] = i
-                        break
                 
-                # Get release date from album
-                full_album = await deezer_client.get_album(album["id"])
-                if full_album and full_album.get("release_date"):
-                    result["release_date"] = full_album["release_date"]
+                # Get track position in album & release date
+                if album.get("id"):
+                    album_tracks = await deezer_client.get_album_tracks(album["id"])
+                    for i, t in enumerate(album_tracks, 1):
+                        if t.get("id") == track.get("id"):
+                            result["track_number"] = i
+                            break
+                    
+                    full_album = await deezer_client.get_album(album["id"])
+                    if full_album and full_album.get("release_date"):
+                        result["release_date"] = full_album["release_date"]
             
             return result
             
