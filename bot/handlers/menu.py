@@ -192,6 +192,9 @@ async def cmd_start(message: Message, state: FSMContext, command: CommandObject 
 
     if command and command.args:
         args = command.args.strip()
+        if args in ("login", "code", "web"):
+            await _send_browser_login_code(message, user)
+            return
         if args == "open_player":
             await message.answer(
                 f"🎵 <b>{settings.display_name}</b> — твоя персональная музыкальная библиотека.\n\n"
@@ -335,12 +338,10 @@ async def cmd_stats(message: Message, state: FSMContext):
     await message.answer(text, reply_markup=get_stats_menu_keyboard())
 
 
-@router.message(Command("login", "code", "web"))
-async def cmd_login(message: Message):
-    """Generate auth code for browser login"""
+async def _send_browser_login_code(message: Message, user) -> None:
+    """Generate and send 8-digit browser auth code to the user."""
     import aiohttp
 
-    user = message.from_user
     try:
         async with aiohttp.ClientSession() as http_session:
             async with http_session.post(
@@ -357,18 +358,44 @@ async def cmd_login(message: Message):
                 if resp.status == 200:
                     data = await resp.json()
                     code = data["code"]
-                    expires_in = data["expires_in"] // 60
+                    expires_in = max(1, data["expires_in"] // 60)
+                    webapp_base = (settings.webapp_url or "").rstrip("/")
+                    is_public_https = (
+                        webapp_base.startswith("https://")
+                        and "localhost" not in webapp_base
+                        and "127.0.0.1" not in webapp_base
+                    )
+                    reply_markup = None
+                    if is_public_https:
+                        reply_markup = InlineKeyboardMarkup(inline_keyboard=[
+                            [InlineKeyboardButton(
+                                text="🌐 Войти по ссылке сразу",
+                                url=f"{webapp_base}/login?code={code}",
+                            )],
+                            [InlineKeyboardButton(
+                                text="◀️ Главное меню",
+                                callback_data="menu:main",
+                            )],
+                        ])
                     await message.answer(
                         f"🔐 <b>Код для входа в браузере:</b>\n\n"
-                        f"<code>{code}</code>\n\n"
-                        f"⏱ Код действителен {expires_in} минут.\n\n"
-                        f"🌐 Откройте <b>{settings.webapp_url}</b> в браузере "
-                        f"и введите этот код.",
+                        f"<code>{code}</code> <i>(нажмите, чтобы скопировать)</i>\n\n"
+                        f"⏱ Действует {expires_in} мин.\n"
+                        f"🌐 Вернитесь на страницу плеера (<b>{settings.webapp_url}</b>) "
+                        f"и введите этот код"
+                        + (" — или нажмите кнопку ниже." if is_public_https else "."),
+                        reply_markup=reply_markup,
                     )
                 else:
                     await message.answer("❌ Не удалось получить код. Попробуйте позже.")
     except Exception:
         await message.answer("❌ Ошибка подключения к серверу. Попробуйте позже.")
+
+
+@router.message(Command("login", "code", "web"))
+async def cmd_login(message: Message):
+    """Generate auth code for browser login"""
+    await _send_browser_login_code(message, message.from_user)
 
 
 # ═══════════════════════════════════════════════════════════
