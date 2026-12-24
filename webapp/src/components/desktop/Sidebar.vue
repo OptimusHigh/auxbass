@@ -97,6 +97,18 @@
           <div class="rail-active-indicator"></div>
         </div>
 
+        <!-- Yandex Music Rail Item -->
+        <div
+          v-if="externalAccountsStore.isYmConnected"
+          class="rail-nav-item clickable"
+          :class="{ active: isYandexActive }"
+          @click="goToYandex"
+          :title="`Яндекс Музыка (${externalAccountsStore.ymAccount?.display_name || externalAccountsStore.ymAccount?.username || 'аккаунт'})`"
+        >
+          <Music :size="20" />
+          <div class="rail-active-indicator"></div>
+        </div>
+
         <!-- Spotify Last / Recent Imports Rail Item -->
         <div 
           v-for="file in externalAccountsStore.recentSpotifyImports.slice(0, 2)"
@@ -336,6 +348,21 @@
             <span>SoundCloud</span>
             <span v-if="externalAccountsStore.scAccount?.likes_count" class="sub-count" title="Количество лайков">
               {{ formatRailCount(externalAccountsStore.scAccount.likes_count) }}
+            </span>
+          </div>
+
+          <!-- Yandex Music Subitem -->
+          <div
+            v-if="externalAccountsStore.isYmConnected"
+            class="nav-subitem clickable"
+            :class="{ active: isYandexActive }"
+            @click="goToYandex"
+            :title="`Яндекс Музыка (${externalAccountsStore.ymAccount?.display_name || externalAccountsStore.ymAccount?.username || 'аккаунт'})`"
+          >
+            <Music :size="15" />
+            <span>Яндекс Музыка</span>
+            <span v-if="externalAccountsStore.ymAccount?.likes_count" class="sub-count" title="Количество лайков">
+              {{ formatRailCount(externalAccountsStore.ymAccount.likes_count) }}
             </span>
           </div>
 
@@ -736,8 +763,16 @@ const goToSoundCloud = () => {
   router.push({ path: '/search', query: { tab: 'soundcloud', mode: 'likes' } })
 }
 
+const isYandexActive = computed(() => {
+  return route.path === '/search' && route.query.tab === 'yandex'
+})
+
+const goToYandex = () => {
+  router.push({ path: '/search', query: { tab: 'yandex', mode: 'likes' } })
+}
+
 const hasImportSubitems = computed(() => {
-  return externalAccountsStore.isScConnected || (externalAccountsStore.recentSpotifyImports && externalAccountsStore.recentSpotifyImports.length > 0)
+  return externalAccountsStore.isScConnected || externalAccountsStore.isYmConnected || (externalAccountsStore.recentSpotifyImports && externalAccountsStore.recentSpotifyImports.length > 0)
 })
 
 const formatImportFilename = (name) => {
@@ -784,6 +819,7 @@ onMounted(() => {
     libraryStore.fetchLikedTracks()
   }
   externalAccountsStore.fetchSoundCloud()
+  externalAccountsStore.fetchYandex()
   externalAccountsStore.fetchLastSpotifyImport()
 })
 

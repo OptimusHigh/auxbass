@@ -584,6 +584,10 @@ async def test_user_profile_likes_and_playlists():
         assert [t.title for t in likes_page] == ["One", "Two"]
         assert next_cursor == "2"
 
+        likes_page2, next_cursor2 = await p.fetch_user_likes("y0_AgAAAA_valid_token", limit=2, offset=2)
+        assert next_cursor2 is None
+        mock_client.tracks.assert_awaited_with(["3:30"])
+
         pls = await p.fetch_user_playlists("y0_AgAAAA_valid_token")
         assert len(pls) == 1
         assert pls[0]["id"] == "asuka:1005"
@@ -594,3 +598,37 @@ async def test_user_profile_likes_and_playlists():
         assert pl_info["title"] == "Favorites Mix"
         assert len(pl_tracks) == 1
         assert pl_tracks[0].title == "One"
+
+
+@pytest.mark.asyncio
+async def test_download_track_extracts_id_from_url_when_external_id_missing(tmp_path):
+    p = YandexMusicProvider()
+    meta = TrackMetadata(
+        provider_name="yandex",
+        url="https://music.yandex.ru/album/10100/track/999888",
+        title="URL ID Track",
+        artist="Artist",
+        duration=180,
+        external_id="1",  # e.g. fallback index from custom_tracks
+    )
+    infos = [
+        SimpleNamespace(codec="mp3", bitrate_in_kbps=320, preview=False, direct_link="https://cdn.yandex.net/url.mp3", download_info_url="u1"),
+    ]
+    mock_client = MagicMock()
+    mock_client.init = AsyncMock(return_value=mock_client)
+    mock_client.tracks_download_info = AsyncMock(return_value=infos)
+
+    fake_session = MagicMock()
+    fake_session.get = MagicMock(return_value=_AsyncCtx(_FakeResponse(status=200, chunks=[b"MP3BYTES"])))
+
+    fake_mutagen = MagicMock()
+    fake_mutagen.info = SimpleNamespace(length=180.0)
+
+    with patch("bot.services.ingestion.providers.yandex.Request"), \
+         patch("bot.services.ingestion.providers.yandex.ClientAsync", return_value=mock_client), \
+         patch("bot.services.ingestion.providers.yandex.aiohttp.ClientSession", return_value=_AsyncCtx(fake_session)), \
+         patch("mutagen.File", return_value=fake_mutagen):
+        res = await p.download_track(meta, str(tmp_path), auth_token="y0_token")
+
+    mock_client.tracks_download_info.assert_awaited_once_with("999888", get_direct_links=True)
+    assert os.path.exists(res.audio_path)

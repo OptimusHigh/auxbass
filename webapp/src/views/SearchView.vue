@@ -89,7 +89,7 @@
           <div class="url-preview-body">
             <img 
               v-if="urlPreviewData.cover_url" 
-              :src="urlPreviewData.cover_url" 
+              :src="getCoverUrl(urlPreviewData.cover_url, CoverSize.MEDIUM)" 
               class="url-preview-cover" 
               alt="cover" 
             />
@@ -400,6 +400,7 @@
       :displayTags="displayTags"
       :recentSearches="recentSearches"
       :scAccount="scAccount"
+      :ymAccount="ymAccount"
       :spAccount="spAccount"
       @switchScope="switchScope"
       @tagClick="handleTagClick"
@@ -1639,8 +1640,10 @@ const handleSyncAllYmLikes = async (selectedUrls = null) => {
       url: t.url,
       title: t.title,
       artist: t.artist,
+      album: t.album,
       duration: t.duration,
       cover_url: t.cover_url,
+      external_id: t.external_id,
       genre: t.genre,
       tags: t.tags,
       extra: {
@@ -1786,8 +1789,10 @@ const handleSyncYmPlaylist = async (playlist, selectedUrls = null) => {
       url: t.url,
       title: t.title,
       artist: t.artist,
+      album: t.album,
       duration: t.duration,
       cover_url: t.cover_url || playlistCover,
+      external_id: t.external_id,
       genre: t.genre,
       tags: t.tags,
       extra: {
@@ -2647,6 +2652,18 @@ watch(
   () => [route.query.tag, route.query.q, route.query.search, route.query.tab, route.query.mode],
   () => {
     applyRouteQuery()
+  }
+)
+
+watch(
+  () => ymAccount.value?.connected,
+  (connected) => {
+    if (!connected || activeFilter.value !== 'yandex') return
+    if (ymSubTab.value === 'likes' && ymLikes.value.length === 0) {
+      fetchYmLikes(true)
+    } else if (ymSubTab.value === 'playlists' && ymPlaylists.value.length === 0) {
+      fetchYmPlaylists()
+    }
   }
 )
 

@@ -30,7 +30,7 @@
             <button
               class="overview-import-btn"
               @click="tasksStore.openImportModal()"
-              title="Импорт музыки из SoundCloud / Spotify"
+              title="Импорт музыки из SoundCloud / Яндекс Музыки / Spotify"
             >
               <CloudDownload :size="16" class="import-icon" />
               <span>Импорт</span>

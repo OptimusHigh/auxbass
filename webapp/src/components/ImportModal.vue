@@ -681,8 +681,10 @@ const handleStartImport = async () => {
           url: t.url,
           title: t.title,
           artist: t.artist,
+          album: t.album,
           duration: t.duration,
           cover_url: t.cover_url,
+          external_id: t.external_id,
           genre: t.genre,
           tags: t.tags,
         }))

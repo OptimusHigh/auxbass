@@ -80,6 +80,26 @@
           <ArrowRight :size="16" class="source-arrow" />
         </div>
 
+        <!-- Yandex Music -->
+        <div class="source-card ym-card" @click="$emit('selectSource', 'yandex')">
+          <div class="source-icon-wrap ym-icon-wrap">
+            <Music :size="22" />
+            <span v-if="ymAccount?.connected" class="source-status-badge" title="Яндекс Музыка подключена">
+              <Check :size="9" :stroke-width="3.5" />
+            </span>
+          </div>
+          <div class="source-info">
+            <div class="source-title-row">
+              <span class="source-name">Яндекс Музыка</span>
+              <span v-if="ymAccount?.connected" class="source-connected-badge" title="Аккаунт подключен">Подключен</span>
+            </div>
+            <p class="source-desc">
+              {{ ymAccount?.connected ? 'Поиск, ваши лайки и плейлисты' : 'Поиск и импорт треков' }}
+            </p>
+          </div>
+          <ArrowRight :size="16" class="source-arrow" />
+        </div>
+
         <!-- Spotify -->
         <div class="source-card sp-card" @click="$emit('selectSource', 'spotify')">
           <div class="source-icon-wrap sp-icon-wrap">
@@ -188,7 +208,7 @@
           <ExternalLink :size="14" />
         </div>
         <div class="hint-text">
-          <strong>Быстрый импорт:</strong> вставьте ссылку на трек, альбом или плейлист из <span class="text-white">SoundCloud</span>, <span class="text-white">YouTube</span> или <span class="text-white">Spotify</span> прямо в поисковую строку.
+          <strong>Быстрый импорт:</strong> вставьте ссылку на трек, альбом или плейлист из <span class="text-white">SoundCloud</span>, <span class="text-white">Яндекс Музыки</span>, <span class="text-white">YouTube</span> или <span class="text-white">Spotify</span> прямо в поисковую строку.
         </div>
       </div>
     </div>
@@ -205,6 +225,7 @@ import {
   Disc3, 
   Play, 
   Folder, 
+  Music,
   ArrowRight, 
   Hash, 
   ExternalLink,
@@ -234,6 +255,10 @@ const props = defineProps({
     default: () => []
   },
   scAccount: {
+    type: Object,
+    default: null
+  },
+  ymAccount: {
     type: Object,
     default: null
   },
@@ -560,7 +585,7 @@ const cleanDisplayTags = computed(() => {
 
 @media (min-width: 1440px) {
   .sources-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 12px;
   }
 }
@@ -574,7 +599,7 @@ const cleanDisplayTags = computed(() => {
 
 @container searchLanding (min-width: 860px) {
   .sources-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 12px;
   }
 }
@@ -612,6 +637,10 @@ const cleanDisplayTags = computed(() => {
 
 .sc-card::before {
   background: radial-gradient(circle at top left, rgba(255, 85, 0, 0.14), transparent 70%);
+}
+
+.ym-card::before {
+  background: radial-gradient(circle at top left, rgba(255, 204, 0, 0.14), transparent 70%);
 }
 
 .sp-card::before {
@@ -685,6 +714,12 @@ const cleanDisplayTags = computed(() => {
   background: var(--c-bg-1, #121212);
   color: #ff5500;
   border: 1px solid rgba(255, 85, 0, 0.25);
+}
+
+.ym-icon-wrap {
+  background: var(--c-bg-1, #121212);
+  color: #ffcc00;
+  border: 1px solid rgba(255, 204, 0, 0.28);
 }
 
 .sp-icon-wrap {

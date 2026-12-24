@@ -638,10 +638,14 @@ class YandexMusicProvider(BaseMusicProvider):
         temp_dir: str,
         auth_token: str,
         progress_hook: Optional[Callable[[int], None]] = None,
+        track_id_override: Optional[str] = None,
     ) -> DownloadedAudio:
         """Download full track directly from Yandex Music CDN (no proxy)."""
+        effective_track_id = track_id_override or track_meta.external_id
+        if not effective_track_id:
+            raise ValueError("Missing Yandex track ID for CDN download")
         client = await self._get_client(auth_token=auth_token)
-        infos = await client.tracks_download_info(track_meta.external_id, get_direct_links=True)
+        infos = await client.tracks_download_info(effective_track_id, get_direct_links=True)
         chosen = self._select_best_download_info(infos)
         if not chosen:
             raise ValueError("No suitable non-encrypted mp3/aac stream available")
@@ -777,14 +781,18 @@ class YandexMusicProvider(BaseMusicProvider):
         and full track is requested; otherwise seamlessly fall back to AudioResolver.
         """
         effective_token = auth_token or (track_meta.extra or {}).get("auth_token")
+        url_kind, url_params = self._parse_url(track_meta.url or "")
+        url_track_id = url_params[0] if url_kind == "track" and url_params else None
+        effective_track_id = url_track_id or track_meta.external_id
 
-        if effective_token and track_meta.external_id and not chunk_only:
+        if effective_token and effective_track_id and not chunk_only:
             try:
                 return await self._download_yandex_cdn(
                     track_meta=track_meta,
                     temp_dir=temp_dir,
                     auth_token=effective_token,
                     progress_hook=progress_hook,
+                    track_id_override=effective_track_id,
                 )
             except Exception as e:
                 logger.info(
@@ -940,14 +948,15 @@ class YandexMusicProvider(BaseMusicProvider):
         auth_token: str,
         limit: int = 40,
         cursor: Optional[str] = None,
+        offset: Optional[int] = None,
     ) -> Tuple[List[TrackMetadata], Optional[str]]:
         """Fetch paginated liked tracks for an authenticated Yandex Music user."""
-        offset = int(cursor or 0)
+        resolved_offset = int(offset) if offset is not None else int(cursor or 0)
         client = await self._get_client(auth_token=auth_token)
         likes_obj = await client.users_likes_tracks()
         short_tracks = (getattr(likes_obj, "tracks", None) or []) if likes_obj else []
         total = len(short_tracks)
-        page_slice = short_tracks[offset : offset + limit]
+        page_slice = short_tracks[resolved_offset : resolved_offset + limit]
 
         if not page_slice:
             return [], None
@@ -957,7 +966,7 @@ class YandexMusicProvider(BaseMusicProvider):
             _dict_to_track_meta(d, self.name, auth_token=auth_token)
             for d in track_dicts
         ]
-        next_cursor = str(offset + limit) if (offset + limit) < total else None
+        next_cursor = str(resolved_offset + limit) if (resolved_offset + limit) < total else None
         return tracks_meta, next_cursor
 
     def _playlist_to_info_dict(self, pl: Any, fallback_owner: Optional[str] = None) -> dict:
