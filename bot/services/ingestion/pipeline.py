@@ -28,6 +28,7 @@ from shared.models import (
     LibrarySource,
     ForwardSourceType,
     UserChannel,
+    UserExternalAccount,
 )
 from shared.matching import (
     normalize_artist,
@@ -505,6 +506,21 @@ class IngestionPipeline:
             # Otherwise send to the user's chat.
             target_chat_id = settings.scanner_buffer_chat_id or job.user_id
 
+            # Inject Yandex Music auth_token once before track loop if user connected Yandex account
+            if job.provider_name == "yandex":
+                async with get_session() as session:
+                    ym_account = await session.scalar(
+                        select(UserExternalAccount).where(
+                            UserExternalAccount.user_id == job.user_id,
+                            UserExternalAccount.provider == "yandex",
+                        )
+                    )
+                    if ym_account and ym_account.auth_token:
+                        for tm in tracks_meta:
+                            if tm.extra is None:
+                                tm.extra = {}
+                            tm.extra.setdefault("auth_token", ym_account.auth_token)
+
             # 4. Ingest each track
             for idx, track_meta in enumerate(tracks_meta):
                 if job.status == JobStatus.CANCELLED:
@@ -842,7 +858,7 @@ class IngestionPipeline:
 
         content = None
         detected_ext = "jpg"
-        proxy = get_proxy_url()
+        proxy = None if ("yandex.net" in cover_url or "yandex.ru" in cover_url) else get_proxy_url()
         try:
             async with aiohttp.ClientSession(trust_env=True) as http_client:
                 headers = {

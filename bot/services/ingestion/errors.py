@@ -32,6 +32,39 @@ _ERROR_RULES = (
         "Трек защищён DRM и не может быть загружен.",
     ),
     (
+        (
+            "http 451",
+            "http error 451",
+            "status 451",
+            "451 unavailable",
+            "unavailable for legal reasons",
+            "geo-blocked",
+            "geoblocked",
+            "яндекс музыка недоступна через текущий прокси/ip",
+        ),
+        "Яндекс Музыка недоступна через текущий прокси/IP.",
+    ),
+    (
+        (
+            "yandex plus",
+            "plus required",
+            "subscription required",
+            "требуется яндекс плюс",
+            "подписка яндекс плюс",
+        ),
+        "Для доступа к этому треку требуется подписка Яндекс Плюс или авторизация аккаунта.",
+    ),
+    (
+        (
+            "playlist not found",
+            "private playlist",
+            "плейлист недоступен",
+            "приватный плейлист",
+            "playlist is private",
+        ),
+        "Плейлист Яндекс Музыки недоступен или является приватным.",
+    ),
+    (
         ("timed out", "timeout", "connection reset", "temporary failure in name resolution"),
         "Превышено время ожидания ответа от источника. Попробуйте позже.",
     ),
@@ -45,6 +78,9 @@ def format_ingestion_error(err: object, provider_name: str = "") -> str:
 
     raw = _ANSI_RE.sub("", str(err or "")).strip()
     lowered = raw.lower()
+
+    if provider_name == "yandex" and "451" in lowered:
+        return "Яндекс Музыка недоступна через текущий прокси/IP."
 
     for needles, message in _ERROR_RULES:
         if any(needle in lowered for needle in needles):

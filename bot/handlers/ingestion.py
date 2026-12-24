@@ -52,7 +52,7 @@ async def _ensure_user_exists(user_id: int, username: Optional[str], first_name:
             await session.commit()
 
 
-@router.message(F.text, F.text.regexp(r"https?://(?:(?:m|www|music)\.)?(?:soundcloud\.com|on\.soundcloud\.com|open\.spotify\.com|spotify\.link|youtube\.com|youtu\.be)/\S+"))
+@router.message(F.text, F.text.regexp(r"https?://(?:(?:(?:m|www|music)\.)?(?:soundcloud\.com|on\.soundcloud\.com|open\.spotify\.com|spotify\.link|youtube\.com|youtu\.be)|music\.yandex\.(?:ru|com|by|kz|uz))/\S+"))
 async def handle_music_url_message(message: Message):
     """Detect and process external music URLs sent to the bot."""
     match = URL_EXTRACT_PATTERN.search(message.text)

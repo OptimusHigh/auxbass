@@ -29,6 +29,14 @@ export const ingestionApi = {
   disconnectSpotifyAccount: nonCacheable(() => api.delete('/ingestion/account/spotify'), 'externalAccount'),
   updateAccountPrivacy: nonCacheable((provider, data) => api.patch(`/ingestion/account/${provider}/privacy`, data), 'externalAccount'),
   getSpotifyLikes: (params = {}) => api.get('/ingestion/account/spotify/likes', { params }),
+  getYandexAccount: () => api.get('/ingestion/account/yandex', { bypassCache: true }),
+  startYandexAuth: () => api.post('/ingestion/account/yandex/auth/start'),
+  pollYandexAuth: (device_code) => api.post('/ingestion/account/yandex/auth/poll', { device_code }),
+  connectYandexAccount: nonCacheable((data) => api.post('/ingestion/account/yandex/connect', data), 'externalAccount'),
+  disconnectYandexAccount: nonCacheable(() => api.delete('/ingestion/account/yandex'), 'externalAccount'),
+  getYandexLikes: (params = {}) => api.get('/ingestion/account/yandex/likes', { params }),
+  getYandexPlaylists: (params = {}) => api.get('/ingestion/account/yandex/playlists', { params }),
+  getYandexPlaylistTracks: (owner, kind, params = {}) => api.get(`/ingestion/account/yandex/playlists/${owner}/${kind}/tracks`, { params }),
   previewExportifyCsv: (formData) => api.post('/ingestion/spotify/exportify/preview', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   }),

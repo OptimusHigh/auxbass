@@ -33,17 +33,18 @@
           <Link2 :size="16" class="group-icon" />
           <div class="group-titles">
             <span class="group-title">Подключения и канал</span>
-            <span class="group-sub">Telegram-канал, SoundCloud, импорт Spotify</span>
+            <span class="group-sub">Telegram-канал, SoundCloud, Яндекс Музыка, импорт Spotify</span>
           </div>
         </div>
         <div class="group-toggle-right">
-          <span class="group-count">3</span>
+          <span class="group-count">4</span>
           <ChevronDown :size="16" class="group-chevron" :class="{ rotated: expandedGroups.connections }" />
         </div>
       </button>
       <div v-show="expandedGroups.connections" class="group-body">
         <SettingsChannel />
         <SettingsSoundCloud />
+        <SettingsYandex />
         <SettingsSpotify />
       </div>
     </div>
@@ -136,6 +137,7 @@ import { Link2, Sliders, Wrench, Info, ChevronDown } from 'lucide-vue-next'
 
 import SettingsChannel from './settings/SettingsChannel.vue'
 import SettingsSoundCloud from './settings/SettingsSoundCloud.vue'
+import SettingsYandex from './settings/SettingsYandex.vue'
 import SettingsSpotify from './settings/SettingsSpotify.vue'
 import SettingsPrivacy from './settings/SettingsPrivacy.vue'
 import SettingsPlayback from './settings/SettingsPlayback.vue'
@@ -157,6 +159,7 @@ const groups = [
 const SECTION_TO_GROUP = {
   channel: 'connections',
   soundcloud: 'connections',
+  yandex: 'connections',
   import: 'connections',
   profile: 'playback',
   playback: 'playback',
@@ -226,7 +229,7 @@ const checkSectionFromHash = () => {
   }
   if (['profile', 'stats', 'notifications', 'interface', 'playback', 'storage', 'cache', 'about', 'duplicates', 'audio-audit'].includes(hash)) {
     uiStore.setSettingsSection('settings')
-  } else if (['channel', 'soundcloud', 'import'].includes(hash)) {
+  } else if (['channel', 'soundcloud', 'yandex', 'import'].includes(hash)) {
     uiStore.setSettingsSection('import')
   }
 }

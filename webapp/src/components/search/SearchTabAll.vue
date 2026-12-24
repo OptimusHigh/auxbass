@@ -70,6 +70,40 @@
       </div>
     </section>
 
+    <!-- Matching Yandex Music Global Search Overview -->
+    <section v-if="yandexResults && yandexResults.length > 0" class="result-section yandex-section">
+      <div class="result-header">
+        <div class="header-left">
+          <span class="ym-badge">YM</span>
+          <h3 class="result-title">Яндекс Музыка (Каталог)</h3>
+          <span class="result-count">{{ yandexResults.length }}</span>
+        </div>
+        <button 
+          v-if="yandexResults.length > 5" 
+          class="section-view-all" 
+          @click="$emit('switchFilter', 'yandex')"
+        >
+          <span>Все {{ yandexResults.length }}</span>
+          <ArrowRight :size="14" />
+        </button>
+      </div>
+      
+      <div class="sc-results-list">
+        <ExternalTrackItem
+          v-for="item in yandexResults.slice(0, 5)"
+          :key="item.url"
+          :item="item"
+          variant="yandex"
+          :is-importing="importingTrackUrl === item.url"
+          :is-downloading="tasksStore.isTrackDownloading(item.url)"
+          :is-queued="tasksStore.isTrackQueued(item.url)"
+          :is-in-library="isTrackInLibrary(item)"
+          @play="$emit('quickPlayYandex', item)"
+          @add="$emit('quickAddYandex', item)"
+        />
+      </div>
+    </section>
+
     <!-- Matching Spotify Global Search Overview -->
     <section v-if="spotifyResults.length > 0" class="result-section spotify-section">
       <div class="result-header">
@@ -286,6 +320,7 @@ const props = defineProps({
   topTracks: { type: Array, required: true },
   totalTracksCount: { type: Number, required: true },
   soundcloudResults: { type: Array, required: true },
+  yandexResults: { type: Array, default: () => [] },
   spotifyResults: { type: Array, required: true },
   youtubeResults: { type: Array, default: () => [] },
   artistsResults: { type: Array, required: true },
@@ -304,6 +339,8 @@ const emit = defineEmits([
   'addToLibrary',
   'quickPlaySoundCloud',
   'quickAddSoundCloud',
+  'quickPlayYandex',
+  'quickAddYandex',
   'quickPlaySpotify',
   'quickAddSpotify',
   'quickPlayYouTube',
@@ -473,6 +510,19 @@ const getPlaylistCoverStyle = (playlist) => {
   font-size: 10px;
   font-weight: 800;
   padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.ym-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffcc00;
+  color: #0d0d0d;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
   border-radius: 4px;
   letter-spacing: 0.5px;
 }

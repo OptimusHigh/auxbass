@@ -9,6 +9,7 @@ from .base import BaseMusicProvider
 from .providers.soundcloud import SoundCloudProvider
 from .providers.spotify import SpotifyProvider
 from .providers.youtube import YouTubeMusicProvider
+from .providers.yandex import YandexMusicProvider
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class ProviderRegistry:
         self.register(SoundCloudProvider())
         self.register(SpotifyProvider())
         self.register(YouTubeMusicProvider())
+        self.register(YandexMusicProvider())
 
     def register(self, provider: BaseMusicProvider):
         """Register a provider instance."""

@@ -36,6 +36,11 @@
               <span class="pill-name">SoundCloud</span>
               <span class="pill-status ready">Работает</span>
             </div>
+            <div class="service-pill ym active">
+              <span class="ym-dot"></span>
+              <span class="pill-name">Яндекс</span>
+              <span class="pill-status ready">Работает</span>
+            </div>
             <div class="service-pill sp active">
               <span class="sp-dot"></span>
               <span class="pill-name">Spotify</span>
@@ -55,7 +60,7 @@
                 ref="inputRef"
                 v-model="urlInput"
                 type="url"
-                placeholder="Вставьте ссылку на трек или плейлист (YouTube, SoundCloud, Spotify)..."
+                placeholder="Вставьте ссылку на трек или плейлист (YouTube, SoundCloud, Spotify, Яндекс)..."
                 class="url-input"
                 :disabled="resolving"
                 @keydown.enter="handlePreview"
@@ -71,13 +76,17 @@
             </div>
 
             <div class="hints-row">
-              <span>Поддерживаются: <code>youtube.com</code>, <code>music.youtube.com</code>, <code>soundcloud.com</code>, <code>spotify.com</code></span>
+              <span>Поддерживаются: <code>youtube.com</code>, <code>music.youtube.com</code>, <code>soundcloud.com</code>, <code>spotify.com</code>, <code>music.yandex.ru</code></span>
             </div>
 
-            <div v-if="scAccount?.connected" class="sc-quick-actions-bar">
-              <button class="sc-chip-btn" @click="handleLoadMyLikes">
+            <div v-if="scAccount?.connected || ymAccount?.connected" class="sc-quick-actions-bar">
+              <button v-if="scAccount?.connected" class="sc-chip-btn" @click="handleLoadMyLikes">
                 <Heart :size="13" />
                 <span>Загрузить мои лайки SoundCloud (@{{ scAccount.username }})</span>
+              </button>
+              <button v-if="ymAccount?.connected" class="sc-chip-btn ym-chip-btn" @click="handleLoadMyYandexLikes">
+                <Heart :size="13" />
+                <span>Загрузить мои лайки Яндекс Музыки</span>
               </button>
             </div>
 
@@ -407,12 +416,19 @@ const duplicateOptions = [
 
 let pollTimer = null
 
-// Connected SoundCloud account shortcut
+// Connected SoundCloud & Yandex account shortcuts
 const scAccount = computed(() => externalAccountsStore.scAccount)
+const ymAccount = computed(() => externalAccountsStore.ymAccount)
 
 const checkScAccount = async () => {
   try {
     await externalAccountsStore.fetchSoundCloud()
+  } catch (_) {}
+}
+
+const checkYmAccount = async () => {
+  try {
+    await externalAccountsStore.fetchYandex()
   } catch (_) {}
 }
 
@@ -422,6 +438,45 @@ const handleLoadMyLikes = () => {
     nextTick(() => {
       handlePreview()
     })
+  }
+}
+
+const handleLoadMyYandexLikes = async () => {
+  if (resolving.value) return
+  errorMessage.value = ''
+  resolving.value = true
+  preview.value = null
+  selectedUrls.value = new Set()
+
+  try {
+    const res = await ingestionApi.getYandexLikes({ limit: 100 })
+    const items = res.data?.items || []
+    if (res.data?.account) {
+      externalAccountsStore.setYandexAccount(res.data.account)
+    }
+    if (items.length === 0) {
+      errorMessage.value = 'Лайки в Яндекс Музыке не найдены'
+      return
+    }
+    const ownerLabel = ymAccount.value?.display_name || ymAccount.value?.username || 'Яндекс Музыка'
+    preview.value = {
+      url: ymAccount.value?.profile_url || 'https://music.yandex.ru/collection',
+      provider: 'yandex',
+      entity_type: 'playlist',
+      title: 'Мне нравится — Яндекс Музыка',
+      author: ownerLabel,
+      cover_url: ymAccount.value?.avatar_url || items[0]?.cover_url || null,
+      track_count: items.length,
+      tracks: items,
+      _tracksPayload: true,
+    }
+    const newTracks = items.filter(t => !t.in_library)
+    selectedUrls.value = new Set((newTracks.length > 0 ? newTracks : items).map(t => t.url))
+  } catch (err) {
+    const detail = err.response?.data?.detail || err.message || 'Не удалось загрузить лайки Яндекс Музыки'
+    errorMessage.value = detail
+  } finally {
+    resolving.value = false
   }
 }
 
@@ -446,7 +501,8 @@ const isValidUrl = computed(() => {
     trimmed.includes('soundcloud.com') ||
     trimmed.includes('spotify.com') ||
     trimmed.includes('youtube.com') ||
-    trimmed.includes('youtu.be')
+    trimmed.includes('youtu.be') ||
+    /music\.yandex\.(?:ru|com|by|kz|uz)\b/i.test(trimmed)
   )
 })
 
@@ -557,6 +613,7 @@ watch(
         }
       }
       checkScAccount()
+      checkYmAccount()
       nextTick(() => {
         inputRef.value?.focus()
       })
@@ -617,15 +674,33 @@ const handleStartImport = async () => {
     ? Array.from(selectedUrls.value)
     : null
 
+  const tracksPayload = preview.value._tracksPayload
+    ? (preview.value.tracks || [])
+        .filter(t => !urlsToImport || selectedUrls.value.has(t.url))
+        .map(t => ({
+          url: t.url,
+          title: t.title,
+          artist: t.artist,
+          duration: t.duration,
+          cover_url: t.cover_url,
+          genre: t.genre,
+          tags: t.tags,
+        }))
+    : null
+
+  const targetUrl = preview.value._tracksPayload && tracksPayload?.length
+    ? tracksPayload[0].url
+    : preview.value.url
+
   try {
     const res = await ingestionApi.start(
-      preview.value.url,
+      targetUrl,
       urlsToImport,
-      null,
-      null,
+      tracksPayload,
+      preview.value._tracksPayload ? preview.value.title : null,
       false,
       null,
-      null,
+      preview.value._tracksPayload ? preview.value.cover_url : null,
       duplicateAction.value
     )
     activeJob.value = res.data
@@ -820,7 +895,8 @@ onUnmounted(() => {
 /* Service Pills */
 .services-row {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 12px 24px;
   background: rgba(255, 255, 255, 0.02);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -845,6 +921,12 @@ onUnmounted(() => {
   color: #fff;
 }
 
+.service-pill.ym.active {
+  background: rgba(255, 204, 0, 0.12);
+  border-color: rgba(255, 204, 0, 0.35);
+  color: #fff;
+}
+
 .service-pill.sp.active {
   background: rgba(29, 185, 84, 0.12);
   border-color: rgba(29, 185, 84, 0.35);
@@ -862,6 +944,13 @@ onUnmounted(() => {
   height: 8px;
   border-radius: 50%;
   background: #ff5500;
+}
+
+.ym-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffcc00;
 }
 
 .sp-dot {
@@ -1033,6 +1122,10 @@ onUnmounted(() => {
 
 .preview-badge.youtube {
   color: #ff0033;
+}
+
+.preview-badge.yandex {
+  color: #ffcc00;
 }
 
 .preview-title {
@@ -1555,6 +1648,8 @@ onUnmounted(() => {
 .sc-quick-actions-bar {
   margin-top: 8px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .sc-chip-btn {
@@ -1577,6 +1672,19 @@ onUnmounted(() => {
   color: #fff;
   border-color: #ff5500;
   box-shadow: 0 2px 8px rgba(255, 85, 0, 0.3);
+}
+
+.sc-chip-btn.ym-chip-btn {
+  background: rgba(255, 204, 0, 0.12);
+  border-color: rgba(255, 204, 0, 0.32);
+  color: #ffdb4d;
+}
+
+.sc-chip-btn.ym-chip-btn:hover {
+  background: #ffcc00;
+  color: #0d0d0d;
+  border-color: #ffcc00;
+  box-shadow: 0 2px 8px rgba(255, 204, 0, 0.3);
 }
 
 .track-mini-progress {

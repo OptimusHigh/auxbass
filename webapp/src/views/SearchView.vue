@@ -61,7 +61,7 @@
     </div>
 
     <!-- Search Results Mode -->
-    <div v-if="searchQuery.trim() || activeFilter === 'soundcloud' || activeFilter === 'spotify' || activeFilter === 'youtube'" class="search-results-container">
+    <div v-if="searchQuery.trim() || activeFilter === 'soundcloud' || activeFilter === 'yandex' || activeFilter === 'spotify' || activeFilter === 'youtube'" class="search-results-container">
       <!-- Smart URL Preview Card (when search query is a music URL) -->
       <div v-if="isMusicUrl" class="url-preview-card">
         <!-- Resolving state -->
@@ -176,6 +176,7 @@
           :topTracks="topTracks"
           :totalTracksCount="totalTracksCount"
           :soundcloudResults="soundcloudResults"
+          :yandexResults="yandexResults"
           :spotifyResults="spotifyResults"
           :youtubeResults="youtubeResults"
           :artistsResults="artistsResults"
@@ -191,6 +192,8 @@
           @addToLibrary="handleAddToLibrary"
           @quickPlaySoundCloud="handleQuickPlaySoundCloud"
           @quickAddSoundCloud="handleQuickAddSoundCloud"
+          @quickPlayYandex="handleQuickPlayYandex"
+          @quickAddYandex="handleQuickAddYandex"
           @quickPlaySpotify="handleQuickPlaySpotify"
           @quickAddSpotify="handleQuickAddSpotify"
           @quickPlayYouTube="handleQuickPlayYouTube"
@@ -293,6 +296,48 @@
           @handleSyncPlaylist="handleSyncPlaylist"
         />
 
+        <!-- ==================== TAB: YANDEX MUSIC ==================== -->
+        <SearchTabYandex
+          v-else-if="activeFilter === 'yandex'"
+          :yandexResults="yandexResults"
+          :searchQuery="searchQuery"
+          :ymSubTab="ymSubTab"
+          :isYandexSearching="isYandexSearching"
+          :isLoadingMoreYandex="isLoadingMoreYandex"
+          :importingTrackUrl="importingTrackUrl"
+          :ymAccount="ymAccount"
+          :ymLikes="ymLikes"
+          :filteredYmLikes="filteredYmLikes"
+          :ymLikesCursor="ymLikesCursor"
+          :isYmLikesLoading="isYmLikesLoading"
+          :isLoadingMoreYmLikes="isLoadingMoreYmLikes"
+          :isSearchingDeeperLikes="isSearchingDeeperYmLikes"
+          :isSyncingAllLikes="isSyncingAllYmLikes"
+          :syncJobProgress="ymSyncJobProgress"
+          :unimportedLikesCount="unimportedYmLikesCount"
+          :ymPlaylists="ymPlaylists"
+          :isYmPlaylistsLoading="isYmPlaylistsLoading"
+          :selectedYmPlaylist="selectedYmPlaylist"
+          :ymPlaylistTracks="ymPlaylistTracks"
+          :isYmPlaylistTracksLoading="isYmPlaylistTracksLoading"
+          :isSyncingPlaylist="isSyncingYmPlaylist"
+          @resetToAllSearch="resetToAllSearch"
+          @setYmSubTab="setYmSubTab"
+          @loadMoreYandex="loadMoreYandex"
+          @quickPlayYandex="handleQuickPlayYandex"
+          @quickAddYandex="handleQuickAddYandex"
+          @handleSyncAllLikes="handleSyncAllYmLikes"
+          @fetchYmLikes="fetchYmLikes"
+          @clearSearchInput="clearSearchInput"
+          @loadAllLikesUntilMatch="loadAllYmLikesUntilMatch"
+          @loadMoreYmLikes="loadMoreYmLikes"
+          @goToSettings="router.push('/settings#yandex')"
+          @fetchYmPlaylists="fetchYmPlaylists"
+          @selectYmPlaylist="handleSelectYmPlaylist"
+          @clearSelectedYmPlaylist="handleClearSelectedYmPlaylist"
+          @handleSyncPlaylist="handleSyncYmPlaylist"
+        />
+
         <!-- ==================== TAB: SPOTIFY ==================== -->
         <SearchTabSpotify
           v-else-if="activeFilter === 'spotify'"
@@ -371,6 +416,7 @@
 import SearchTabAll from '@/components/search/SearchTabAll.vue'
 import SearchTabTracks from '@/components/search/SearchTabTracks.vue'
 import SearchTabSoundCloud from '@/components/search/SearchTabSoundCloud.vue'
+import SearchTabYandex from '@/components/search/SearchTabYandex.vue'
 import SearchTabSpotify from '@/components/search/SearchTabSpotify.vue'
 import SearchTabYouTube from '@/components/search/SearchTabYouTube.vue'
 import SearchTabArtists from '@/components/search/SearchTabArtists.vue'
@@ -484,7 +530,7 @@ const isAlbumsSearching = ref(false)
 const isPlaylistsSearching = ref(false)
 
 // ─── Smart URL Detection & Preview State ───
-const MUSIC_URL_REGEX = /^https?:\/\/(?:(?:m|www|music)\.)?(?:soundcloud\.com|on\.soundcloud\.com|open\.spotify\.com|spotify\.link|youtube\.com|youtu\.be)\/.+/i
+const MUSIC_URL_REGEX = /^https?:\/\/(?:(?:m|www|music)\.)?(?:soundcloud\.com|on\.soundcloud\.com|open\.spotify\.com|spotify\.link|youtube\.com|youtu\.be|music\.yandex\.(?:ru|com|by|kz|uz))\/.+/i
 
 const isMusicUrl = computed(() => {
   const q = (searchQuery.value || '').trim()
@@ -1458,17 +1504,448 @@ const handleQuickAddYouTube = (ytTrack) => {
   tasksStore.enqueueTrack(ytTrack, 'youtube')
 }
 
+// ─── Yandex Music External Search, Likes & Playlists State ───
+const yandexResults = ref([])
+const isYandexSearching = ref(false)
+const isLoadingMoreYandex = ref(false)
+
+const ymSubTab = ref('search') // 'search' | 'likes' | 'playlists'
+const ymAccount = computed(() => externalAccountsStore.ymAccount)
+const ymLikes = ref([])
+const isYmLikesLoading = ref(false)
+const ymLikesCursor = ref(null)
+const isLoadingMoreYmLikes = ref(false)
+const isSearchingDeeperYmLikes = ref(false)
+const isSyncingAllYmLikes = ref(false)
+const ymSyncJobProgress = ref(null)
+
+const ymPlaylists = ref([])
+const isYmPlaylistsLoading = ref(false)
+const selectedYmPlaylist = ref(null)
+const ymPlaylistTracks = ref([])
+const isYmPlaylistTracksLoading = ref(false)
+const isSyncingYmPlaylist = ref(false)
+
+const fetchYmAccountForSearch = async (force = false) => {
+  try {
+    await externalAccountsStore.fetchYandex(force)
+  } catch (e) {
+    console.error('Failed to get Yandex account:', e)
+  }
+}
+
+const fetchYmLikes = async (reset = true) => {
+  if (isYmLikesLoading.value) return
+  isYmLikesLoading.value = true
+  try {
+    if (reset) {
+      ymLikesCursor.value = null
+    }
+    const res = await ingestionApi.getYandexLikes({ limit: 40 })
+    ymLikes.value = res.data?.items || []
+    ymLikesCursor.value = res.data?.next_cursor || null
+    if (res.data?.account) {
+      externalAccountsStore.setYandexAccount(res.data.account)
+    }
+  } catch (e) {
+    console.error('Failed to fetch Yandex likes:', e)
+    if (e.response?.status !== 404) {
+      uiStore.toast?.error('Ошибка', e.response?.data?.detail || 'Не удалось загрузить лайки Яндекс Музыки')
+    }
+  } finally {
+    isYmLikesLoading.value = false
+  }
+}
+
+const loadMoreYmLikes = async () => {
+  if (!ymLikesCursor.value || isLoadingMoreYmLikes.value) return
+  isLoadingMoreYmLikes.value = true
+  try {
+    const res = await ingestionApi.getYandexLikes({ cursor: ymLikesCursor.value, limit: 40 })
+    const more = res.data?.items || []
+    ymLikes.value = [...ymLikes.value, ...more]
+    ymLikesCursor.value = res.data?.next_cursor || null
+  } catch (e) {
+    console.error('Failed to load more Yandex likes:', e)
+  } finally {
+    isLoadingMoreYmLikes.value = false
+  }
+}
+
+const filteredYmLikes = computed(() => {
+  const q = searchQuery.value?.trim().toLowerCase()
+  if (!q) return ymLikes.value
+
+  const terms = q.split(/\s+/).filter(Boolean)
+  return ymLikes.value.filter(track => {
+    const title = (track.title || '').toLowerCase()
+    const artist = (track.artist || '').toLowerCase()
+    const album = (track.album || '').toLowerCase()
+    const combined = `${artist} ${title} ${album}`
+    return terms.every(term => isCloseMatch(term, combined))
+  })
+})
+
+const unimportedYmLikesCount = computed(() => {
+  const targetList = searchQuery.value?.trim() ? filteredYmLikes.value : ymLikes.value
+  return targetList.filter(t => !t.in_library).length
+})
+
+const loadAllYmLikesUntilMatch = async () => {
+  if (isSearchingDeeperYmLikes.value || !ymLikesCursor.value) return
+  isSearchingDeeperYmLikes.value = true
+  try {
+    let pages = 0
+    while (ymLikesCursor.value && pages < 6) {
+      pages++
+      const res = await ingestionApi.getYandexLikes({ cursor: ymLikesCursor.value, limit: 50 })
+      const more = res.data?.items || []
+      if (more.length === 0) break
+      ymLikes.value = [...ymLikes.value, ...more]
+      ymLikesCursor.value = res.data?.next_cursor || null
+      if (filteredYmLikes.value.length > 0 || !ymLikesCursor.value) {
+        break
+      }
+    }
+    if (filteredYmLikes.value.length > 0) {
+      uiStore.toast?.success('Найдено', `Найдено треков в лайках: ${filteredYmLikes.value.length}`)
+    } else if (!ymLikesCursor.value) {
+      uiStore.toast?.info('Поиск завершён', 'Проверены все доступные лайки Яндекс Музыки')
+    }
+  } catch (e) {
+    console.error('Failed to load deeper Yandex likes:', e)
+    uiStore.toast?.error('Ошибка', 'Не удалось загрузить следующие страницы лайков')
+  } finally {
+    isSearchingDeeperYmLikes.value = false
+  }
+}
+
+const handleSyncAllYmLikes = async (selectedUrls = null) => {
+  if (isSyncingAllYmLikes.value) return
+  const targetList = searchQuery.value?.trim() ? filteredYmLikes.value : ymLikes.value
+  const toImport = Array.isArray(selectedUrls)
+    ? targetList.filter(t => selectedUrls.includes(t.url))
+    : targetList.filter(t => !t.in_library)
+
+  if (toImport.length === 0) {
+    uiStore.toast?.info('Синхронизация', Array.isArray(selectedUrls) ? 'Не выбрано ни одного трека' : 'Все треки из лайков уже в вашей медиатеке!')
+    return
+  }
+
+  isSyncingAllYmLikes.value = true
+  try {
+    const urls = toImport.map(t => t.url)
+    const tracks = toImport.map(t => ({
+      url: t.url,
+      title: t.title,
+      artist: t.artist,
+      duration: t.duration,
+      cover_url: t.cover_url,
+      genre: t.genre,
+      tags: t.tags,
+      extra: {
+        is_yandex: true,
+        liked_at: t.liked_at,
+        genre: t.genre,
+        tags: t.tags,
+      }
+    }))
+    const res = await ingestionApi.start(urls[0], urls, tracks, `Яндекс Музыка: Лайки (${toImport.length})`)
+    const jobId = res.data?.id
+    if (res.data) {
+      tasksStore.registerJob(res.data, {
+        type: 'import',
+        title: `Яндекс Музыка: Лайки (${toImport.length})`,
+      })
+    }
+    uiStore.toast?.success('Синхронизация', `Запущен импорт ${urls.length} треков в медиатеку и Telegram-канал`)
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const jobRes = await ingestionApi.getJob(jobId)
+        const job = jobRes.data
+        ymSyncJobProgress.value = job
+        if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+          clearInterval(pollInterval)
+          isSyncingAllYmLikes.value = false
+          ymSyncJobProgress.value = null
+          await fetchYmLikes(true)
+          libraryStore.fetchTracks({ refresh: true })
+          if (job.status === 'completed') {
+            uiStore.toast?.success('Готово', `Синхронизировано треков: ${job.processed_tracks}`)
+          }
+        }
+      } catch (err) {
+        clearInterval(pollInterval)
+        isSyncingAllYmLikes.value = false
+        ymSyncJobProgress.value = null
+      }
+    }, 2000)
+  } catch (e) {
+    console.error('Failed to start Yandex likes sync job:', e)
+    uiStore.toast?.error('Ошибка', 'Не удалось запустить синхронизацию')
+    isSyncingAllYmLikes.value = false
+  }
+}
+
+const fetchYmPlaylists = async () => {
+  if (isYmPlaylistsLoading.value) return
+  isYmPlaylistsLoading.value = true
+  try {
+    const res = await ingestionApi.getYandexPlaylists()
+    ymPlaylists.value = res.data?.items || []
+    if (res.data?.account) {
+      externalAccountsStore.setYandexAccount(res.data.account)
+    }
+  } catch (e) {
+    console.error('Failed to fetch Yandex playlists:', e)
+    if (e.response?.status !== 404) {
+      uiStore.toast?.error('Ошибка', e.response?.data?.detail || 'Не удалось загрузить плейлисты Яндекс Музыки')
+    }
+  } finally {
+    isYmPlaylistsLoading.value = false
+  }
+}
+
+const getYandexPlaylistOwnerKind = (pl) => {
+  if (typeof pl?.id === 'string' && pl.id.includes(':')) {
+    const idx = pl.id.indexOf(':')
+    const ownerPart = pl.id.slice(0, idx)
+    const kindPart = pl.id.slice(idx + 1)
+    if (ownerPart && kindPart) {
+      return { owner: ownerPart, kind: kindPart }
+    }
+  }
+  const urlMatch = (pl?.permalink_url || pl?.url || '').match(/\/users\/([^/]+)\/playlists\/([^/?#]+)/i)
+  if (urlMatch) {
+    return { owner: urlMatch[1], kind: urlMatch[2] }
+  }
+  const owner = typeof pl?.owner === 'object'
+    ? (pl.owner?.uid || pl.owner?.login)
+    : (pl?.owner_uid || pl?.owner || pl?.uid || ymAccount.value?.external_id || ymAccount.value?.username || 'me')
+  const kind = pl?.kind ?? pl?.id
+  return { owner, kind }
+}
+
+const handleSelectYmPlaylist = async (pl) => {
+  selectedYmPlaylist.value = pl
+  ymPlaylistTracks.value = []
+  isYmPlaylistTracksLoading.value = true
+  try {
+    const { owner, kind } = getYandexPlaylistOwnerKind(pl)
+    const res = await ingestionApi.getYandexPlaylistTracks(owner, kind)
+    ymPlaylistTracks.value = res.data?.tracks || res.data?.items || []
+  } catch (e) {
+    console.error('Failed to fetch Yandex playlist tracks:', e)
+    uiStore.toast?.error('Ошибка', 'Не удалось загрузить треки плейлиста')
+  } finally {
+    isYmPlaylistTracksLoading.value = false
+  }
+}
+
+const handleClearSelectedYmPlaylist = () => {
+  selectedYmPlaylist.value = null
+  ymPlaylistTracks.value = []
+}
+
+const handleSyncYmPlaylist = async (playlist, selectedUrls = null) => {
+  if (isSyncingYmPlaylist.value) return
+
+  let tracksToSync = selectedYmPlaylist.value && (selectedYmPlaylist.value.id === playlist.id && selectedYmPlaylist.value.kind === playlist.kind)
+    ? ymPlaylistTracks.value
+    : []
+
+  if (!tracksToSync || tracksToSync.length === 0) {
+    try {
+      const { owner, kind } = getYandexPlaylistOwnerKind(playlist)
+      const res = await ingestionApi.getYandexPlaylistTracks(owner, kind)
+      tracksToSync = res.data?.tracks || res.data?.items || []
+      if (selectedYmPlaylist.value && selectedYmPlaylist.value.kind === playlist.kind) {
+        ymPlaylistTracks.value = tracksToSync
+      }
+    } catch (e) {
+      uiStore.toast?.error('Ошибка', 'Не удалось получить список треков для синхронизации')
+      return
+    }
+  }
+
+  if (Array.isArray(selectedUrls)) {
+    tracksToSync = tracksToSync.filter(t => selectedUrls.includes(t.url))
+  }
+
+  if (tracksToSync.length === 0) {
+    uiStore.toast?.info('Синхронизация', Array.isArray(selectedUrls) ? 'Не выбрано ни одного трека' : 'В этом плейлисте нет треков для синхронизации')
+    return
+  }
+
+  isSyncingYmPlaylist.value = true
+  try {
+    const urls = tracksToSync.map(t => t.url)
+    const playlistCover = playlist.cover_url || playlist.artwork_url
+    const tracksPayload = tracksToSync.map(t => ({
+      url: t.url,
+      title: t.title,
+      artist: t.artist,
+      duration: t.duration,
+      cover_url: t.cover_url || playlistCover,
+      genre: t.genre,
+      tags: t.tags,
+      extra: {
+        is_yandex: true,
+        playlist_title: playlist.title,
+      }
+    }))
+
+    const res = await ingestionApi.start(
+      playlist.permalink_url || playlist.url || urls[0],
+      urls,
+      tracksPayload,
+      playlist.title,
+      false,
+      null,
+      playlistCover
+    )
+    const jobId = res.data?.id
+    if (res.data) {
+      tasksStore.registerJob(res.data, {
+        type: 'import',
+        title: `Плейлист: ${playlist.title}`,
+      })
+    }
+    uiStore.toast?.success('Синхронизация', `Запущен импорт плейлиста «${playlist.title}» (${urls.length} треков)`)
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const jobRes = await ingestionApi.getJob(jobId)
+        const job = jobRes.data
+        ymSyncJobProgress.value = job
+        if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+          clearInterval(pollInterval)
+          isSyncingYmPlaylist.value = false
+          ymSyncJobProgress.value = null
+          if (selectedYmPlaylist.value?.kind === playlist.kind && selectedYmPlaylist.value?.id === playlist.id) {
+            await handleSelectYmPlaylist(playlist)
+          }
+          libraryStore.fetchTracks({ refresh: true })
+          if (job.status === 'completed') {
+            uiStore.toast?.success('Готово', `Плейлист «${playlist.title}» успешно синхронизирован!`)
+          }
+        }
+      } catch (err) {
+        clearInterval(pollInterval)
+        isSyncingYmPlaylist.value = false
+        ymSyncJobProgress.value = null
+      }
+    }, 2000)
+  } catch (e) {
+    console.error('Failed to sync Yandex playlist:', e)
+    uiStore.toast?.error('Ошибка', 'Не удалось запустить синхронизацию плейлиста')
+    isSyncingYmPlaylist.value = false
+  }
+}
+
+let ymAbortController = null
+let ymSearchSeq = 0
+
+const searchYandex = async (query, limit = 30) => {
+  const cleanQ = query.replace(/^#/, '').trim()
+  if (ymAbortController) {
+    ymAbortController.abort()
+  }
+  if (!cleanQ || cleanQ.length < 2) {
+    ymSearchSeq++
+    yandexResults.value = []
+    isYandexSearching.value = false
+    return
+  }
+
+  ymAbortController = new AbortController()
+  const currentSignal = ymAbortController.signal
+  const currentSeq = ++ymSearchSeq
+
+  isYandexSearching.value = true
+  try {
+    const res = await ingestionApi.search(cleanQ, 'yandex', limit, { signal: currentSignal })
+    if (currentSeq !== ymSearchSeq || currentSignal.aborted) return
+    yandexResults.value = res.data || []
+  } catch (e) {
+    if (e?.code === 'ERR_CANCELED' || e?.name === 'CanceledError') return
+    console.error('Failed to search Yandex:', e)
+    if (currentSeq === ymSearchSeq) {
+      yandexResults.value = []
+    }
+  } finally {
+    if (currentSeq === ymSearchSeq) {
+      isYandexSearching.value = false
+    }
+  }
+}
+
+const loadMoreYandex = async () => {
+  const cleanQ = searchQuery.value.replace(/^#/, '').trim()
+  if (!cleanQ || isLoadingMoreYandex.value) return
+  isLoadingMoreYandex.value = true
+  try {
+    const targetLimit = Math.min(60, yandexResults.value.length + 30)
+    const res = await ingestionApi.search(cleanQ, 'yandex', targetLimit)
+    yandexResults.value = res.data || []
+  } catch (e) {
+    console.error('Failed to load more from Yandex:', e)
+  } finally {
+    isLoadingMoreYandex.value = false
+  }
+}
+
+const handleQuickPlayYandex = async (ymTrack) => {
+  if (importingTrackUrl.value) return
+  importingTrackUrl.value = ymTrack.url
+
+  try {
+    const res = await ingestionApi.quickImport({
+      url: ymTrack.url,
+      title: ymTrack.title,
+      artist: ymTrack.artist,
+      duration: ymTrack.duration,
+      cover_url: ymTrack.cover_url,
+      add_to_library: false,
+      preview_only: true,
+    })
+
+    const track = res.data?.track
+    if (track) {
+      if (track.in_library) {
+        ymTrack.in_library = true
+      }
+      ymTrack.is_chunk = track.is_chunk
+      ymTrack.already_in_tg = !track.is_chunk
+      ymTrack.track_id = track.id
+      playerStore.playTrack(track, [track], 0)
+    }
+  } catch (e) {
+    console.error('Failed to quick play Yandex track:', e)
+    const errorMsg = e.response?.data?.detail || 'Не удалось загрузить трек'
+    uiStore.toast?.error('Ошибка воспроизведения', errorMsg)
+  } finally {
+    importingTrackUrl.value = null
+  }
+}
+
+const handleQuickAddYandex = (ymTrack) => {
+  tasksStore.enqueueTrack(ymTrack, 'yandex')
+}
+
 // Local database search loading state (fast, < 150ms)
 const isLocalSearching = computed(() => {
   return isTracksSearching.value || isArtistsSearching.value || isAlbumsSearching.value || isPlaylistsSearching.value
 })
 
 // Combined search loading state:
-// When viewing SoundCloud or Spotify or YouTube tab, reflect external loading state.
+// When viewing SoundCloud, Yandex, Spotify or YouTube tab, reflect external loading state.
 // Otherwise reflect local search state so search input spinner never freezes for 3-5s.
 const isLoading = computed(() => {
   if (isResolvingUrl.value) return true
   if (activeFilter.value === 'soundcloud') return isSoundCloudSearching.value
+  if (activeFilter.value === 'yandex') return isYandexSearching.value
   if (activeFilter.value === 'spotify') return isSpotifySearching.value
   if (activeFilter.value === 'youtube') return isYouTubeSearching.value
   return isLocalSearching.value
@@ -1499,16 +1976,18 @@ const primaryFilterChips = [
 
 const sourceFilterChips = [
   { id: 'soundcloud', label: 'SoundCloud' },
+  { id: 'yandex', label: 'Яндекс' },
   { id: 'spotify', label: 'Spotify' },
   { id: 'youtube', label: 'YouTube Music' },
 ]
 
 const showSources = ref(false)
 const isSourceFilterActive = computed(() =>
-  ['soundcloud', 'spotify', 'youtube'].includes(activeFilter.value)
+  ['soundcloud', 'yandex', 'spotify', 'youtube'].includes(activeFilter.value)
 )
 const activeSourceCode = computed(() => {
   if (activeFilter.value === 'soundcloud') return 'SC'
+  if (activeFilter.value === 'yandex') return 'YM'
   if (activeFilter.value === 'spotify') return 'SP'
   if (activeFilter.value === 'youtube') return 'YT'
   return null
@@ -1546,6 +2025,18 @@ const getChipBadge = (chipId) => {
       return scPlaylists.value.length > 0 ? scPlaylists.value.length : null
     }
     return soundcloudResults.value.length > 0 ? soundcloudResults.value.length : (scAccount.value?.connected ? '★' : null)
+  }
+  if (chipId === 'yandex') {
+    if (ymSubTab.value === 'likes') {
+      if (searchQuery.value?.trim()) {
+        return filteredYmLikes.value.length
+      }
+      return ymLikes.value.length > 0 ? ymLikes.value.length : (ymAccount.value?.likes_count || null)
+    }
+    if (ymSubTab.value === 'playlists') {
+      return ymPlaylists.value.length > 0 ? ymPlaylists.value.length : null
+    }
+    return yandexResults.value.length > 0 ? yandexResults.value.length : (ymAccount.value?.connected ? '★' : null)
   }
   if (chipId === 'spotify') {
     if (spSubTab.value === 'likes' && spLikes.value.length > 0) {
@@ -1593,6 +2084,7 @@ const noResults = computed(() => {
            albumsResults.value.length === 0 && 
            playlistsResults.value.length === 0 && 
            soundcloudResults.value.length === 0 && 
+           yandexResults.value.length === 0 &&
            spotifyResults.value.length === 0 &&
            youtubeResults.value.length === 0
   }
@@ -1789,6 +2281,7 @@ const performSearch = (q) => {
       albumsResults.value = []
       playlistsResults.value = []
       soundcloudResults.value = []
+      yandexResults.value = []
       spotifyResults.value = []
       youtubeResults.value = []
       saveRecentSearch(query)
@@ -1812,6 +2305,9 @@ const performSearch = (q) => {
       if (activeFilter.value === 'all' || activeFilter.value === 'soundcloud') {
         searchSoundCloud(query, externalLimit)
       }
+      if (activeFilter.value === 'all' || activeFilter.value === 'yandex') {
+        searchYandex(query, externalLimit)
+      }
       if (activeFilter.value === 'all' || activeFilter.value === 'spotify') {
         searchSpotify(query, externalLimit)
       }
@@ -1820,6 +2316,7 @@ const performSearch = (q) => {
       }
     } else {
       soundcloudResults.value = []
+      yandexResults.value = []
       spotifyResults.value = []
       youtubeResults.value = []
     }
@@ -1829,6 +2326,7 @@ const performSearch = (q) => {
     albumsResults.value = []
     playlistsResults.value = []
     soundcloudResults.value = []
+    yandexResults.value = []
     spotifyResults.value = []
     youtubeResults.value = []
   }
@@ -1839,15 +2337,17 @@ watch(debouncedQuery, (newVal) => {
   performSearch(newVal)
 })
 
-// On-demand external search when switching to dedicated SoundCloud, Spotify or YouTube tabs
+// On-demand external search when switching to dedicated SoundCloud, Yandex, Spotify or YouTube tabs
 watch(activeFilter, (newFilter) => {
-  if (['soundcloud', 'spotify', 'youtube'].includes(newFilter)) {
+  if (['soundcloud', 'yandex', 'spotify', 'youtube'].includes(newFilter)) {
     showSources.value = true
   }
   const query = (searchQuery.value || '').trim()
   if (!query || query.startsWith('#')) return
   if (newFilter === 'soundcloud' && soundcloudResults.value.length < 30) {
     searchSoundCloud(query, 30)
+  } else if (newFilter === 'yandex' && yandexResults.value.length < 30) {
+    searchYandex(query, 30)
   } else if (newFilter === 'spotify' && spotifyResults.value.length < 30) {
     searchSpotify(query, 30)
   } else if (newFilter === 'youtube' && youtubeResults.value.length < 30) {
@@ -1858,10 +2358,12 @@ watch(activeFilter, (newFilter) => {
 const handleClear = () => {
   if (metaAbortController) metaAbortController.abort()
   if (scAbortController) scAbortController.abort()
+  if (ymAbortController) ymAbortController.abort()
   if (spAbortController) spAbortController.abort()
   if (ytAbortController) ytAbortController.abort()
   metaSearchSeq++
   scSearchSeq++
+  ymSearchSeq++
   spSearchSeq++
   ytSearchSeq++
   urlPreviewData.value = null
@@ -1874,6 +2376,7 @@ const handleClear = () => {
   albumsResults.value = []
   playlistsResults.value = []
   soundcloudResults.value = []
+  yandexResults.value = []
   spotifyResults.value = []
   youtubeResults.value = []
   if (tags.value.length === 0) {
@@ -1996,6 +2499,10 @@ const setFilter = (chipId) => {
     newQuery.tab = 'soundcloud'
     newQuery.mode = scSubTab.value || 'search'
     router.replace({ path: '/search', query: newQuery })
+  } else if (chipId === 'yandex') {
+    newQuery.tab = 'yandex'
+    newQuery.mode = ymSubTab.value || 'search'
+    router.replace({ path: '/search', query: newQuery })
   } else if (chipId === 'spotify') {
     newQuery.tab = 'spotify'
     newQuery.mode = spSubTab.value || 'search'
@@ -2044,6 +2551,21 @@ const setSpSubTab = (mode) => {
   router.replace({ path: '/search', query: newQuery })
 }
 
+const setYmSubTab = (mode) => {
+  ymSubTab.value = mode
+  if (mode === 'likes') {
+    if (ymLikes.value.length === 0 && ymAccount.value?.connected) {
+      fetchYmLikes(true)
+    }
+  } else if (mode === 'playlists') {
+    if (ymPlaylists.value.length === 0 && ymAccount.value?.connected) {
+      fetchYmPlaylists()
+    }
+  }
+  const newQuery = { ...route.query, tab: 'yandex', mode }
+  router.replace({ path: '/search', query: newQuery })
+}
+
 // ─── Route Synchronization ───
 const applyRouteQuery = () => {
   const tagParam = route.query.tag
@@ -2058,6 +2580,15 @@ const applyRouteQuery = () => {
       setScSubTab('playlists')
     } else {
       scSubTab.value = 'search'
+    }
+  } else if (route.query.tab === 'yandex') {
+    activeFilter.value = 'yandex'
+    if (route.query.mode === 'likes') {
+      setYmSubTab('likes')
+    } else if (route.query.mode === 'playlists') {
+      setYmSubTab('playlists')
+    } else {
+      ymSubTab.value = 'search'
     }
   } else if (route.query.tab === 'spotify') {
     activeFilter.value = 'spotify'
@@ -2075,7 +2606,7 @@ const applyRouteQuery = () => {
     activeFilter.value = 'youtube'
   } else if (!route.query.tab) {
     // When navigated to /search without a tab parameter, reset any external provider filter
-    if (activeFilter.value === 'soundcloud' || activeFilter.value === 'spotify' || activeFilter.value === 'youtube') {
+    if (activeFilter.value === 'soundcloud' || activeFilter.value === 'yandex' || activeFilter.value === 'spotify' || activeFilter.value === 'youtube') {
       activeFilter.value = 'all'
     }
   }
@@ -2105,6 +2636,7 @@ onMounted(() => {
     loadTags()
   }
   fetchScAccountForSearch()
+  fetchYmAccountForSearch()
   fetchSpAccountForSearch()
   applyRouteQuery()
   window.addEventListener('reset-view-state', handleResetState)
@@ -2121,12 +2653,14 @@ watch(
 onActivated(() => {
   applyRouteQuery()
   fetchScAccountForSearch()
+  fetchYmAccountForSearch()
   fetchSpAccountForSearch()
 })
 
 onUnmounted(() => {
   if (metaAbortController) metaAbortController.abort()
   if (scAbortController) scAbortController.abort()
+  if (ymAbortController) ymAbortController.abort()
   if (spAbortController) spAbortController.abort()
   if (ytAbortController) ytAbortController.abort()
   window.removeEventListener('reset-view-state', handleResetState)
@@ -2177,10 +2711,10 @@ onUnmounted(() => {
   display: none;
 }
 
-/* Row 2: Explicit 3-column Sources Sub-Bar */
+/* Row 2: Explicit Sources Sub-Bar */
 .search-sources-subbar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 8px;
   border-radius: var(--r-md, 12px);
@@ -2191,9 +2725,10 @@ onUnmounted(() => {
     inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
 }
 
-@media (min-width: 680px) {
+@media (min-width: 540px) {
   .search-sources-subbar {
-    max-width: 540px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 620px;
   }
 }
 
@@ -2399,6 +2934,12 @@ onUnmounted(() => {
   background: rgba(255, 0, 0, 0.2);
   color: #ff4e4e;
   border: 1px solid rgba(255, 0, 0, 0.4);
+}
+
+.url-provider-badge.yandex {
+  background: rgba(255, 204, 0, 0.2);
+  color: #ffdb4d;
+  border: 1px solid rgba(255, 204, 0, 0.4);
 }
 
 .url-type-badge {

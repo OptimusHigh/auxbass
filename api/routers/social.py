@@ -918,7 +918,7 @@ async def get_user_external_playlists(
     limit = limit if isinstance(limit, int) else 50
     cursor = cursor if isinstance(cursor, str) else None
 
-    if provider not in ("soundcloud", "spotify"):
+    if provider not in ("soundcloud", "spotify", "yandex"):
         raise HTTPException(status_code=400, detail="Unsupported provider")
 
     target = await db.get(User, user_id)
@@ -1009,6 +1009,38 @@ async def get_user_external_playlists(
             "items": items,
         }
 
+    elif provider == "yandex":
+        if not account.auth_token:
+            return {"provider": "yandex", "total": 0, "items": []}
+
+        ym_provider = provider_registry.get_provider("yandex")
+        if not ym_provider:
+            raise HTTPException(status_code=500, detail="Yandex Music provider unavailable")
+
+        try:
+            res = await ym_provider.fetch_user_playlists(account.auth_token)
+            if isinstance(res, tuple):
+                playlists_raw, next_cursor = res
+            else:
+                playlists_raw, next_cursor = res, None
+        except Exception as e:
+            logger.error(f"Failed to fetch Yandex playlists for user {user_id}: {e}")
+            return {"provider": "yandex", "total": 0, "items": []}
+
+        items = [SoundCloudPlaylistItem(**p).model_dump() for p in playlists_raw]
+        return {
+            "provider": "yandex",
+            "account": {
+                "username": account.username,
+                "display_name": account.display_name,
+                "avatar_url": account.avatar_url,
+                "profile_url": account.profile_url,
+            },
+            "total": len(items),
+            "items": items,
+            "next_cursor": next_cursor,
+        }
+
 
 @router.get("/user/{user_id}/external/{provider}/tracks")
 async def get_user_external_tracks(
@@ -1023,7 +1055,7 @@ async def get_user_external_tracks(
     limit = limit if isinstance(limit, int) else 40
     cursor = cursor if isinstance(cursor, str) else None
 
-    if provider not in ("soundcloud", "spotify"):
+    if provider not in ("soundcloud", "spotify", "yandex"):
         raise HTTPException(status_code=400, detail="Unsupported provider")
 
     target = await db.get(User, user_id)
@@ -1109,7 +1141,7 @@ async def get_user_external_tracks(
             "next_cursor": next_cursor,
         }
 
-    return {"provider": "spotify", "total_tracks": 0, "items": []}
+    return {"provider": provider, "total_tracks": 0, "items": []}
 
 
 @router.get("/user/{user_id}/external/soundcloud/playlists/{playlist_id}/tracks")

@@ -58,6 +58,50 @@
         @createPlaylist="handleCreatePlaylist"
       />
 
+      <!-- Connected Yandex Music Strip (when visible on profile) -->
+      <div
+        v-if="ymAccount && (isSelf || ymAccount.show_on_profile !== false)"
+        class="profile-ym-strip"
+      >
+        <div class="ym-strip-left">
+          <span class="ym-badge-inline">YM</span>
+          <div class="ym-strip-meta">
+            <span class="ym-strip-title">{{ ymAccount.display_name || ymAccount.username || 'Яндекс Музыка' }}</span>
+            <span v-if="ymAccount.likes_count" class="ym-strip-sub">{{ ymAccount.likes_count }} лайков</span>
+          </div>
+        </div>
+        <div class="ym-strip-actions">
+          <button
+            v-if="isSelf"
+            type="button"
+            class="ym-strip-btn"
+            @click="router.push({ path: '/search', query: { tab: 'yandex', mode: 'likes' } })"
+          >
+            <Heart :size="13" />
+            <span>Лайки</span>
+          </button>
+          <button
+            v-if="isSelf"
+            type="button"
+            class="ym-strip-btn"
+            @click="router.push({ path: '/search', query: { tab: 'yandex', mode: 'playlists' } })"
+          >
+            <Folder :size="13" />
+            <span>Плейлисты</span>
+          </button>
+          <a
+            v-if="ymAccount.profile_url || ymAccount.username"
+            :href="ymAccount.profile_url || `https://music.yandex.ru/users/${ymAccount.username}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ym-strip-btn"
+            title="Открыть в Яндекс Музыке"
+          >
+            <ExternalLink :size="13" />
+          </a>
+        </div>
+      </div>
+
       <!-- Active Background Imports Panel (when viewing self) -->
       <ProfileActiveImports
         v-if="isSelf"
@@ -219,6 +263,8 @@ import {
   Folder,
   Disc3,
   Sparkles,
+  Heart,
+  ExternalLink,
 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -287,6 +333,14 @@ const spAccount = computed(() => {
   if (fromApi) return fromApi
   if (isSelf.value && externalAccountsStore.isSpConnected) {
     return externalAccountsStore.spAccount
+  }
+  return null
+})
+const ymAccount = computed(() => {
+  const fromApi = externalAccounts.value.find(a => a.provider === 'yandex')
+  if (fromApi) return fromApi
+  if (isSelf.value && externalAccountsStore.isYmConnected) {
+    return externalAccountsStore.ymAccount
   }
   return null
 })
@@ -406,6 +460,7 @@ const loadExternalAccounts = async (id) => {
     if (isSelf.value) {
       externalAccountsStore.fetchSoundCloud()
       externalAccountsStore.fetchSpotify()
+      externalAccountsStore.fetchYandex()
     }
     const res = await socialApi.getUserExternalAccounts(id)
     const accounts = Array.isArray(res.data) ? res.data : (res.data?.accounts || [])
@@ -877,6 +932,7 @@ onMounted(() => {
 }
 
 .profile-hero-wrapper,
+.profile-ym-strip,
 .profile-imports-wrapper,
 .tab-pane-bounded,
 .user-tabs-bar {
@@ -887,11 +943,98 @@ onMounted(() => {
 
 @media (min-width: 1024px) {
   .profile-hero-wrapper,
+  .profile-ym-strip,
   .profile-imports-wrapper,
   .tab-pane-bounded,
   .user-tabs-bar {
     margin-right: var(--content-padding, 32px);
   }
+}
+
+.profile-ym-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--r-lg, 16px);
+  background: var(--c-bg-2, #1a1a1a);
+  border: 1px solid rgba(255, 204, 0, 0.2);
+  box-shadow:
+    4px 4px 10px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.055));
+}
+
+.ym-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ym-badge-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffcc00;
+  color: #0d0d0d;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 4px;
+  padding: 2px 6px;
+  line-height: 1.2;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.ym-strip-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ym-strip-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-text-1, #ffffff);
+}
+
+.ym-strip-sub {
+  font-size: 12px;
+  color: var(--c-text-3, #808080);
+}
+
+.ym-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ym-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-bg-3, #222222);
+  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.04));
+  color: #ffdb4d;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow:
+    2px 2px 5px var(--sh-dark, rgba(0, 0, 0, 0.72)),
+    -1px -1px 3px var(--sh-light, rgba(255, 255, 255, 0.055));
+}
+
+.ym-strip-btn:hover {
+  background: rgba(255, 204, 0, 0.16);
 }
 
 .loading-container {

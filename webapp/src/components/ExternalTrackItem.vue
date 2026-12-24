@@ -1,10 +1,10 @@
 <template>
   <div
     class="sc-track-item"
-    :class="{ 'sp-item': variant === 'spotify', 'yt-item': variant === 'youtube' }"
+    :class="{ 'sp-item': variant === 'spotify', 'yt-item': variant === 'youtube', 'ym-item': variant === 'yandex' }"
     @click="$emit('play', item)"
   >
-    <div class="sc-track-cover" :class="{ 'sp-cover': variant === 'spotify', 'yt-cover': variant === 'youtube' }">
+    <div class="sc-track-cover" :class="{ 'sp-cover': variant === 'spotify', 'yt-cover': variant === 'youtube', 'ym-cover': variant === 'yandex' }">
       <img
         v-if="item.cover_url && !coverError"
         :src="getCoverUrl(item.cover_url, CoverSize.SMALL)"
@@ -57,6 +57,7 @@
             'in-lib-btn': isInLibrary || item.in_library,
             'sp-add': variant === 'spotify',
             'yt-add': variant === 'youtube',
+            'ym-add': variant === 'yandex',
           }"
           @click="toggleDupMenu"
           :title="isInLibrary || item.in_library ? 'Уже в медиатеке — выбрать действие' : 'Уже в базе TG — выбрать действие'"
@@ -101,6 +102,7 @@
         :class="{
           'sp-add': variant === 'spotify',
           'yt-add': variant === 'youtube',
+          'ym-add': variant === 'yandex',
           loading: isDownloading,
           queued: isQueued
         }"
@@ -128,7 +130,7 @@ const props = defineProps({
   },
   variant: {
     type: String,
-    default: 'soundcloud', // 'soundcloud' | 'spotify' | 'youtube'
+    default: 'soundcloud', // 'soundcloud' | 'spotify' | 'youtube' | 'yandex'
   },
   showBadges: {
     type: Boolean,
@@ -215,6 +217,11 @@ onUnmounted(() => {
   border-color: rgba(255, 0, 51, 0.25);
 }
 
+.sc-track-item.ym-item:hover {
+  background: rgba(255, 204, 0, 0.08);
+  border-color: rgba(255, 204, 0, 0.28);
+}
+
 .sc-track-cover {
   position: relative;
   width: 44px;
@@ -229,6 +236,10 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   color: rgba(255, 255, 255, 0.4);
+}
+
+.sc-track-cover.ym-cover {
+  border: 1px solid rgba(255, 204, 0, 0.16);
 }
 
 .sc-track-cover img {
@@ -258,6 +269,10 @@ onUnmounted(() => {
   color: #1db954;
 }
 
+.sc-track-item.ym-item .sc-track-play {
+  color: #ffdb4d;
+}
+
 .sc-track-item:hover .sc-track-play {
   opacity: 1;
 }
@@ -277,6 +292,10 @@ onUnmounted(() => {
 
 .sp-item .sc-track-loading .spinner {
   border-top-color: #1db954;
+}
+
+.ym-item .sc-track-loading .spinner {
+  border-top-color: #ffcc00;
 }
 
 .sc-track-info {
@@ -449,6 +468,26 @@ onUnmounted(() => {
 }
 
 .sc-add-btn.yt-add.queued {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  cursor: default;
+}
+
+.sc-add-btn.ym-add:hover:not(:disabled) {
+  background: #ffcc00;
+  border-color: #ffdb4d;
+  color: #0d0d0d;
+}
+
+.sc-add-btn.ym-add.loading {
+  background: rgba(255, 204, 0, 0.18);
+  border-color: rgba(255, 204, 0, 0.45);
+  color: #ffdb4d;
+  cursor: wait;
+}
+
+.sc-add-btn.ym-add.queued {
   background: rgba(56, 189, 248, 0.16);
   border-color: rgba(56, 189, 248, 0.4);
   color: #38bdf8;

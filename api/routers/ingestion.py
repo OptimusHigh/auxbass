@@ -456,14 +456,14 @@ async def search_external_tracks(
     user: TelegramUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Search external music platforms (SoundCloud, Spotify, YouTube) with user library status."""
+    """Search external music platforms (SoundCloud, Spotify, YouTube, Yandex) with user library status."""
     if provider == "all":
         results = []
         tasks = []
-        for p_name in ["spotify", "soundcloud", "youtube"]:
+        for p_name in ["spotify", "soundcloud", "youtube", "yandex"]:
             p = provider_registry.get_provider(p_name)
             if p:
-                tasks.append(p.search(q, limit=min(limit, 15)))
+                tasks.append(p.search(q, limit=min(limit, 12)))
         done = await asyncio.gather(*tasks, return_exceptions=True)
         for d in done:
             if isinstance(d, list):
@@ -581,7 +581,8 @@ async def quick_import_track(
                 source_provider=(
                     "soundcloud" if "soundcloud" in req.url
                     else ("youtube" if any(x in req.url for x in ("youtube", "youtu.be"))
-                    else ("spotify" if "spotify" in req.url else None))
+                    else ("spotify" if "spotify" in req.url
+                    else ("yandex" if "yandex" in req.url else None)))
                 ),
             )
 
@@ -627,6 +628,13 @@ async def quick_import_track(
         extra_data["is_drm_preview"] = True
     if "soundcloud" in req.url:
         extra_data["is_soundcloud"] = True
+    if provider.name == "yandex":
+        ym_account = await db.scalar(
+            select(UserExternalAccount)
+            .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+        )
+        if ym_account and ym_account.auth_token:
+            extra_data["auth_token"] = ym_account.auth_token
 
     track_meta = TrackMetadata(
         provider_name=provider.name,
@@ -1264,8 +1272,8 @@ async def update_account_privacy(
     user: TelegramUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update privacy settings for connected external account (SoundCloud / Spotify)."""
-    if provider not in ("soundcloud", "spotify"):
+    """Update privacy settings for connected external account (SoundCloud / Spotify / Yandex)."""
+    if provider not in ("soundcloud", "spotify", "yandex"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported provider")
 
     account = await db.scalar(
@@ -1301,6 +1309,430 @@ async def disconnect_spotify_account(
         await db.delete(account)
         await db.commit()
     return {"ok": True, "message": "Spotify аккаунт отключен"}
+
+
+# ============== Connected External Accounts (Yandex Music) ==============
+
+class YandexDevicePollRequest(BaseModel):
+    device_code: str
+
+
+@router.get("/account/yandex")
+async def get_yandex_account(
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get connected Yandex Music account for current user."""
+    account = await db.scalar(
+        select(UserExternalAccount)
+        .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+    )
+    if not account:
+        return {"connected": False}
+
+    return _account_to_response(account)
+
+
+@router.post("/account/yandex/auth/start")
+async def start_yandex_device_auth(
+    user: TelegramUser = Depends(get_current_user),
+):
+    """Start Yandex OAuth device-code authorization flow."""
+    ym_provider = provider_registry.get_provider("yandex")
+    if not ym_provider:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Yandex Music provider unavailable",
+        )
+
+    try:
+        return await ym_provider.start_device_auth()
+    except Exception as e:
+        logger.warning(f"Failed to start Yandex device auth: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Не удалось начать авторизацию Яндекс: {str(e)}",
+        )
+
+
+@router.post("/account/yandex/auth/poll")
+async def poll_yandex_device_auth(
+    req: YandexDevicePollRequest,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Poll Yandex OAuth device-code authorization and link account once authorized."""
+    ym_provider = provider_registry.get_provider("yandex")
+    if not ym_provider:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Yandex Music provider unavailable",
+        )
+
+    try:
+        poll_res = await ym_provider.poll_device_auth(req.device_code)
+    except Exception as e:
+        logger.warning(f"Failed to poll Yandex device auth: {e}")
+        return {"status": "error", "error": str(e)}
+
+    if poll_res.get("status") == "authorized" and poll_res.get("access_token"):
+        access_token = poll_res["access_token"]
+        await _ensure_user_in_db(user)
+
+        try:
+            profile = await ym_provider.resolve_user_profile("", auth_token=access_token)
+        except Exception as e:
+            logger.warning(f"Failed to resolve Yandex profile after OAuth: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Авторизация прошла, но не удалось загрузить профиль Яндекс Музыки: {str(e)}",
+            )
+
+        account = await db.scalar(
+            select(UserExternalAccount)
+            .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+        )
+        if not account:
+            account = UserExternalAccount(
+                user_id=user.id,
+                provider="yandex",
+                external_id=profile.get("external_id"),
+                username=profile["username"],
+                display_name=profile.get("display_name"),
+                profile_url=profile.get("profile_url"),
+                avatar_url=profile.get("avatar_url"),
+                auth_token=access_token,
+                likes_count=profile.get("likes_count", 0),
+                tracks_count=profile.get("tracks_count", 0),
+                last_synced_at=utcnow(),
+            )
+            db.add(account)
+        else:
+            account.external_id = profile.get("external_id")
+            account.username = profile["username"]
+            account.display_name = profile.get("display_name")
+            account.profile_url = profile.get("profile_url")
+            account.avatar_url = profile.get("avatar_url")
+            account.auth_token = access_token
+            account.likes_count = profile.get("likes_count", 0)
+            account.tracks_count = profile.get("tracks_count", 0)
+            account.last_synced_at = utcnow()
+
+        await db.commit()
+        await db.refresh(account)
+        return {"status": "authorized", "account": _account_to_response(account).model_dump()}
+
+    return poll_res
+
+
+@router.post("/account/yandex/connect", response_model=ExternalAccountResponse)
+async def connect_yandex_account(
+    req: ConnectAccountRequest,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Connect a Yandex Music profile to user account."""
+    ym_provider = provider_registry.get_provider("yandex")
+    if not ym_provider:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Yandex Music provider unavailable",
+        )
+
+    await _ensure_user_in_db(user)
+
+    try:
+        profile = await ym_provider.resolve_user_profile(req.username_or_url, req.auth_token)
+    except Exception as e:
+        logger.warning(f"Failed to resolve Yandex profile '{req.username_or_url}': {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Не удалось подключить профиль Яндекс Музыки: {str(e)}",
+        )
+
+    account = await db.scalar(
+        select(UserExternalAccount)
+        .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+    )
+
+    if not account:
+        account = UserExternalAccount(
+            user_id=user.id,
+            provider="yandex",
+            external_id=profile.get("external_id"),
+            username=profile["username"],
+            display_name=profile.get("display_name"),
+            profile_url=profile.get("profile_url"),
+            avatar_url=profile.get("avatar_url"),
+            auth_token=req.auth_token,
+            likes_count=profile.get("likes_count", 0),
+            tracks_count=profile.get("tracks_count", 0),
+            last_synced_at=utcnow(),
+        )
+        db.add(account)
+    else:
+        account.external_id = profile.get("external_id")
+        account.username = profile["username"]
+        account.display_name = profile.get("display_name")
+        account.profile_url = profile.get("profile_url")
+        account.avatar_url = profile.get("avatar_url")
+        account.likes_count = profile.get("likes_count", 0)
+        account.tracks_count = profile.get("tracks_count", 0)
+        if req.auth_token:
+            account.auth_token = req.auth_token
+        account.last_synced_at = utcnow()
+
+    await db.commit()
+    await db.refresh(account)
+
+    return _account_to_response(account)
+
+
+@router.delete("/account/yandex")
+async def disconnect_yandex_account(
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Disconnect Yandex Music account."""
+    account = await db.scalar(
+        select(UserExternalAccount)
+        .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+    )
+    if account:
+        await db.delete(account)
+        await db.commit()
+    return {"ok": True, "message": "Яндекс Музыка аккаунт отключен"}
+
+
+@router.get("/account/yandex/likes", response_model=UserLikesResponse)
+async def get_yandex_likes(
+    limit: int = Query(40, ge=1, le=100),
+    cursor: Optional[str] = None,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch user's liked tracks from Yandex Music with local library & channel backup status."""
+    account = await db.scalar(
+        select(UserExternalAccount)
+        .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+    )
+    if not account:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Яндекс Музыка аккаунт не подключен. Перейдите в настройки для подключения.",
+        )
+
+    ym_provider = provider_registry.get_provider("yandex")
+    if not ym_provider:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Yandex Music provider unavailable",
+        )
+
+    if not account.auth_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Для просмотра лайков Яндекс Музыки требуется авторизация аккаунта.",
+        )
+
+    offset = 0
+    if cursor:
+        try:
+            offset = max(0, int(cursor))
+        except ValueError:
+            offset = 0
+
+    try:
+        res = await ym_provider.fetch_user_likes(
+            account.auth_token, limit=limit, offset=offset
+        )
+        if isinstance(res, tuple):
+            tracks_meta, next_cursor = res
+        else:
+            tracks_meta, next_cursor = res, None
+    except Exception as e:
+        logger.error(f"Failed to fetch Yandex likes for {account.username}: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Не удалось получить лайки с Яндекс Музыки: {str(e)}",
+        )
+
+    user_lib_q = select(UserLibrary.track_id).where(UserLibrary.user_id == user.id)
+    user_lib_track_ids = set((await db.scalars(user_lib_q)).all())
+
+    user_ch_q = (
+        select(ChannelMessage.track_id)
+        .join(UserChannel, ChannelMessage.channel_id == UserChannel.id)
+        .where(UserChannel.user_id == user.id, ChannelMessage.status == ChannelMessageStatus.SENT)
+    )
+    user_channel_track_ids = set((await db.scalars(user_ch_q)).all())
+
+    existing_tracks = await _find_existing_tracks_batch(tracks_meta, session=db)
+
+    items: List[SoundCloudLikeItem] = []
+    for t, existing in zip(tracks_meta, existing_tracks):
+        already_in_tg = existing is not None
+        in_lib = (existing.id in user_lib_track_ids) if existing else False
+        in_chan = (existing.id in user_channel_track_ids) if existing else False
+        existing_id = existing.id if existing else None
+
+        items.append(
+            SoundCloudLikeItem(
+                url=t.url,
+                title=t.title,
+                artist=t.artist,
+                duration=t.duration,
+                cover_url=t.cover_url,
+                genre=t.extra.get("genre") if t.extra else None,
+                tags=t.extra.get("tags") if t.extra else None,
+                in_library=in_lib,
+                in_channel=in_chan,
+                already_in_tg=already_in_tg,
+                track_id=existing_id,
+                liked_at=t.extra.get("liked_at") if t.extra else None,
+            )
+        )
+
+    account_resp = _account_to_response(account)
+
+    return UserLikesResponse(
+        provider="yandex",
+        account=account_resp,
+        total_likes=account.likes_count,
+        items=items,
+        next_cursor=next_cursor,
+    )
+
+
+@router.get("/account/yandex/playlists", response_model=UserPlaylistsResponse)
+async def get_yandex_playlists(
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch user's playlists from Yandex Music."""
+    account = await db.scalar(
+        select(UserExternalAccount)
+        .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+    )
+    if not account:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Яндекс Музыка аккаунт не подключен. Перейдите в настройки для подключения.",
+        )
+
+    ym_provider = provider_registry.get_provider("yandex")
+    if not ym_provider:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Yandex Music provider unavailable",
+        )
+
+    if not account.auth_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Для просмотра плейлистов Яндекс Музыки требуется авторизация аккаунта.",
+        )
+
+    try:
+        res = await ym_provider.fetch_user_playlists(account.auth_token)
+        if isinstance(res, tuple):
+            playlists_raw, next_cursor = res
+        else:
+            playlists_raw, next_cursor = res, None
+    except Exception as e:
+        logger.error(f"Failed to fetch Yandex playlists for {account.username}: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Не удалось получить плейлисты с Яндекс Музыки: {str(e)}",
+        )
+
+    items = [SoundCloudPlaylistItem(**p) for p in playlists_raw]
+    account_resp = _account_to_response(account)
+
+    return UserPlaylistsResponse(
+        provider="yandex",
+        account=account_resp,
+        total_playlists=len(items),
+        items=items,
+        next_cursor=next_cursor,
+    )
+
+
+@router.get("/account/yandex/playlists/{owner}/{kind}/tracks", response_model=PlaylistTracksResponse)
+async def get_yandex_playlist_tracks(
+    owner: str,
+    kind: str,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch all tracks for a Yandex Music playlist with local library & channel backup status."""
+    account = await db.scalar(
+        select(UserExternalAccount)
+        .where(UserExternalAccount.user_id == user.id, UserExternalAccount.provider == "yandex")
+    )
+
+    ym_provider = provider_registry.get_provider("yandex")
+    if not ym_provider:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Yandex Music provider unavailable",
+        )
+
+    auth_token = account.auth_token if account else None
+
+    try:
+        playlist_info, tracks_meta = await ym_provider.fetch_playlist_tracks(
+            owner, kind, auth_token=auth_token
+        )
+    except Exception as e:
+        logger.error(f"Failed to fetch Yandex playlist {owner}/{kind} tracks: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Не удалось получить треки плейлиста: {str(e)}",
+        )
+
+    user_lib_q = select(UserLibrary.track_id).where(UserLibrary.user_id == user.id)
+    user_lib_track_ids = set((await db.scalars(user_lib_q)).all())
+
+    user_ch_q = (
+        select(ChannelMessage.track_id)
+        .join(UserChannel, ChannelMessage.channel_id == UserChannel.id)
+        .where(UserChannel.user_id == user.id, ChannelMessage.status == ChannelMessageStatus.SENT)
+    )
+    user_channel_track_ids = set((await db.scalars(user_ch_q)).all())
+
+    existing_tracks = await _find_existing_tracks_batch(tracks_meta, session=db)
+
+    items: List[SoundCloudTrackItem] = []
+    for t, existing in zip(tracks_meta, existing_tracks):
+        already_in_tg = existing is not None
+        in_lib = (existing.id in user_lib_track_ids) if existing else False
+        in_chan = (existing.id in user_channel_track_ids) if existing else False
+        existing_id = existing.id if existing else None
+
+        items.append(
+            SoundCloudTrackItem(
+                url=t.url,
+                title=t.title,
+                artist=t.artist,
+                duration=t.duration,
+                cover_url=t.cover_url,
+                genre=t.extra.get("genre") if t.extra else None,
+                tags=t.extra.get("tags") if t.extra else None,
+                in_library=in_lib,
+                in_channel=in_chan,
+                already_in_tg=already_in_tg,
+                track_id=existing_id,
+                track_number=t.track_number,
+            )
+        )
+
+    return PlaylistTracksResponse(
+        provider="yandex",
+        playlist=SoundCloudPlaylistItem(**playlist_info),
+        total_tracks=len(items),
+        tracks=items,
+    )
 
 
 # ============== Exportify Spotify CSV Import & Deduplication ==============

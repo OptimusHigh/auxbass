@@ -4,6 +4,7 @@ import { ingestionApi } from '@/api/client'
 
 const SC_ACCOUNT_STORAGE_KEY = 'tg_player_sc_account'
 const SP_ACCOUNT_STORAGE_KEY = 'tg_player_sp_account'
+const YM_ACCOUNT_STORAGE_KEY = 'tg_player_ym_account'
 const SP_LAST_IMPORT_KEY = 'tg_player_sp_last_import'
 
 const loadCachedAccount = (key) => {
@@ -17,14 +18,17 @@ const loadCachedAccount = (key) => {
 export const useExternalAccountsStore = defineStore('externalAccounts', () => {
   const scAccount = ref(loadCachedAccount(SC_ACCOUNT_STORAGE_KEY))
   const spAccount = ref(loadCachedAccount(SP_ACCOUNT_STORAGE_KEY))
+  const ymAccount = ref(loadCachedAccount(YM_ACCOUNT_STORAGE_KEY))
   const lastSpotifyImport = ref(loadCachedAccount(SP_LAST_IMPORT_KEY))
 
   const loadingSc = ref(false)
   const loadingSp = ref(false)
+  const loadingYm = ref(false)
   const loadingLastImport = ref(false)
 
   const isScConnected = computed(() => !!scAccount.value?.connected)
   const isSpConnected = computed(() => !!spAccount.value?.connected)
+  const isYmConnected = computed(() => !!ymAccount.value?.connected)
   const hasLastSpotifyImport = computed(() => !!lastSpotifyImport.value && (lastSpotifyImport.value.found !== false) && !!lastSpotifyImport.value.file_id)
 
   const recentSpotifyImports = computed(() => {
@@ -39,7 +43,7 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
   })
 
   const hasImportSubitems = computed(() => {
-    return isScConnected.value || recentSpotifyImports.value.length > 0
+    return isScConnected.value || isYmConnected.value || recentSpotifyImports.value.length > 0
   })
 
   async function fetchSoundCloud(force = false) {
@@ -110,6 +114,40 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
     } catch (_) {}
   }
 
+  async function fetchYandex(force = false) {
+    if (loadingYm.value && !force) return ymAccount.value
+    loadingYm.value = true
+    try {
+      const res = await ingestionApi.getYandexAccount()
+      ymAccount.value = res.data
+      if (res.data) {
+        localStorage.setItem(YM_ACCOUNT_STORAGE_KEY, JSON.stringify(res.data))
+      }
+    } catch (e) {
+      console.error('Failed to fetch Yandex account:', e)
+    } finally {
+      loadingYm.value = false
+    }
+    return ymAccount.value
+  }
+
+  async function connectYandex(params) {
+    const res = await ingestionApi.connectYandexAccount(params)
+    ymAccount.value = res.data
+    if (res.data) {
+      localStorage.setItem(YM_ACCOUNT_STORAGE_KEY, JSON.stringify(res.data))
+    }
+    return res.data
+  }
+
+  async function disconnectYandex() {
+    await ingestionApi.disconnectYandexAccount()
+    ymAccount.value = { connected: false }
+    try {
+      localStorage.removeItem(YM_ACCOUNT_STORAGE_KEY)
+    } catch (_) {}
+  }
+
   async function fetchLastSpotifyImport(force = false) {
     if (loadingLastImport.value && !force) return lastSpotifyImport.value
     loadingLastImport.value = true
@@ -162,6 +200,15 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
     }
   }
 
+  function setYandexAccount(account) {
+    if (account) {
+      ymAccount.value = account
+      try {
+        localStorage.setItem(YM_ACCOUNT_STORAGE_KEY, JSON.stringify(account))
+      } catch (_) {}
+    }
+  }
+
   async function updatePrivacy(provider, privacyData) {
     const res = await ingestionApi.updateAccountPrivacy(provider, privacyData)
     if (provider === 'soundcloud') {
@@ -173,6 +220,11 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
       spAccount.value = res.data
       try {
         localStorage.setItem(SP_ACCOUNT_STORAGE_KEY, JSON.stringify(res.data))
+      } catch (_) {}
+    } else if (provider === 'yandex') {
+      ymAccount.value = res.data
+      try {
+        localStorage.setItem(YM_ACCOUNT_STORAGE_KEY, JSON.stringify(res.data))
       } catch (_) {}
     }
     return res.data
@@ -186,10 +238,12 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
   function reset() {
     scAccount.value = null
     spAccount.value = null
+    ymAccount.value = null
     lastSpotifyImport.value = null
     try {
       localStorage.removeItem(SC_ACCOUNT_STORAGE_KEY)
       localStorage.removeItem(SP_ACCOUNT_STORAGE_KEY)
+      localStorage.removeItem(YM_ACCOUNT_STORAGE_KEY)
       localStorage.removeItem(SP_LAST_IMPORT_KEY)
     } catch (_) {}
   }
@@ -197,12 +251,15 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
   return {
     scAccount,
     spAccount,
+    ymAccount,
     lastSpotifyImport,
     loadingSc,
     loadingSp,
+    loadingYm,
     loadingLastImport,
     isScConnected,
     isSpConnected,
+    isYmConnected,
     hasLastSpotifyImport,
     recentSpotifyImports,
     hasImportSubitems,
@@ -212,13 +269,18 @@ export const useExternalAccountsStore = defineStore('externalAccounts', () => {
     fetchSpotify,
     connectSpotify,
     disconnectSpotify,
+    fetchYandex,
+    connectYandex,
+    disconnectYandex,
     updatePrivacy,
     fetchLastSpotifyImport,
     deleteSpotifyImport,
     setLastSpotifyImport,
     setSoundCloudAccount,
     setSpotifyAccount,
+    setYandexAccount,
     reset,
+    clearAll: reset,
   }
 })
 
