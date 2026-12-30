@@ -144,6 +144,7 @@
         <!-- Subscribe / Unsubscribe button -->
         <button
           class="comm-subscribe-btn"
+          v-smooth-size
           :class="{ 'is-following': community.is_following }"
           :disabled="followLoading"
           @click="$emit('follow')"

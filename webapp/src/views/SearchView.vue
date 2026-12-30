@@ -108,6 +108,7 @@
             <template v-if="urlPreviewData.entity_type === 'track'">
               <button
                 class="btn-url-primary"
+                v-smooth-size
                 :disabled="importingTrackUrl === urlPreviewData.url"
                 @click="handlePlayUrlTrack"
               >
@@ -117,6 +118,7 @@
               </button>
               <button
                 class="btn-url-secondary"
+                v-smooth-size
                 :class="{
                   'is-loading': tasksStore.isTrackDownloading(urlPreviewData.url),
                   'is-queued': tasksStore.isTrackQueued(urlPreviewData.url),
@@ -3046,7 +3048,6 @@ onUnmounted(() => {
 
 .btn-url-primary:hover:not(:disabled) {
   background: var(--c-accent-light, #1ed760);
-  transform: translateY(-1px);
 }
 
 .btn-url-primary:active:not(:disabled) {

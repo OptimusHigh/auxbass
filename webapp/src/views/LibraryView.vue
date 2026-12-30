@@ -61,6 +61,7 @@
             <div class="section-actions">
               <button
                 class="shuffle-all-btn"
+                v-smooth-size
                 @click="handleShuffleAll"
                 :disabled="totalTracksCount === 0 || shuffling"
               >
@@ -1062,10 +1063,6 @@ onUnmounted(() => {
   }
 }
 
-.feed-card:hover {
-  transform: translateY(-2px);
-}
-
 .feed-card:active {
   transform: scale(0.97);
 }
@@ -1187,7 +1184,6 @@ onUnmounted(() => {
 }
 
 .shuffle-all-btn:hover:not(:disabled) {
-  transform: translateY(-1px) scale(1.02);
   box-shadow: 0 6px 18px rgba(29, 185, 84, 0.45);
 }
 

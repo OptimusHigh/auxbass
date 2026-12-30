@@ -210,6 +210,7 @@
         </button>
         <button 
           class="save-btn" 
+          v-smooth-size
           @click="save"
           :disabled="(!name.trim() && !isSystem) || saving"
         >

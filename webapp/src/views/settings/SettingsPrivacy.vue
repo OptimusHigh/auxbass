@@ -54,6 +54,7 @@
           <div class="avatar-quick-actions">
             <button 
               class="avatar-action-btn" 
+              v-smooth-size
               :disabled="isUploadingAvatar" 
               @click="avatarFileInputRef?.click()"
             >

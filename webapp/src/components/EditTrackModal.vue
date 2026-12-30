@@ -208,7 +208,7 @@
               <button type="button" class="btn-secondary" @click="$emit('close')">
                 Отмена
               </button>
-              <button type="submit" class="btn-primary" :disabled="saving">
+              <button type="submit" class="btn-primary" v-smooth-size :disabled="saving">
                 {{ saving ? 'Сохранение...' : 'Сохранить' }}
               </button>
             </div>
@@ -609,7 +609,6 @@ const handleSubmit = async () => {
 
 .cover-btn:hover:not(:disabled) {
   background: var(--c-bg-4);
-  transform: translateY(-1px);
 }
 
 .cover-btn:active:not(:disabled) {
@@ -779,7 +778,6 @@ const handleSubmit = async () => {
 }
 
 .suggestion-card:hover {
-  transform: translateY(-2px);
   border-color: var(--c-accent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }

@@ -74,11 +74,13 @@ if (tg) {
 }
 
 import longpress from './directives/longpress'
+import smoothSize from './directives/smoothSize'
 
 const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 app.directive('longpress', longpress)
+app.directive('smooth-size', smoothSize)
 
 // Provide Telegram WebApp globally
 app.provide('telegram', tg)

@@ -19,7 +19,7 @@
           <span class="section-title">
             <Music :size="16" /> Моя библиотека
           </span>
-          <span class="section-count">
+          <span class="neu-count">
             {{ libraryResults.length }}<template v-if="libraryTotal > libraryResults.length"> из {{ libraryTotal }}</template>
           </span>
         </div>
@@ -42,6 +42,7 @@
         <button 
           v-if="hasMoreLibrary" 
           class="load-more-btn" 
+          v-smooth-size
           :disabled="isLibraryLoadingMore" 
           @click="$emit('loadMoreLibrary')"
         >
@@ -56,7 +57,7 @@
           <span class="section-title">
             <Users :size="16" /> У друзей
           </span>
-          <span class="section-count">
+          <span class="neu-count">
             {{ friendsResults.length }}<template v-if="friendsTotal > friendsResults.length"> из {{ friendsTotal }}</template>
           </span>
         </div>
@@ -80,6 +81,7 @@
         <button 
           v-if="hasMoreFriends" 
           class="load-more-btn" 
+          v-smooth-size
           :disabled="isFriendsLoadingMore" 
           @click="$emit('loadMoreFriends')"
         >
@@ -100,7 +102,7 @@
           <span class="section-title">
             <Globe :size="16" /> Общая сеть
           </span>
-          <span class="section-count">
+          <span class="neu-count">
             {{ globalResults.length }}<template v-if="globalTotal > globalResults.length"> из {{ globalTotal }}</template>
           </span>
         </div>
@@ -124,6 +126,7 @@
         <button 
           v-if="hasMoreGlobal" 
           class="load-more-btn" 
+          v-smooth-size
           :disabled="isGlobalLoadingMore" 
           @click="$emit('loadMoreGlobal')"
         >
@@ -210,24 +213,6 @@ const libraryStore = useLibraryStore()
   letter-spacing: -0.01em;
 }
 
-.section-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 2px 8px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-0, #0d0d0d);
-  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text-2, #b3b3b3);
-}
-
 .track-results-list {
   display: flex;
   flex-direction: column;
@@ -280,7 +265,6 @@ const libraryStore = useLibraryStore()
 
 .load-more-btn:hover:not(:disabled) {
   background: var(--c-bg-3, #222222);
-  transform: translateY(-1px);
 }
 
 .load-more-btn:active:not(:disabled) {

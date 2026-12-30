@@ -70,6 +70,7 @@
             <button 
               v-if="isBackendDown" 
               class="banner-action-btn check-btn"
+              v-smooth-size
               :disabled="checkingNow"
               @click="handleCheckNow"
               title="Проверить доступность сервера"
@@ -408,7 +409,6 @@ onUnmounted(() => {
 .banner-action-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.28);
   border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
 }
 
 .banner-action-btn:disabled {

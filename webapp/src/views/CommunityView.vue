@@ -467,7 +467,7 @@
           />
 
           <div v-if="hasMorePosts" class="load-more-row">
-            <button class="neu-btn-rubber" :disabled="loadingMorePosts" @click="loadMorePosts">
+            <button class="neu-btn-rubber" v-smooth-size :disabled="loadingMorePosts" @click="loadMorePosts">
               <Loader2 v-if="loadingMorePosts" :size="15" class="spin" />
               <span>{{ loadingMorePosts ? 'Загрузка…' : 'Показать ещё посты' }}</span>
             </button>
@@ -515,6 +515,7 @@
 
               <button
                 class="neu-btn-primary"
+                v-smooth-size
                 :disabled="!selectedFiles.length || importingExport"
                 @click="uploadExportFiles"
               >
@@ -568,7 +569,7 @@
               </div>
 
               <div class="manage-form-actions">
-                <button class="neu-btn-primary" :disabled="savingEdit" @click="saveCommunitySettings">
+                <button class="neu-btn-primary" v-smooth-size :disabled="savingEdit" @click="saveCommunitySettings">
                   <Check :size="15" />
                   <span>{{ savingEdit ? 'Сохранение…' : 'Сохранить изменения' }}</span>
                 </button>

@@ -24,6 +24,7 @@
             </div>
             <button 
               class="action-btn secondary check-access-btn" 
+              v-smooth-size
               :disabled="isRefreshingChannel" 
               @click="refreshStatus" 
               title="Проверить права бота в канале"
@@ -72,7 +73,7 @@
             <AlertCircle :size="14" />
             <span>{{ authStore.channelError }}</span>
           </p>
-          <button class="action-btn primary channel-refresh-btn" :disabled="isRefreshingChannel" @click="refreshStatus">
+          <button class="action-btn primary channel-refresh-btn" v-smooth-size :disabled="isRefreshingChannel" @click="refreshStatus">
             <RefreshCw :size="15" :class="{ 'spin-anim': isRefreshingChannel }" />
             <span>{{ isRefreshingChannel ? 'Проверка прав...' : 'Обновить статус' }}</span>
           </button>

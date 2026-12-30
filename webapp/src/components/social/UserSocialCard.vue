@@ -85,33 +85,26 @@
 
         <!-- Follow / Unfollow Toggle (only if not self) -->
         <template v-if="showFollow && !isSelf">
-          <!-- Follow Button -->
-          <button 
-            v-if="!user.is_following"
-            class="btn-follow-action"
+          <button
+            v-smooth-size
+            :class="user.is_following ? 'btn-following-action' : 'btn-follow-action'"
             :disabled="isLoading"
-            @click="$emit('follow', user)"
-            title="Подписаться"
+            @click="user.is_following ? $emit('unfollow', user) : $emit('follow', user)"
+            :title="user.is_following ? 'Отписаться' : 'Подписаться'"
           >
-            <UserPlus :size="14" />
-            <span>Подписаться</span>
-          </button>
-
-          <!-- Unfollow Button with Hover Warning State -->
-          <button 
-            v-else
-            class="btn-following-action"
-            :disabled="isLoading"
-            @click="$emit('unfollow', user)"
-            title="Отписаться"
-          >
-            <span class="status-default">
-              <Check :size="14" />
-              <span>Подписан</span>
+            <span v-if="user.is_following" class="status-slot-grid">
+              <span class="status-default">
+                <Check :size="14" />
+                <span>Подписан</span>
+              </span>
+              <span class="status-hover">
+                <UserMinus :size="14" />
+                <span>Отписаться</span>
+              </span>
             </span>
-            <span class="status-hover">
-              <UserMinus :size="14" />
-              <span>Отписаться</span>
+            <span v-else class="status-default">
+              <UserPlus :size="14" />
+              <span>Подписаться</span>
             </span>
           </button>
         </template>
@@ -218,7 +211,6 @@ const getTracksWord = (count) => {
     4px 6px 16px var(--sh-dark),
     -2px -2px 6px var(--sh-light),
     0 0 16px rgba(34, 197, 94, 0.12);
-  transform: translateY(-2px);
 }
 
 .user-social-card:active {
@@ -514,7 +506,6 @@ const getTracksWord = (count) => {
   background: var(--c-accent);
   color: #ffffff;
   box-shadow: 0 0 12px var(--c-accent-glow);
-  transform: translateY(-1px);
 }
 
 .btn-listen:active {
@@ -543,7 +534,6 @@ const getTracksWord = (count) => {
 
 .btn-follow-action:hover {
   background: var(--c-accent-light);
-  transform: translateY(-1px);
 }
 
 .btn-follow-action:active {
@@ -570,6 +560,17 @@ const getTracksWord = (count) => {
   min-width: 104px;
 }
 
+.status-slot-grid {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.status-slot-grid > .status-default,
+.status-slot-grid > .status-hover {
+  grid-area: 1 / 1;
+}
+
 .btn-following-action .status-default {
   display: inline-flex;
   align-items: center;
@@ -577,9 +578,11 @@ const getTracksWord = (count) => {
 }
 
 .btn-following-action .status-hover {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
+  visibility: hidden;
+  opacity: 0;
 }
 
 .btn-following-action:hover {
@@ -587,15 +590,16 @@ const getTracksWord = (count) => {
   border-color: rgba(239, 68, 68, 0.35);
   color: #f87171;
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
-  transform: translateY(-1px);
 }
 
 .btn-following-action:hover .status-default {
-  display: none;
+  visibility: hidden;
+  opacity: 0;
 }
 
 .btn-following-action:hover .status-hover {
-  display: inline-flex;
+  visibility: visible;
+  opacity: 1;
 }
 
 .btn-following-action:active {

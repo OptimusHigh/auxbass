@@ -158,6 +158,7 @@
             <button 
               v-if="drop.tracks.length > 3" 
               class="btn-expand-drop"
+              v-smooth-size
               @click="toggleDropExpand(drop)"
             >
               <ChevronDown 
@@ -176,6 +177,7 @@
         <div v-if="hasMore" class="feed-load-more">
           <button 
             class="btn-load-more" 
+            v-smooth-size
             :disabled="loadingMore"
             @click="loadMore"
           >
@@ -428,7 +430,6 @@ onMounted(() => {
 .feed-refresh-btn:hover {
   color: var(--c-text-1);
   background: var(--c-bg-3);
-  transform: translateY(-1px);
 }
 
 .feed-refresh-btn:active {
@@ -739,7 +740,6 @@ onMounted(() => {
 .btn-play-drop:hover {
   background: var(--c-accent);
   color: #fff;
-  transform: translateY(-1px);
   box-shadow: 0 0 12px var(--c-accent-glow);
 }
 
@@ -812,7 +812,6 @@ onMounted(() => {
 
 .btn-load-more:hover {
   background: var(--c-bg-3);
-  transform: translateY(-1px);
 }
 
 .btn-load-more:disabled {

@@ -190,7 +190,7 @@
 
             <div class="modal-footer">
               <button type="button" class="btn-cancel" @click="showEditModal = false">Отмена</button>
-              <button type="button" class="btn-save" :disabled="saving" @click="saveLyrics">
+              <button type="button" class="btn-save" v-smooth-size :disabled="saving" @click="saveLyrics">
                 {{ saving ? 'Сохранение...' : 'Сохранить' }}
               </button>
             </div>
@@ -803,7 +803,6 @@ onUnmounted(() => {
 
 .primary-btn:hover {
   background: #4f46e5;
-  transform: translateY(-1px);
 }
 
 .secondary-btn {

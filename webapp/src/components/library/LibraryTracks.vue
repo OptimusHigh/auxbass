@@ -19,7 +19,7 @@
 
       <!-- Left action controls (hidden when search is open) -->
       <div v-if="!isSearchOpen" class="toolbar-controls">
-        <button class="shuffle-all-btn" @click="shuffleAll" :disabled="!total || shuffling">
+        <button class="shuffle-all-btn" v-smooth-size @click="shuffleAll" :disabled="!total || shuffling">
           <div v-if="shuffling" class="spinner small"></div>
           <Shuffle v-else :size="16" class="shuffle-icon" />
           <span class="shuffle-text">
@@ -110,7 +110,7 @@
           </div>
 
           <!-- Load more my tracks button -->
-          <button v-if="hasMore" class="load-more-btn" :disabled="loadingMore" @click="loadMore">
+          <button v-if="hasMore" class="load-more-btn" v-smooth-size :disabled="loadingMore" @click="loadMore">
             <template v-if="loadingMore">
               <div class="spinner small"></div>
               <span>Загрузка...</span>
@@ -788,7 +788,6 @@ onUnmounted(() => {
 .btn-global-search-subtle:hover {
   background: rgba(29, 185, 84, 0.15);
   border-color: rgba(29, 185, 84, 0.35);
-  transform: translateY(-1px);
 }
 
 .btn-global-search-subtle:active {

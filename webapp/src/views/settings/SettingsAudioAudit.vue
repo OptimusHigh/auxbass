@@ -101,6 +101,7 @@
             <button
               type="button"
               class="audit-action-btn"
+              v-smooth-size
               :disabled="busyTrackId === item.track_id"
               @click="renameItem(item, false)"
             >
@@ -111,6 +112,7 @@
             <button
               type="button"
               class="audit-action-btn"
+              v-smooth-size
               :disabled="busyTrackId === item.track_id"
               @click="redownloadItem(item)"
             >
