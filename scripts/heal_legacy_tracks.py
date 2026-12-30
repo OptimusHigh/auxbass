@@ -16,6 +16,7 @@ import argparse
 import asyncio
 import logging
 import os
+import shutil
 import sys
 from datetime import datetime
 from typing import Optional
@@ -54,6 +55,7 @@ async def run_audit(
     dry_run: bool = False,
     user_id: Optional[int] = None,
     all_dates: bool = False,
+    include_channel_scoped: bool = False,
     limit: Optional[int] = None,
 ) -> dict:
     stats = {
@@ -74,6 +76,8 @@ async def run_audit(
                     ~Track.file_id.like("CQACAgIAAxkDAAI%"),
                 )
             )
+        if not include_channel_scoped:
+            stmt = stmt.where(~Track.file_id.like("CQACAgIAAx0C%"))
         if user_id is not None:
             stmt = stmt.join(UserLibrary, UserLibrary.track_id == Track.id).where(UserLibrary.user_id == user_id)
         stmt = stmt.order_by(Track.id.asc())
@@ -81,12 +85,31 @@ async def run_audit(
             stmt = stmt.limit(limit)
 
         tracks = (await session.execute(stmt)).unique().scalars().all()
-        logger.info(f"[Audit] Found {len(tracks)} candidate tracks (dry_run={dry_run}, user_id={user_id})")
+        logger.info(
+            f"[Audit] Found {len(tracks)} candidate tracks "
+            f"(dry_run={dry_run}, user_id={user_id}, include_channel_scoped={include_channel_scoped})"
+        )
 
         from api.routers.player import refresh_file_id_from_channel
 
         for idx, track in enumerate(tracks, start=1):
+            if idx % 100 == 1:
+                free_mb = shutil.disk_usage(".").free // (1024 * 1024)
+                if free_mb < 512:
+                    logger.error(f"[Audit] Aborting early: low disk space ({free_mb} MB free)")
+                    break
+
             stats["checked"] += 1
+
+            # For known legacy-bot PM file_ids, try channel refresh BEFORE getFile to avoid downloading MP3s to local Bot API cache
+            if not dry_run and track.file_id and track.file_id.startswith("CQACAgIAAxkBAAI"):
+                new_fid, _err, _title = await refresh_file_id_from_channel(track.id, session)
+                if new_fid:
+                    stats["refreshed_from_channel"] += 1
+                    if stats["refreshed_from_channel"] % 25 == 0:
+                        logger.info(f"[Audit] Progress {idx}/{len(tracks)}: refreshed={stats['refreshed_from_channel']}")
+                    continue
+
             status = await check_telegram_file_alive(track.file_id)
             if status == "alive":
                 stats["alive"] += 1
@@ -96,7 +119,7 @@ async def run_audit(
                 continue
 
             # Confirmed dead via getFile; 1) Try channel/community refresh
-            if not dry_run:
+            if not dry_run and not (track.file_id and track.file_id.startswith("CQACAgIAAxkBAAI")):
                 new_fid, _err, _title = await refresh_file_id_from_channel(track.id, session)
                 if new_fid:
                     stats["refreshed_from_channel"] += 1
@@ -254,6 +277,7 @@ async def async_main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--user-id", type=int, default=None)
     parser.add_argument("--all-dates", action="store_true")
+    parser.add_argument("--include-channel-scoped", action="store_true")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--delay", type=float, default=1.2)
     args = parser.parse_args()
@@ -265,6 +289,7 @@ async def async_main():
                 dry_run=args.dry_run,
                 user_id=args.user_id,
                 all_dates=args.all_dates,
+                include_channel_scoped=args.include_channel_scoped,
                 limit=args.limit,
             )
         if args.phase in ("redownload", "all"):
@@ -275,6 +300,11 @@ async def async_main():
                 delay=args.delay,
             )
     finally:
+        try:
+            from api.routers.player import close_http_session
+            await close_http_session()
+        except Exception:
+            pass
         await close_db()
 
 
