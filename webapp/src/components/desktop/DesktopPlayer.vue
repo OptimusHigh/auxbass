@@ -10,13 +10,8 @@
     <span class="chassis-screw screw-bl" aria-hidden="true"></span>
     <span class="chassis-screw screw-br" aria-hidden="true"></span>
 
-    <!-- MODULE 1 (LEFT): Compact Track Info (No Cover/Toggle) + Transport Deck -->
+    <!-- MODULE 1 (LEFT): Transport Deck (184px) -->
     <div class="deck-module deck-left">
-      <div class="deck-track-text" @click="$emit('expand')" title="Развернуть плеер">
-        <div class="deck-track-title">{{ getDisplayTitle(track) }}</div>
-        <div class="deck-track-artist">{{ getDisplayArtist(track) }}</div>
-      </div>
-
       <!-- Transport Controls -->
       <div class="transport-block">
         <div class="transport-caption-row">
@@ -1120,7 +1115,7 @@ onUnmounted(() => {
     inset 0 -8px 16px rgba(0, 0, 0, 0.45),
     0 -8px 24px rgba(0, 0, 0, 0.72);
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr) 330px;
+  grid-template-columns: 184px minmax(0, 1fr) 330px;
   align-items: stretch;
   padding: 0;
   gap: 0;
@@ -1232,50 +1227,11 @@ onUnmounted(() => {
     0 0 8px rgba(0, 230, 118, 0.22);
 }
 
-/* ─── MODULE 1 (LEFT): Track Text + Transport Deck (264px, no cover/toggle) ─── */
+/* ─── MODULE 1 (LEFT): Transport Deck (184px) ─── */
 .deck-left {
   align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-}
-
-.deck-track-text {
-  width: 78px;
-  flex-shrink: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  padding: 4px 2px;
-  border-radius: 5px;
-  transition: background-color 0.14s ease;
-}
-
-.deck-track-text:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.deck-track-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--c-text-1);
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  word-break: break-word;
-}
-
-.deck-track-artist {
-  font-size: 11px;
-  color: var(--c-text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
+  padding: 10px 16px;
 }
 
 /* Transport Controls */
@@ -1998,16 +1954,11 @@ onUnmounted(() => {
 /* ─── Container-Aware Responsive Breakpoints ─── */
 @container workspace (max-width: 1080px) {
   .desktop-player {
-    grid-template-columns: 244px minmax(0, 1fr) 304px;
+    grid-template-columns: 172px minmax(0, 1fr) 304px;
   }
 
   .deck-left {
-    gap: 10px;
     padding: 10px 12px;
-  }
-
-  .deck-track-text {
-    width: 68px;
   }
 
   .deck-right {
@@ -2050,16 +2001,12 @@ onUnmounted(() => {
 
 @container workspace (max-width: 860px) {
   .desktop-player {
-    grid-template-columns: 224px minmax(0, 1fr) 264px;
+    grid-template-columns: 158px minmax(0, 1fr) 264px;
   }
 
   .vfd-cassette-bay,
   .vu-db-scale {
     display: none;
-  }
-
-  .deck-track-text {
-    width: 58px;
   }
 
   .transport-primary-row {

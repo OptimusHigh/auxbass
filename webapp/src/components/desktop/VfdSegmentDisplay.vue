@@ -84,10 +84,15 @@ const initPathObjects = () => {
   dp.arc(14.8, 19.6, 1.05, 0, Math.PI * 2)
   const dot = new Path2D()
   dot.arc(8.0, 11.0, 1.55, 0, Math.PI * 2)
+  const colon = new Path2D()
+  colon.arc(8.0, 7.2, 1.4, 0, Math.PI * 2)
+  colon.moveTo(9.4, 14.8)
+  colon.arc(8.0, 14.8, 1.4, 0, Math.PI * 2)
   ALL_SEG_ENTRIES = [
     ...MATRIX_SEG_ENTRIES,
     [SEGMENTS.DP, dp],
     [SEGMENTS.DOT, dot],
+    [SEGMENTS.COLON, colon],
   ]
 }
 
@@ -105,7 +110,7 @@ const reducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 
-// Compute dynamic cell pitch so both marquee text and right-aligned timer stay sharp
+// Compute dynamic cell pitch so both marquee text and right-aligned timer stay sharp without overlap
 const getLayoutMetrics = (w, h) => {
   const cellH = Math.max(14, Math.min(18.5, h - 2))
   const scale = cellH / 22
@@ -114,10 +119,11 @@ const getLayoutMetrics = (w, h) => {
   const pitch = cellW + gap
   const timeLen = (props.timeText || '0:00|0:00').length
   const timeBlockW = timeLen * pitch - gap
-  const dividerGap = 14
-  const availLeftW = Math.max(80, w - timeBlockW - dividerGap)
-  const leftCells = Math.max(6, Math.floor((availLeftW + gap) / pitch))
-  return { cellH, scale, cellW, gap, pitch, timeLen, timeBlockW, dividerGap, leftCells }
+  const timeStartX = Math.max(0, w - timeBlockW - 2)
+  const sepX = timeStartX - 10
+  const availLeftW = Math.max(0, sepX - 10)
+  const leftCells = Math.max(4, Math.floor((availLeftW + gap) / pitch))
+  return { cellH, scale, cellW, gap, pitch, timeLen, timeBlockW, timeStartX, sepX, leftCells }
 }
 
 const updateCellCount = () => {
@@ -216,22 +222,30 @@ const drawVfd = () => {
   ctx.scale(dpr, dpr)
   ctx.clearRect(0, 0, w, h)
 
-  const { cellH, scale, pitch, timeBlockW } = getLayoutMetrics(w, h)
+  const { cellH, scale, pitch, timeStartX, sepX } = getLayoutMetrics(w, h)
   const leftMasks = visibleLeftMasks.value
   const timeMasks = rightTimeMasks.value
   const startY = (h - cellH) / 2
   const skewTan = -0.085 // Subtle VFD italic slant for maximum readability
-  const timeStartX = Math.max(0, w - timeBlockW - 2)
+
+  // Clip helper so skewed marquee characters never touch separator/timer
+  const drawClippedLeft = (drawActive) => {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, Math.max(0, sepX - 4), h)
+    ctx.clip()
+    drawCellPass(ctx, leftMasks, 2, startY, pitch, scale, skewTan, drawActive)
+    ctx.restore()
+  }
 
   // PASS 1: Dim ghost inactive segments across both track readout & timer
   ctx.fillStyle = 'rgba(0, 230, 118, 0.08)'
-  drawCellPass(ctx, leftMasks, 2, startY, pitch, scale, skewTan, false)
+  drawClippedLeft(false)
   drawCellPass(ctx, timeMasks, timeStartX, startY, pitch, scale, skewTan, false)
 
   // Subtle vertical separator glow between metadata and timer
-  const sepX = timeStartX - 8
   if (sepX > 40) {
-    ctx.fillStyle = 'rgba(0, 230, 118, 0.16)'
+    ctx.fillStyle = 'rgba(0, 230, 118, 0.18)'
     ctx.fillRect(sepX, startY + 2, 1, cellH - 4)
   }
 
@@ -241,7 +255,7 @@ const drawVfd = () => {
     : 'rgba(0, 230, 118, 0.65)'
   ctx.shadowBlur = (isHovered.value ? 6 : 4.5) * dpr
   ctx.fillStyle = isHovered.value ? '#4ADE80' : '#00E676'
-  drawCellPass(ctx, leftMasks, 2, startY, pitch, scale, skewTan, true)
+  drawClippedLeft(true)
 
   ctx.fillStyle = '#34F58C'
   drawCellPass(ctx, timeMasks, timeStartX, startY, pitch, scale, skewTan, true)
@@ -249,7 +263,7 @@ const drawVfd = () => {
   // PASS 3: Bright VFD filament inner core (slightly translucent so segments stay crisp)
   ctx.shadowBlur = 0
   ctx.fillStyle = 'rgba(209, 255, 224, 0.78)'
-  drawCellPass(ctx, leftMasks, 2, startY, pitch, scale, skewTan, true)
+  drawClippedLeft(true)
   drawCellPass(ctx, timeMasks, timeStartX, startY, pitch, scale, skewTan, true)
 
   ctx.restore()

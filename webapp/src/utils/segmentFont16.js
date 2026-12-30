@@ -42,10 +42,11 @@ export const SEGMENTS = {
   M:  1 << 14, // 0x4000 - Lower Center Vertical
   N:  1 << 15, // 0x8000 - Lower Right Diagonal
   DP: 1 << 16, // 0x10000 - Decimal Point
-  DOT: 1 << 17 // 0x20000 - Center Bullet Dot
+  DOT: 1 << 17, // 0x20000 - Center Bullet Dot
+  COLON: 1 << 18 // 0x40000 - Two-dot Colon
 }
 
-const { A1, A2, B, C, D2, D1, E, F, G1, G2, H, J, K, L, M, N, DP, DOT } = SEGMENTS
+const { A1, A2, B, C, D2, D1, E, F, G1, G2, H, J, K, L, M, N, DP, DOT, COLON } = SEGMENTS
 
 export const FONT16 = {
   // Space & empty
@@ -138,7 +139,7 @@ export const FONT16 = {
   '/': L | K,
   '\\': H | N,
   '|': J | M,
-  ':': J | M,
+  ':': COLON,
   ';': J | L,
   '.': DP,
   ',': L,
