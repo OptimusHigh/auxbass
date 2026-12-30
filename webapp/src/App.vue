@@ -115,6 +115,7 @@
       <NowPlayingSidebar 
         v-if="isNowPlayingActive" 
         @goToUser="handleGoToUser"
+        @expand="showFullPlayer = true"
       />
 
       <!-- Desktop: Bottom Player -->
@@ -1321,15 +1322,10 @@ onUnmounted(() => {
 
 /* @keyframes spin — defined in design-system.css */
 
-/* Desktop adjustments */
+/* Desktop adjustments — track row styling lives in TrackItem.vue */
 @media (min-width: 768px) {
-  .app.desktop-layout :deep(.track-item) {
-    border-radius: 8px;
-    margin-bottom: 2px;
-  }
-  
-  .app.desktop-layout :deep(.track-item:hover) {
-    background: rgba(255, 255, 255, 0.1);
+  .app.desktop-layout .track-item {
+    border-radius: var(--r-sm);
   }
 }
 
@@ -1387,26 +1383,25 @@ onUnmounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  background: var(--c-bg-2, #1a1a1a);
-  color: var(--c-text-2, #b0b0b0);
+  border: var(--border-subtle);
+  background: var(--c-bg-2);
+  color: var(--c-text-2);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.4)), -2px -2px 5px var(--sh-light, rgba(255, 255, 255, 0.03));
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .header-action-btn:hover {
-  color: var(--c-accent, #1db954);
-  transform: scale(1.05);
+  color: var(--c-accent);
+  background: var(--c-bg-3);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .header-action-btn:active {
   transform: scale(0.95);
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.5)), inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.02));
 }
 
 .header-avatar-badge {
@@ -1414,14 +1409,14 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--c-accent), #8b5cf6);
-  color: #fff;
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
+  color: var(--c-accent-text);
   font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  border: var(--border-subtle);
   transition: transform 0.15s ease;
 }
 
@@ -1455,8 +1450,8 @@ onUnmounted(() => {
   inset: -3px;
   border-radius: 50%;
   border: 2px solid transparent;
-  border-top-color: var(--c-accent, #1db954);
-  border-right-color: #38bdf8;
+  border-top-color: var(--c-accent);
+  border-right-color: var(--c-accent-light);
   animation: header-avatar-spin 1.2s linear infinite;
   pointer-events: none;
 }

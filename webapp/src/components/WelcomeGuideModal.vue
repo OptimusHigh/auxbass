@@ -923,7 +923,6 @@ const handleFinish = async () => {
 }
 
 .guide-floating-dock:hover {
-  transform: translateY(-2px);
   border-color: rgba(29, 185, 84, 0.3);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85),
               0 0 22px var(--c-accent-glow, rgba(29, 185, 84, 0.35));

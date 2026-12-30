@@ -93,6 +93,7 @@ export const useLibraryStore = defineStore('library', () => {
   const lastSyncTimestamp = ref(null)
   const lastKnownTrackId = ref(null)
   const lastKnownTotal = ref(null)
+  const libraryTotal = computed(() => (lastKnownTotal.value !== null && lastKnownTotal.value !== undefined) ? lastKnownTotal.value : (total.value || tracks.value.length))
   const isSyncing = ref(false)
   let syncTimer = null
   let visibilityListenerAttached = false
@@ -296,6 +297,9 @@ export const useLibraryStore = defineStore('library', () => {
       }
       
       total.value = data.total
+      if (!params.search && !params.genre && typeof data.total === 'number') {
+        lastKnownTotal.value = data.total
+      }
       page.value = data.page || params.page || 1
       hasMore.value = tracks.value.length < data.total
     } catch (error) {
@@ -751,6 +755,9 @@ export const useLibraryStore = defineStore('library', () => {
       await tracksApi.delete(id)
       await notifyTrackRemoved(id)
       total.value = Math.max(0, (total.value || 0) - 1)
+      if (lastKnownTotal.value !== null) {
+        lastKnownTotal.value = Math.max(0, lastKnownTotal.value - 1)
+      }
       // Refresh artists list as this track's artist may no longer have tracks
       fetchArtists(artistScope.value)
     } catch (error) {
@@ -1064,6 +1071,9 @@ export const useLibraryStore = defineStore('library', () => {
       } else {
         total.value = (total.value || 0) + 1
       }
+      if (lastKnownTotal.value !== null) {
+        lastKnownTotal.value = lastKnownTotal.value + 1
+      }
       
       window.dispatchEvent(new CustomEvent('track:added:library', {
         detail: { trackId }
@@ -1098,6 +1108,9 @@ export const useLibraryStore = defineStore('library', () => {
       } else {
         tracks.value.unshift({ ...trackObj, in_library: true, is_chunk: false })
         total.value = (total.value || 0) + 1
+        if (lastKnownTotal.value !== null) {
+          lastKnownTotal.value = lastKnownTotal.value + 1
+        }
       }
     }
     window.dispatchEvent(new CustomEvent('track:added:library', {
@@ -1123,6 +1136,9 @@ export const useLibraryStore = defineStore('library', () => {
       tracks.value = Array.isArray(tracks.value) ? tracks.value.filter(t => t?.id !== trackId) : []
       likedTracks.value = Array.isArray(likedTracks.value) ? likedTracks.value.filter(t => t?.id !== trackId) : []
       total.value = Math.max(0, (total.value || 0) - 1)
+      if (lastKnownTotal.value !== null) {
+        lastKnownTotal.value = Math.max(0, lastKnownTotal.value - 1)
+      }
       
       // Notify all lists about in_library change
       await notifyTrackChange(trackId, { in_library: false })
@@ -1218,6 +1234,7 @@ export const useLibraryStore = defineStore('library', () => {
     loading,
     refreshing,
     total,
+    libraryTotal,
     hasMore,
     
     // Global library

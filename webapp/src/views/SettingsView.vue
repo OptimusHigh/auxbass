@@ -4,25 +4,8 @@
       <h1>Настройки</h1>
     </div>
 
-    <!-- Quick Category Tabs (Hick's Law) -->
-    <div class="settings-tabs" role="tablist" aria-label="Категории настроек">
-      <button
-        v-for="group in groups"
-        :key="group.id"
-        type="button"
-        role="tab"
-        class="settings-tab-pill"
-        :class="{ active: activeTab === group.id }"
-        :aria-selected="activeTab === group.id"
-        @click="selectQuickTab(group.id)"
-      >
-        <component :is="group.icon" :size="14" />
-        <span>{{ group.label }}</span>
-      </button>
-    </div>
-
     <!-- Group 1: Подключения и канал -->
-    <div class="settings-group" :class="{ expanded: expandedGroups.connections }">
+    <div id="group-connections" class="settings-group" :class="{ expanded: expandedGroups.connections }">
       <button
         type="button"
         class="group-toggle"
@@ -37,7 +20,7 @@
           </div>
         </div>
         <div class="group-toggle-right">
-          <span class="group-count">4</span>
+          <span class="neu-count">4</span>
           <ChevronDown :size="16" class="group-chevron" :class="{ rotated: expandedGroups.connections }" />
         </div>
       </button>
@@ -50,7 +33,7 @@
     </div>
 
     <!-- Group 2: Воспроизведение и вид -->
-    <div class="settings-group" :class="{ expanded: expandedGroups.playback }">
+    <div id="group-playback" class="settings-group" :class="{ expanded: expandedGroups.playback }">
       <button
         type="button"
         class="group-toggle"
@@ -65,7 +48,7 @@
           </div>
         </div>
         <div class="group-toggle-right">
-          <span class="group-count">3</span>
+          <span class="neu-count">3</span>
           <ChevronDown :size="16" class="group-chevron" :class="{ rotated: expandedGroups.playback }" />
         </div>
       </button>
@@ -77,7 +60,7 @@
     </div>
 
     <!-- Group 3: Инструменты библиотеки -->
-    <div class="settings-group" :class="{ expanded: expandedGroups.tools }">
+    <div id="group-tools" class="settings-group" :class="{ expanded: expandedGroups.tools }">
       <button
         type="button"
         class="group-toggle"
@@ -92,7 +75,7 @@
           </div>
         </div>
         <div class="group-toggle-right">
-          <span class="group-count">2</span>
+          <span class="neu-count">2</span>
           <ChevronDown :size="16" class="group-chevron" :class="{ rotated: expandedGroups.tools }" />
         </div>
       </button>
@@ -103,7 +86,7 @@
     </div>
 
     <!-- Group 4: О приложении -->
-    <div class="settings-group" :class="{ expanded: expandedGroups.about }">
+    <div id="group-about" class="settings-group" :class="{ expanded: expandedGroups.about }">
       <button
         type="button"
         class="group-toggle"
@@ -118,7 +101,7 @@
           </div>
         </div>
         <div class="group-toggle-right">
-          <span class="group-count">1</span>
+          <span class="neu-count">1</span>
           <ChevronDown :size="16" class="group-chevron" :class="{ rotated: expandedGroups.about }" />
         </div>
       </button>
@@ -130,7 +113,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
 import { Link2, Sliders, Wrench, Info, ChevronDown } from 'lucide-vue-next'
@@ -149,22 +132,19 @@ import SettingsAbout from './settings/SettingsAbout.vue'
 const route = useRoute()
 const uiStore = useUIStore()
 
-const groups = [
-  { id: 'connections', label: 'Подключения', icon: Link2 },
-  { id: 'playback', label: 'Плеер и вид', icon: Sliders },
-  { id: 'tools', label: 'Инструменты', icon: Wrench },
-  { id: 'about', label: 'О приложении', icon: Info },
-]
-
 const SECTION_TO_GROUP = {
+  connections: 'connections',
   channel: 'connections',
   soundcloud: 'connections',
   yandex: 'connections',
+  spotify: 'connections',
   import: 'connections',
+  settings: 'playback',
   profile: 'playback',
   playback: 'playback',
   interface: 'playback',
   storage: 'playback',
+  tools: 'tools',
   duplicates: 'tools',
   'audio-audit': 'tools',
   stats: 'about',
@@ -173,7 +153,8 @@ const SECTION_TO_GROUP = {
   about: 'about',
 }
 
-const activeTab = ref('connections')
+const GROUP_TOP_TARGETS = new Set(['connections', 'import', 'playback', 'profile', 'settings', 'tools'])
+
 const expandedGroups = reactive({
   connections: true,
   playback: false,
@@ -181,29 +162,62 @@ const expandedGroups = reactive({
   about: false,
 })
 
-const selectQuickTab = (groupId) => {
-  activeTab.value = groupId
-  for (const key of Object.keys(expandedGroups)) {
-    expandedGroups[key] = key === groupId
+const syncSidebarSection = () => {
+  if (expandedGroups.connections && !expandedGroups.playback && !expandedGroups.tools && !expandedGroups.about) {
+    uiStore.setSettingsSection('import')
+    return
   }
-  uiStore.setSettingsSection(groupId === 'connections' ? 'import' : 'settings')
+  if (!expandedGroups.connections && (expandedGroups.playback || expandedGroups.tools || expandedGroups.about)) {
+    uiStore.setSettingsSection('settings')
+  }
 }
 
 const toggleGroup = (groupId) => {
   const next = !expandedGroups[groupId]
   expandedGroups[groupId] = next
   if (next) {
-    activeTab.value = groupId
     uiStore.setSettingsSection(groupId === 'connections' ? 'import' : 'settings')
+  } else {
+    syncSidebarSection()
   }
 }
 
-const openGroupForTarget = (target) => {
+const openGroupForTarget = (target, collapseOthers = true) => {
   if (!target) return
   const groupId = SECTION_TO_GROUP[target]
-  if (groupId) {
-    activeTab.value = groupId
+  if (!groupId) return
+
+  if (collapseOthers) {
+    for (const key of Object.keys(expandedGroups)) {
+      expandedGroups[key] = key === groupId
+    }
+  } else {
     expandedGroups[groupId] = true
+  }
+  uiStore.setSettingsSection(groupId === 'connections' ? 'import' : 'settings')
+}
+
+const scrollToTargetElement = (target, behavior = 'smooth') => {
+  const container = detectedScrollContainer || findScrollContainer(document.querySelector('.settings-view'))
+  if (!target) {
+    if (container && container !== window) {
+      container.scrollTo({ top: 0, behavior })
+    } else {
+      window.scrollTo({ top: 0, behavior })
+    }
+    return
+  }
+
+  const groupId = SECTION_TO_GROUP[target]
+  const resolvedId = GROUP_TOP_TARGETS.has(target) && groupId ? `group-${groupId}` : target
+  const el = document.getElementById(resolvedId) || (groupId ? document.getElementById(`group-${groupId}`) : null)
+
+  if (el) {
+    el.scrollIntoView({ behavior, block: 'start' })
+    if (!GROUP_TOP_TARGETS.has(target)) {
+      el.classList.add('section-highlight')
+      setTimeout(() => el.classList.remove('section-highlight'), 2200)
+    }
   }
 }
 
@@ -222,50 +236,48 @@ const findScrollContainer = (el) => {
   return window
 }
 
+const getCurrentTarget = () => {
+  return route.query.section || (route.hash ? route.hash.replace('#', '') : '')
+}
+
 const checkSectionFromHash = () => {
-  const hash = route.hash ? route.hash.replace('#', '') : (route.query.section || '')
-  if (hash) {
-    openGroupForTarget(hash)
-  }
-  if (['profile', 'stats', 'notifications', 'interface', 'playback', 'storage', 'cache', 'about', 'duplicates', 'audio-audit'].includes(hash)) {
-    uiStore.setSettingsSection('settings')
-  } else if (['channel', 'soundcloud', 'yandex', 'import'].includes(hash)) {
-    uiStore.setSettingsSection('import')
+  const target = getCurrentTarget()
+  if (target) {
+    openGroupForTarget(target, true)
+  } else {
+    syncSidebarSection()
   }
 }
 
 const updateActiveSectionOnScroll = () => {
-  const profileEl = document.getElementById('profile')
-  if (!profileEl || !expandedGroups.playback) return
+  const hasOtherOpen = expandedGroups.playback || expandedGroups.tools || expandedGroups.about
+  if (!expandedGroups.connections) {
+    if (hasOtherOpen) uiStore.setSettingsSection('settings')
+    return
+  }
+  if (!hasOtherOpen) {
+    uiStore.setSettingsSection('import')
+    return
+  }
+
+  const firstOtherEl =
+    (expandedGroups.playback && document.getElementById('group-playback')) ||
+    (expandedGroups.tools && document.getElementById('group-tools')) ||
+    (expandedGroups.about && document.getElementById('group-about'))
+
+  if (!firstOtherEl) return
 
   if (!detectedScrollContainer) {
-    detectedScrollContainer = findScrollContainer(profileEl)
+    detectedScrollContainer = findScrollContainer(firstOtherEl)
   }
 
   const isWindow = detectedScrollContainer === window || !detectedScrollContainer
   const containerTop = isWindow ? 0 : detectedScrollContainer.getBoundingClientRect().top
   const containerHeight = isWindow ? window.innerHeight : detectedScrollContainer.clientHeight
-  const currentScrollTop = isWindow 
-    ? (window.scrollY || document.documentElement.scrollTop) 
-    : detectedScrollContainer.scrollTop
-
-  // If near the very top of the page, import/integrations section is always active
-  if (currentScrollTop < 60) {
-    uiStore.setSettingsSection('import')
-    return
-  }
-
-  const profileRect = profileEl.getBoundingClientRect()
-  const profileTopRelativeToContainer = profileRect.top - containerTop
-
-  // Threshold: when profile section reaches the upper portion of the viewport (<= 220px from container top or 35% of container height)
   const threshold = Math.min(220, containerHeight * 0.35)
+  const topRelativeToContainer = firstOtherEl.getBoundingClientRect().top - containerTop
 
-  if (profileTopRelativeToContainer <= threshold) {
-    uiStore.setSettingsSection('settings')
-  } else {
-    uiStore.setSettingsSection('import')
-  }
+  uiStore.setSettingsSection(topRelativeToContainer <= threshold ? 'settings' : 'import')
 }
 
 const onScroll = () => {
@@ -278,87 +290,58 @@ const onScroll = () => {
   }
 }
 
+const handleOpenSectionEvent = (event) => {
+  const target = event.detail?.target
+  if (!target) return
+  openGroupForTarget(target, true)
+  nextTick(() => {
+    scrollToTargetElement(target, 'smooth')
+  })
+}
+
 const handleResetState = (event) => {
   if (event.detail.route === '/settings') {
-    selectQuickTab('connections')
-    const container = detectedScrollContainer || findScrollContainer(document.querySelector('.settings-view'))
-    if (container && container !== window) {
-      container.scrollTo({ top: 0, behavior: 'smooth' })
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-    uiStore.setSettingsSection('import')
+    openGroupForTarget('connections', true)
+    scrollToTargetElement('', 'smooth')
   }
 }
 
 watch([() => route.hash, () => route.query.section], () => {
+  const target = getCurrentTarget()
   checkSectionFromHash()
-  const target = route.query.section || (route.hash ? route.hash.replace('#', '') : null)
-  if (target) {
-    nextTick(() => {
-      const el = document.getElementById(target)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        if (target !== 'profile') {
-          el.classList.add('section-highlight')
-          setTimeout(() => el.classList.remove('section-highlight'), 2200)
-        }
-      }
-    })
-  } else {
-    const container = detectedScrollContainer || findScrollContainer(document.querySelector('.settings-view'))
-    if (container && container !== window) {
-      container.scrollTo({ top: 0, behavior: 'smooth' })
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-  }
-  setTimeout(updateActiveSectionOnScroll, 300)
+  nextTick(() => {
+    scrollToTargetElement(target, 'smooth')
+  })
 })
 
 onMounted(() => {
+  const target = getCurrentTarget()
   checkSectionFromHash()
 
-  const scrollToTargetSection = () => {
-    const target = route.query.section || (route.hash ? route.hash.replace('#', '') : null)
-    if (target) {
-      openGroupForTarget(target)
-      setTimeout(() => {
-        const el = document.getElementById(target)
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          if (target !== 'profile') {
-            el.classList.add('section-highlight')
-            setTimeout(() => el.classList.remove('section-highlight'), 2200)
-          }
-        }
-      }, 150)
-    } else {
-      const container = detectedScrollContainer || findScrollContainer(document.querySelector('.settings-view'))
-      if (container && container !== window) {
-        container.scrollTo({ top: 0, behavior: 'instant' })
-      } else {
-        window.scrollTo({ top: 0, behavior: 'instant' })
-      }
-    }
-  }
-
-  scrollToTargetSection()
-  window.addEventListener('reset-view-state', handleResetState)
-
   nextTick(() => {
-    const targetEl = document.getElementById('profile') || document.querySelector('.settings-view')
-    detectedScrollContainer = findScrollContainer(targetEl)
+    const viewEl = document.querySelector('.settings-view')
+    detectedScrollContainer = findScrollContainer(viewEl)
     if (detectedScrollContainer && detectedScrollContainer !== window) {
       detectedScrollContainer.addEventListener('scroll', onScroll, { passive: true })
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll, { passive: true })
 
+    if (target) {
+      setTimeout(() => {
+        scrollToTargetElement(target, 'smooth')
+      }, 120)
+    } else {
+      scrollToTargetElement('', 'instant')
+    }
+
     setTimeout(() => {
       updateActiveSectionOnScroll()
     }, 200)
   })
+
+  window.addEventListener('reset-view-state', handleResetState)
+  window.addEventListener('settings:open-section', handleOpenSectionEvent)
 })
 
 onUnmounted(() => {
@@ -368,6 +351,7 @@ onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', onScroll)
   window.removeEventListener('reset-view-state', handleResetState)
+  window.removeEventListener('settings:open-section', handleOpenSectionEvent)
 })
 </script>
 
@@ -381,7 +365,7 @@ onUnmounted(() => {
 }
 
 .settings-header {
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-5);
 }
 
 .settings-header h1 {
@@ -393,63 +377,8 @@ onUnmounted(() => {
   line-height: 1.2;
 }
 
-.settings-tabs {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding: 4px 2px 12px;
-  margin-bottom: var(--sp-3);
-}
-
-.settings-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.settings-tab-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  min-height: 38px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-2, #1a1a1a);
-  color: var(--c-text-2, #b0b0b0);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  box-shadow: 3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.45)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.02));
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform var(--dur-instant, 80ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    background var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-}
-
-.settings-tab-pill:hover {
-  background: var(--c-bg-3, #222222);
-  color: var(--c-text-1, #ffffff);
-}
-
-.settings-tab-pill:active {
-  transform: scale(0.96);
-}
-
-.settings-tab-pill.active {
-  background: var(--c-bg-1, #121212);
-  color: var(--c-accent, #1db954);
-  border-color: rgba(29, 185, 84, 0.35);
-  box-shadow: inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.55)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.03)),
-    0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.3));
-}
-
 .settings-group {
+  scroll-margin-top: 16px;
   margin-bottom: var(--sp-4);
   border-radius: var(--r-lg, 16px);
   background: var(--c-bg-1, #121212);
@@ -458,6 +387,10 @@ onUnmounted(() => {
     -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.02));
   overflow: hidden;
   transition: border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.settings-group :deep(.settings-section) {
+  scroll-margin-top: 16px;
 }
 
 .settings-group.expanded {
@@ -529,17 +462,6 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.group-count {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--c-text-2, #b0b0b0);
-  background: var(--c-bg-1, #121212);
-  padding: 2px 8px;
-  border-radius: var(--r-full, 9999px);
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.5)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.02));
-}
-
 .group-chevron {
   color: var(--c-text-2, #b0b0b0);
   transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
@@ -565,7 +487,6 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings-tab-pill,
   .settings-group,
   .group-toggle,
   .group-chevron {

@@ -4,7 +4,7 @@
       <span class="section-title">
         <Disc3 :size="18" /> Альбомы
       </span>
-      <span class="section-count">{{ albumsResults.length }}</span>
+      <span class="neu-count">{{ albumsResults.length }}</span>
     </div>
     <div v-if="albumsResults.length > 0" class="albums-grid">
       <div 
@@ -66,24 +66,6 @@ const emit = defineEmits(['goToAlbum', 'menu'])
   letter-spacing: -0.01em;
 }
 
-.section-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 2px 8px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-0, #0d0d0d);
-  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text-2, #b3b3b3);
-}
-
 .albums-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width, 136px), 1fr));
@@ -115,10 +97,6 @@ const emit = defineEmits(['goToAlbum', 'menu'])
     flex: 0 0 var(--card-min-width, 156px);
     width: var(--card-min-width, 156px);
   }
-}
-
-.feed-card:hover {
-  transform: translateY(-2px);
 }
 
 .feed-card:active {

@@ -133,3 +133,6 @@ webapp/src/stores/playerEnhancer.js
 # AI Agent skills & artifacts (stored globally in ~/.gemini/config/skills)
 .agents/
 
+# Generated recap PNG slides
+recap_slides/
+

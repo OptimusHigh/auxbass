@@ -573,8 +573,8 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--c-accent, #1db954), #8b5cf6);
-  color: #fff;
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
+  color: var(--c-accent-text);
   font-size: 16px;
   font-weight: 700;
   display: flex;
@@ -582,7 +582,7 @@ onUnmounted(() => {
   justify-content: center;
   flex-shrink: 0;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border: var(--border-subtle);
 }
 
 .profile-avatar-img {
@@ -835,7 +835,7 @@ onUnmounted(() => {
 
 .import-download-fill {
   height: 100%;
-  background: #38bdf8;
+  background: var(--c-accent);
   border-radius: 2px;
   transition: width 0.2s ease;
 }
@@ -851,7 +851,7 @@ onUnmounted(() => {
 
 .import-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #1db954 0%, #38bdf8 100%);
+  background: linear-gradient(90deg, var(--c-accent-dark) 0%, var(--c-accent-light) 100%);
   transition: width 0.3s ease;
 }
 

@@ -110,6 +110,12 @@ webapp/src/
 | `.neu-btn-rubber` | Nokia-style резиновая |
 | `.neu-touch` | Flat touchable |
 
+### Правила Hover / Active (Dark Neumorphism)
+
+- **`:hover` без левитации:** элементы (кнопки, карточки, строки, чипы) **не поднимаются и не сдвигаются** (`transform: translateY(-...)` и `translateX(...)` на `:hover` запрещены). Обратная связь при наведении — только через `background` (`--c-bg-3`), `box-shadow` или свечение/цвет.
+- **`:active` — физическое нажатие:** утапливание внутрь корпуса через `transform: scale(0.95..0.98)` и `inset box-shadow`.
+- **Допустимые `transform` при hover:** только позиционное центрирование (`translateY(-50%)`) и внутренний zoom `<img>` внутри контейнера с `overflow: hidden`.
+
 ### Формы
 
 | Класс | Описание |

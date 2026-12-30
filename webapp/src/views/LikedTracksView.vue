@@ -64,20 +64,26 @@
       </div>
 
       <!-- Track list -->
-      <div class="track-list" v-else-if="sortedTracks.length">
-        <TrackItem
-          v-for="(track, index) in sortedTracks"
-          :key="track.id"
-          :track="track"
-          :isPlaying="playerStore.currentTrack?.id === track.id"
-          :isLiked="true"
-          @click="playTrack(track, index)"
-          @like="unlikeTrack(track)"
-          @menu="(e) => openMenu('track', track, 'liked', e)"
-          @download="handleDirectDownload(track)"
-          @hdNotice="handleHdNotice"
-        />
-      </div>
+      <template v-if="sortedTracks.length">
+        <TrackTableHeader />
+        <div class="track-list">
+          <TrackItem
+            v-for="(track, index) in sortedTracks"
+            :key="track.id"
+            :track="track"
+            :trackNumber="index + 1"
+            :isPlaying="playerStore.currentTrack?.id === track.id"
+            :isActive="playerStore.isPlaying && playerStore.currentTrack?.id === track.id"
+            :isLiked="true"
+            :showAlbum="true"
+            @click="playTrack(track, index)"
+            @like="unlikeTrack(track)"
+            @menu="(e) => openMenu('track', track, 'liked', e)"
+            @download="handleDirectDownload(track)"
+            @hdNotice="handleHdNotice"
+          />
+        </div>
+      </template>
 
       <!-- Empty search state -->
       <div v-else-if="searchQuery" class="empty-state search-empty">
@@ -113,6 +119,7 @@ import { useUIStore } from '@/stores/ui'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useTrackActions, usePlaybackActions, useTrackSync } from '@/composables'
 import TrackItem from '@/components/TrackItem.vue'
+import TrackTableHeader from '@/components/TrackTableHeader.vue'
 import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import { Heart, Play, Pause, Shuffle, Search } from 'lucide-vue-next'
 
@@ -216,17 +223,14 @@ onActivated(async () => {
 }
 
 .liked-cover {
-  background: linear-gradient(135deg, #2a151b 0%, #181818 100%);
-  border: 1px solid rgba(255, 69, 100, 0.2);
-  box-shadow: 
-    6px 6px 14px var(--sh-dark),
-    -3px -3px 8px var(--sh-light),
-    0 0 24px rgba(255, 69, 100, 0.15);
+  background: linear-gradient(135deg, var(--c-bg-2) 0%, var(--c-bg-1) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 .liked-icon {
-  color: #ff4564;
-  filter: drop-shadow(0 0 10px rgba(255, 69, 100, 0.6));
+  color: var(--c-accent);
+  filter: drop-shadow(0 0 10px var(--c-accent-glow));
 }
 
 .play-btn svg.lucide-play {
@@ -249,7 +253,7 @@ onActivated(async () => {
   display: flex;
   justify-content: center;
   margin-bottom: 16px;
-  color: rgba(255, 69, 100, 0.4);
+  color: rgba(34, 197, 94, 0.45);
 }
 
 .empty-state p {

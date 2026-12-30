@@ -2230,7 +2230,6 @@ watch(
 
 .action-btn.primary:hover:not(:disabled) {
   background: #24d864;
-  transform: translateY(-1px);
 }
 
 .action-btn.primary:disabled {

@@ -27,7 +27,7 @@
         <span class="section-title">
           <span class="sp-badge">SP</span> Spotify (Глобальный поиск)
         </span>
-        <span class="section-count">{{ spotifyResults.length }}</span>
+        <span class="neu-count">{{ spotifyResults.length }}</span>
       </div>
 
       <div v-if="isSpotifySearching" class="section-loading-indicator">
@@ -166,24 +166,6 @@ const isTrackInLibrary = (item) => {
   letter-spacing: -0.01em;
 }
 
-.section-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 2px 8px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-0, #0d0d0d);
-  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text-2, #b3b3b3);
-}
-
 .section-loading-indicator {
   display: flex;
   align-items: center;
@@ -237,7 +219,6 @@ const isTrackInLibrary = (item) => {
 .sc-load-more-btn:hover:not(:disabled) {
   background: var(--c-accent, #1db954);
   color: var(--c-accent-text, #000000);
-  transform: translateY(-1px);
   box-shadow:
     5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
     0 0 14px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
@@ -476,7 +457,6 @@ const isTrackInLibrary = (item) => {
 
 .sp-open-modal-btn:hover {
   background: var(--c-accent-light, #1ed760);
-  transform: translateY(-1px);
 }
 
 .sp-open-modal-btn:active {

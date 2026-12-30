@@ -42,20 +42,26 @@
     </div>
 
     <!-- Track list -->
-    <div class="track-list" v-else-if="sortedTracks.length">
-      <TrackItem
-        v-for="(track, index) in sortedTracks"
-        :key="track.id"
-        :track="track"
-        :isPlaying="playerStore.currentTrack?.id === track.id"
-        :isLiked="track.is_liked"
-        @click="playTrack(track, index)"
-        @like="handleToggleLike(track)"
-        @menu="(e) => openMenu('track', track, 'downloaded', e)"
-        @download="handleDirectDownload(track)"
-        @hdNotice="handleHdNotice"
-      />
-    </div>
+    <template v-else-if="sortedTracks.length">
+      <TrackTableHeader />
+      <div class="track-list">
+        <TrackItem
+          v-for="(track, index) in sortedTracks"
+          :key="track.id"
+          :track="track"
+          :trackNumber="index + 1"
+          :isPlaying="playerStore.currentTrack?.id === track.id"
+          :isActive="playerStore.isPlaying && playerStore.currentTrack?.id === track.id"
+          :isLiked="track.is_liked"
+          :showAlbum="true"
+          @click="playTrack(track, index)"
+          @like="handleToggleLike(track)"
+          @menu="(e) => openMenu('track', track, 'downloaded', e)"
+          @download="handleDirectDownload(track)"
+          @hdNotice="handleHdNotice"
+        />
+      </div>
+    </template>
 
     <!-- Empty search state -->
     <div v-else-if="searchQuery" class="empty-state search-empty">
@@ -89,6 +95,7 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { useTrackActions, usePlaybackActions, useTrackSync } from '@/composables'
 import { getAllCachedTracks } from '@/utils/audioCacheDb'
 import TrackItem from '@/components/TrackItem.vue'
+import TrackTableHeader from '@/components/TrackTableHeader.vue'
 import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import { HardDrive, Play, Pause, Shuffle, Search } from 'lucide-vue-next'
 

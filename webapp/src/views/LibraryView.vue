@@ -838,27 +838,27 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px;
-  height: 38px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #fff;
-  border-radius: 24px;
-  font-size: 14px;
+  padding: 0 14px;
+  height: 36px;
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
+  color: var(--c-text-1);
+  border-radius: var(--r-sm);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .overview-import-btn:hover {
-  background: rgba(255, 85, 0, 0.15);
-  border-color: rgba(255, 85, 0, 0.4);
-  color: #ff7733;
+  background: var(--c-bg-3);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--c-accent);
 }
 
 .overview-import-btn .import-icon {
-  color: #ff5500;
+  color: var(--c-accent);
   flex-shrink: 0;
 }
 
@@ -1168,23 +1168,24 @@ onUnmounted(() => {
 .shuffle-all-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 14px;
+  gap: 7px;
+  padding: 0 16px;
   height: 36px;
-  background: linear-gradient(135deg, var(--c-accent, #1db954) 0%, #158a3e 100%);
-  color: #000;
+  background: var(--c-accent);
+  color: var(--c-accent-text);
   border: none;
-  border-radius: 24px;
-  font-size: 14px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
-  box-shadow: 0 4px 14px rgba(29, 185, 84, 0.35);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 10px rgba(34, 197, 94, 0.25);
 }
 
 .shuffle-all-btn:hover:not(:disabled) {
-  box-shadow: 0 6px 18px rgba(29, 185, 84, 0.45);
+  background: var(--c-accent-light);
+  box-shadow: 0 4px 14px rgba(0, 230, 118, 0.35);
 }
 
 .shuffle-all-btn:active:not(:disabled) {

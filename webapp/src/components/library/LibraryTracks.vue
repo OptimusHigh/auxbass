@@ -1,8 +1,7 @@
 <template>
   <div class="library-tracks">
-    <!-- Action Bar: Shuffle, Sort & Expandable Search -->
-    <div v-if="!hideToolbar" class="library-toolbar" :class="{ 'search-active': isSearchOpen }">
-      <!-- Back button + section title -->
+    <!-- Action Bar: Left (Back + Title + Green Count) | Right (Search + Shuffle + Sort) -->
+    <div v-if="!hideToolbar" class="library-toolbar">
       <div v-if="showBack || title" class="toolbar-title">
         <button
           v-if="showBack"
@@ -14,37 +13,49 @@
           <ChevronLeft :size="18" />
         </button>
         <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
-        <span v-if="title && total > 0 && !isSearchOpen" class="toolbar-count">{{ total }}</span>
+        <span v-if="title && total > 0" class="toolbar-count">{{ Number(total).toLocaleString('ru-RU') }}</span>
       </div>
 
-      <!-- Left action controls (hidden when search is open) -->
-      <div v-if="!isSearchOpen" class="toolbar-controls">
+      <div class="toolbar-actions-right">
+        <div class="toolbar-search-box" :class="{ focused: isSearchFocused }">
+          <Search :size="15" class="toolbar-search-icon" />
+          <input
+            v-model="localQuery"
+            type="text"
+            class="toolbar-search-input"
+            placeholder="Поиск"
+            aria-label="Поиск по списку"
+            @input="onSearchInput"
+            @focus="isSearchFocused = true"
+            @blur="isSearchFocused = false"
+            @keydown.esc.prevent="onSearchClear"
+          />
+          <button
+            v-if="localQuery"
+            type="button"
+            class="toolbar-search-clear"
+            @click="onSearchClear"
+            title="Очистить"
+            aria-label="Очистить поиск"
+          >
+            <X :size="14" />
+          </button>
+        </div>
+
         <button class="shuffle-all-btn" v-smooth-size @click="shuffleAll" :disabled="!total || shuffling">
           <div v-if="shuffling" class="spinner small"></div>
-          <Shuffle v-else :size="16" class="shuffle-icon" />
+          <Shuffle v-else :size="15" class="shuffle-icon" />
           <span class="shuffle-text">
             <template v-if="shuffling">Загрузка...</template>
             <template v-else>Перемешать</template>
           </span>
         </button>
+
         <SortChips
           :currentOption="currentOption"
           :sortOrder="sortOrder"
           @next="onNextSort"
           @toggle-order="onToggleOrder"
-        />
-      </div>
-
-      <!-- Right action controls: Expandable Search -->
-      <div class="toolbar-actions-right" :class="{ 'search-active': isSearchOpen }">
-        <!-- Expandable Search -->
-        <ExpandableSearch
-          v-model="localQuery"
-          v-model:open="isSearchOpen"
-          placeholder="Название или исполнитель..."
-          title="Поиск по трекам"
-          @input="onSearchInput"
-          @clear="onSearchClear"
         />
       </div>
     </div>
@@ -56,7 +67,8 @@
         :fetchFn="fetchTracks"
         :pageSize="50"
         :skeletonCount="12"
-        :showAlbum="false"
+        :showAlbum="true"
+        :showTrackNumber="true"
         menuContext="library"
         @click="handleVirtualClick"
         @like="handleLikeTrack"
@@ -75,6 +87,7 @@
 
     <!-- Regular track list with search -->
     <div v-else class="track-list search-results" ref="trackListRef">
+      <TrackTableHeader v-if="tracks.length || loading" />
       <!-- Loading state with skeletons -->
       <template v-if="loading && !tracks.length">
         <TrackSkeleton v-for="i in 12" :key="i" />
@@ -84,17 +97,19 @@
         <!-- Section: My Library results -->
         <template v-if="tracks.length">
           <div class="section-header">
-            <span class="section-title">Моя библиотека</span>
+            <span class="section-title">Найдено в медиатеке</span>
             <span class="section-count">{{ tracks.length }}<template v-if="searchTotal > tracks.length"> из {{ searchTotal }}</template></span>
           </div>
           
           <TrackItem
-            v-for="track in tracks"
+            v-for="(track, index) in tracks"
             :key="track.id"
             :track="track"
+            :trackNumber="index + 1"
             :isPlaying="playerStore.currentTrack?.id === track.id"
             :isActive="playerStore.isPlaying && playerStore.currentTrack?.id === track.id"
             :isLiked="track.is_liked"
+            :showAlbum="true"
             @click="playTrack(track)"
             @like="handleLikeTrack(track)"
             @menu="(e) => openMenu('track', track, 'library', e)"
@@ -167,12 +182,12 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import VirtualTrackList from '@/components/VirtualTrackList.vue'
 import TrackItem from '@/components/TrackItem.vue'
 import TrackSkeleton from '@/components/TrackSkeleton.vue'
+import TrackTableHeader from '@/components/TrackTableHeader.vue'
 import SortChips from '@/components/SortChips.vue'
-import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import api from '@/api/client'
 import apiCache from '@/utils/apiCache'
 import { getAllCachedTracks } from '@/utils/audioCacheDb'
-import { Music, Shuffle, Search, ChevronLeft } from 'lucide-vue-next'
+import { Music, Shuffle, Search, ChevronLeft, X } from 'lucide-vue-next'
 
 // Universal context menu
 const { openMenu } = useContextMenu()
@@ -203,7 +218,7 @@ const emit = defineEmits(['back', 'update:searchQuery'])
 
 // localQuery controls the raw input value
 const localQuery = ref(props.searchQuery || '')
-const isSearchOpen = ref(Boolean(props.searchQuery?.trim()))
+const isSearchFocused = ref(false)
 
 // effectiveSearchQuery is the debounced query that drives search results
 const effectiveSearchQuery = ref(props.searchQuery || '')
@@ -235,9 +250,6 @@ watch(() => props.searchQuery, (newVal) => {
   if (val !== localQuery.value && val.trim() !== effectiveSearchQuery.value) {
     localQuery.value = val
     effectiveSearchQuery.value = val.trim()
-    if (val.trim()) {
-      isSearchOpen.value = true
-    }
   }
 })
 
@@ -561,14 +573,14 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 12px 16px;
   margin-inline: -16px;
-  margin-bottom: 14px;
-  background: rgba(14, 16, 16, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 10px;
+  background: rgba(11, 13, 12, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 @media (min-width: 768px) {
@@ -578,20 +590,12 @@ onUnmounted(() => {
   }
 }
 
-.library-toolbar.search-active {
-  justify-content: stretch;
-}
-
 .toolbar-title {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
   min-width: 0;
-}
-
-.library-toolbar.search-active .toolbar-title {
-  max-width: 40%;
 }
 
 @media (max-width: 767px) {
@@ -604,44 +608,33 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--c-bg-2, #1a1a1a);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  box-shadow:
-    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
-  color: var(--c-text-1, #fff);
+  border-radius: var(--r-sm);
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
+  color: var(--c-text-2);
   cursor: pointer;
-  transition:
-    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   user-select: none;
 }
 
 .toolbar-back-btn:hover {
-  background: var(--c-bg-3, #222);
-  border-color: rgba(255, 255, 255, 0.12);
-  transform: scale(1.05);
+  background: var(--c-bg-3);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--c-text-1);
 }
 
 .toolbar-back-btn:active {
-  transform: scale(0.94);
-  background: var(--c-bg-4, #2a2a2a);
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
+  transform: scale(0.95);
 }
 
 .toolbar-heading {
   font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  color: var(--c-text-1, #fff);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c-text-1);
   margin: 0;
   line-height: 1.2;
   white-space: nowrap;
@@ -650,9 +643,15 @@ onUnmounted(() => {
 }
 
 .toolbar-count {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--c-text-2, #b0b0b0);
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: var(--c-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
   white-space: nowrap;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -660,24 +659,105 @@ onUnmounted(() => {
 
 @media (min-width: 1024px) {
   .toolbar-heading {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 
-.toolbar-controls {
+.toolbar-actions-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.toolbar-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  width: 240px;
+  max-width: 100%;
+  padding: 0 10px;
+  background: var(--c-bg-1);
+  border: var(--border-subtle);
+  border-radius: var(--r-sm);
+  transition: border-color 0.14s ease, background-color 0.14s ease, width 0.18s ease;
+}
+
+.toolbar-search-box.focused {
+  background: var(--c-bg-0);
+  border-color: rgba(34, 197, 94, 0.5);
+  width: 280px;
+}
+
+.toolbar-search-icon {
+  color: var(--c-text-3);
   flex-shrink: 0;
+}
+
+.toolbar-search-box.focused .toolbar-search-icon {
+  color: var(--c-accent);
+}
+
+.toolbar-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--c-text-1);
+  font-size: 13px;
+  height: 100%;
+}
+
+.toolbar-search-input::placeholder {
+  color: var(--c-text-3);
+}
+
+.toolbar-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: var(--c-text-2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.toolbar-search-clear:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--c-text-1);
+}
+
+@media (max-width: 767px) {
+  .toolbar-actions-right {
+    width: 100%;
+  }
+  .toolbar-search-box {
+    flex: 1;
+    width: auto;
+  }
+  .toolbar-search-box.focused {
+    width: auto;
+  }
+  .shuffle-all-btn .shuffle-text {
+    display: none;
+  }
 }
 
 .shuffle-all-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: auto;
   padding: 0 14px;
+  height: 36px;
   justify-content: center;
   flex-shrink: 0;
 }
@@ -688,28 +768,16 @@ onUnmounted(() => {
 }
 
 .shuffle-all-btn .spinner {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-width: 2px;
   border-color: rgba(0, 0, 0, 0.2);
-  border-top-color: var(--c-accent-text, #000);
+  border-top-color: var(--c-accent-text);
   flex-shrink: 0;
 }
 
 .shuffle-icon {
   flex-shrink: 0;
-}
-
-.toolbar-actions-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.toolbar-actions-right.search-active {
-  flex: 1;
-  min-width: 0;
 }
 
 

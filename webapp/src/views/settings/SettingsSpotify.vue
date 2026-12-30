@@ -1,5 +1,5 @@
 <template>
-  <section id="import" class="settings-section">
+  <section id="spotify" class="settings-section">
     <div class="section-header">
       <h2>
         <Radio :size="18" class="sp-icon" />

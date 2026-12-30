@@ -650,7 +650,6 @@ const handleAlbumContextMenu = (album, event) => {
   }
 
   .feed-card:hover .feed-card-cover {
-    transform: translateY(-4px);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
   }
 }

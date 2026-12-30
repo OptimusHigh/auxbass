@@ -6,7 +6,7 @@
         <div class="header-left">
           <Music :size="18" class="header-icon" />
           <h3 class="result-title">Треки</h3>
-          <span class="result-count">{{ totalTracksCount }}</span>
+          <span class="neu-count">{{ totalTracksCount }}</span>
         </div>
         <button 
           v-if="totalTracksCount > topTracks.length" 
@@ -42,7 +42,7 @@
         <div class="header-left">
           <span class="sc-badge">SC</span>
           <h3 class="result-title">SoundCloud (Найдено в мире)</h3>
-          <span class="result-count">{{ soundcloudResults.length }}</span>
+          <span class="neu-count">{{ soundcloudResults.length }}</span>
         </div>
         <button 
           v-if="soundcloudResults.length > 5" 
@@ -76,7 +76,7 @@
         <div class="header-left">
           <span class="ym-badge">YM</span>
           <h3 class="result-title">Яндекс Музыка (Каталог)</h3>
-          <span class="result-count">{{ yandexResults.length }}</span>
+          <span class="neu-count">{{ yandexResults.length }}</span>
         </div>
         <button 
           v-if="yandexResults.length > 5" 
@@ -110,7 +110,7 @@
         <div class="header-left">
           <span class="sp-badge">SP</span>
           <h3 class="result-title">Spotify (Каталог)</h3>
-          <span class="result-count">{{ spotifyResults.length }}</span>
+          <span class="neu-count">{{ spotifyResults.length }}</span>
         </div>
         <button 
           v-if="spotifyResults.length > 5" 
@@ -144,7 +144,7 @@
         <div class="header-left">
           <span class="yt-badge">YT</span>
           <h3 class="result-title">YouTube Music (Каталог)</h3>
-          <span class="result-count">{{ youtubeResults.length }}</span>
+          <span class="neu-count">{{ youtubeResults.length }}</span>
         </div>
         <button 
           v-if="youtubeResults.length > 5" 
@@ -178,7 +178,7 @@
         <div class="header-left">
           <Users :size="18" class="header-icon" />
           <h3 class="result-title">Артисты</h3>
-          <span class="result-count">{{ artistsResults.length }}</span>
+          <span class="neu-count">{{ artistsResults.length }}</span>
         </div>
         <button 
           v-if="artistsResults.length > 6" 
@@ -225,7 +225,7 @@
         <div class="header-left">
           <Disc3 :size="18" class="header-icon" />
           <h3 class="result-title">Альбомы</h3>
-          <span class="result-count">{{ albumsResults.length }}</span>
+          <span class="neu-count">{{ albumsResults.length }}</span>
         </div>
         <button 
           v-if="albumsResults.length > 6" 
@@ -268,7 +268,7 @@
         <div class="header-left">
           <Folder :size="18" class="header-icon" />
           <h3 class="result-title">Плейлисты</h3>
-          <span class="result-count">{{ playlistsResults.length }}</span>
+          <span class="neu-count">{{ playlistsResults.length }}</span>
         </div>
         <button 
           v-if="playlistsResults.length > 6" 
@@ -443,26 +443,6 @@ const getPlaylistCoverStyle = (playlist) => {
   min-width: 0;
 }
 
-.result-count,
-.section-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 2px 8px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-0, #0d0d0d);
-  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text-2, #b3b3b3);
-  flex-shrink: 0;
-}
-
 .section-view-all {
   display: inline-flex;
   align-items: center;
@@ -490,7 +470,6 @@ const getPlaylistCoverStyle = (playlist) => {
 .section-view-all:hover {
   color: var(--c-accent, #1db954);
   background: var(--c-bg-3, #222222);
-  transform: translateX(2px);
 }
 
 .section-view-all:active {
@@ -589,10 +568,6 @@ const getPlaylistCoverStyle = (playlist) => {
     flex: 0 0 156px;
     width: 156px;
   }
-}
-
-.feed-card:hover {
-  transform: translateY(-2px);
 }
 
 .feed-card:active {

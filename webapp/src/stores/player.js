@@ -651,6 +651,12 @@ export const usePlayerStore = defineStore('player', () => {
 
     initAudioContext()
     connectEnhancer(audio.value)
+    _updateEnhancer({
+      enabled: enhancerEnabled.value,
+      bass: bassGain.value,
+      treble: trebleGain.value,
+      autoGain: autoGain.value,
+    })
 
     setupMediaSession(_msActions())
 

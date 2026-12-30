@@ -787,7 +787,6 @@ const getSpotifyUrl = (acc) => {
 
 .hero-ext-badge:hover {
   background: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
   color: var(--c-text-1, #fff);
   text-decoration: none;
 }
@@ -977,7 +976,6 @@ const getSpotifyUrl = (acc) => {
 .panel-stat-cell:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
 }
 
 .panel-stat-cell.active-metric {
@@ -1024,7 +1022,6 @@ const getSpotifyUrl = (acc) => {
 .panel-stat-cell.panel-stat-action:hover {
   background: rgba(29, 185, 84, 0.16);
   border-color: rgba(29, 185, 84, 0.45);
-  transform: translateY(-1px);
 }
 
 .panel-stat-cell .action-text {

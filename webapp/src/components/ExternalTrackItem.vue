@@ -204,7 +204,6 @@ onUnmounted(() => {
 .sc-track-item:hover {
   background: rgba(255, 85, 0, 0.08);
   border-color: rgba(255, 85, 0, 0.25);
-  transform: translateX(2px);
 }
 
 .sc-track-item.sp-item:hover {

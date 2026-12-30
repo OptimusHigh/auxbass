@@ -415,7 +415,6 @@ const handleDirectInstall = () => {
 
 .pwa-primary-action-btn:hover {
   background: var(--c-accent-light, #1ed760);
-  transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(29, 185, 84, 0.45);
 }
 

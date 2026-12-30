@@ -165,7 +165,6 @@ const handleClick = (e) => {
   box-shadow: 
     4px 4px 12px var(--sh-dark),
     -2px -2px 6px var(--sh-light);
-  transform: translateY(-2px);
 }
 
 .playlist-card:active {

@@ -687,7 +687,6 @@ onUnmounted(() => {
 .quick-card:hover {
   background: var(--c-bg-3, #222222);
   border-color: rgba(255, 255, 255, 0.08);
-  transform: translateY(-2px);
   box-shadow: 5px 6px 14px var(--sh-dark, rgba(0, 0, 0, 0.6)), -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.03));
 }
 
@@ -948,7 +947,6 @@ onUnmounted(() => {
   background: var(--c-bg-3, #222222);
   border-color: rgba(255, 255, 255, 0.1);
   color: var(--c-accent, #1db954);
-  transform: translateY(-1px);
   box-shadow: 3px 3px 8px var(--sh-dark, rgba(0, 0, 0, 0.55)), -1px -1px 3px var(--sh-light, rgba(255, 255, 255, 0.03));
 }
 
@@ -1014,7 +1012,6 @@ onUnmounted(() => {
 }
 
 .recap-banner:hover {
-  transform: translateY(-2px);
   box-shadow: 6px 6px 14px var(--sh-dark), -3px -3px 8px var(--sh-light), 0 0 14px var(--c-accent-glow);
 }
 
@@ -1108,7 +1105,6 @@ onUnmounted(() => {
   }
 
   .feed-card:hover .feed-card-cover {
-    transform: translateY(-4px);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
   }
 }
@@ -1307,7 +1303,6 @@ onUnmounted(() => {
 
 .discovery-btn:hover {
   background: rgba(139, 92, 246, 0.35);
-  transform: translateY(-1px);
 }
 
 .discovery-btn:active {

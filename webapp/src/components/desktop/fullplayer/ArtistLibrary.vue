@@ -271,7 +271,6 @@ const formatTime = (seconds) => {
 
 .artist-track-item:hover {
   background: var(--c-bg-3);
-  transform: translateX(3px);
   border-color: rgba(255, 255, 255, 0.06);
 }
 

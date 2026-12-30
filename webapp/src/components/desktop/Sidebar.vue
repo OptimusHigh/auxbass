@@ -222,10 +222,10 @@
           aria-label="Свернуть сайдбар"
         >
           <div class="logo-icon">
-            <svg class="logo-note" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <svg class="logo-note" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
             </svg>
-            <ChevronLeft class="logo-chevron" :size="20" stroke-width="2.5" />
+            <ChevronLeft class="logo-chevron" :size="18" stroke-width="2.5" />
           </div>
         </button>
         <span 
@@ -235,24 +235,12 @@
         >
           {{ authStore.appName || 'auxbassbot' }}
         </span>
-
-        <div 
-          v-if="authStore.user" 
-          class="header-avatar clickable" 
-          @click="goToMyProfile"
-          title="Мой профиль"
-        >
-          <span class="header-avatar-badge">
-            <img v-if="authStore.userAvatarUrl" :src="authStore.userAvatarUrl" class="sidebar-avatar-img" />
-            <template v-else>{{ userInitials }}</template>
-          </span>
-        </div>
       </div>
 
       <!-- Main Navigation -->
       <nav class="sidebar-nav">
         <router-link to="/" class="nav-item" :class="{ active: isActiveExact('/') }">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
           </svg>
           <span>Главная</span>
@@ -264,99 +252,102 @@
           :class="{ active: isActive('/search') }"
           @click="onSearchClick"
         >
-          <Search :size="22" />
+          <Search :size="20" />
           <span>Поиск</span>
         </router-link>
 
-        <!-- Library Root -->
+        <!-- Library Group -->
         <div 
-          class="nav-item clickable" 
+          class="section-header clickable nav-group-header" 
           :class="{ active: route.name === 'library' && (!route.query.tab || route.query.tab === 'overview') }"
           @click="goToLibraryTab('overview')"
+          title="Открыть обзор медиатеки"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"></path>
-          </svg>
-          <span>Библиотека</span>
+          <span>Медиатека</span>
         </div>
 
-        <!-- Library Sub-links -->
-        <div class="sidebar-subnav">
+        <div class="sidebar-group-list">
           <div
-            class="nav-subitem clickable"
+            class="nav-item clickable"
             :class="{ active: route.name === 'library' && route.query.tab === 'tracks' }"
             @click="goToLibraryTab('tracks')"
             title="Все треки медиатеки"
           >
-            <Music :size="15" />
+            <Music :size="18" />
             <span>Все треки</span>
-            <span v-if="libraryStore.total || libraryStore.tracks?.length" class="neu-count">{{ libraryStore.total || libraryStore.tracks.length }}</span>
+            <span v-if="libraryStore.libraryTotal > 0" class="neu-count" :class="{ 'accent-count': route.name === 'library' && route.query.tab === 'tracks' }">{{ formatGroupedCount(libraryStore.libraryTotal) }}</span>
           </div>
 
           <div
-            class="nav-subitem clickable"
+            class="nav-item clickable"
             :class="{ active: route.name === 'library' && route.query.tab === 'playlists' }"
             @click="goToLibraryTab('playlists')"
             title="Плейлисты"
           >
-            <ListMusic :size="15" />
+            <ListMusic :size="18" />
             <span>Плейлисты</span>
           </div>
 
           <div
-            class="nav-subitem clickable"
+            class="nav-item clickable"
             :class="{ active: route.name === 'library' && route.query.tab === 'artists' }"
             @click="goToLibraryTab('artists')"
             title="Исполнители"
           >
-            <Mic2 :size="15" />
+            <Mic2 :size="18" />
             <span>Артисты</span>
           </div>
 
           <div
-            class="nav-subitem clickable"
+            class="nav-item clickable"
             :class="{ active: route.name === 'library' && route.query.tab === 'albums' }"
             @click="goToLibraryTab('albums')"
             title="Альбомы"
           >
-            <Disc3 :size="15" />
+            <Disc3 :size="18" />
             <span>Альбомы</span>
           </div>
+
+          <router-link 
+            to="/liked" 
+            class="nav-item" 
+            :class="{ active: isActive('/liked') }"
+            title="Любимые треки"
+          >
+            <Heart :size="18" :fill="isActive('/liked') ? 'currentColor' : 'none'" />
+            <span>Любимые треки</span>
+            <span v-if="likedCount > 0" class="neu-count" :class="{ 'accent-count': isActive('/liked') }">{{ formatGroupedCount(likedCount) }}</span>
+          </router-link>
+
+          <router-link 
+            to="/downloaded" 
+            class="nav-item" 
+            :class="{ active: isActive('/downloaded') }"
+            title="Сохранённые треки (оффлайн-кэш)"
+          >
+            <FolderDown :size="18" />
+            <span>Скачанные</span>
+            <span v-if="cachedTracksCount > 0" class="neu-count" :class="{ 'accent-count': isActive('/downloaded') }">{{ formatGroupedCount(cachedTracksCount) }}</span>
+          </router-link>
         </div>
 
-        <!-- Liked Tracks / Любимые треки -->
-        <router-link 
-          to="/liked" 
-          class="nav-item liked-highlight-item" 
-          :class="{ active: isActive('/liked') }"
-          title="Любимые треки"
-        >
-          <Heart :size="20" :fill="isActive('/liked') ? 'currentColor' : 'none'" />
-          <span>Любимые треки</span>
-          <span v-if="likedCount > 0" class="neu-count">{{ likedCount }}</span>
-        </router-link>
-
-        <router-link to="/friends" class="nav-item" :class="{ active: isActive('/friends') }">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
-          </svg>
-          <span>Подписки</span>
-        </router-link>
-
-        <!-- Import Root Item -->
-        <router-link 
-          to="/settings#import" 
-          class="nav-item" 
-          :class="{ active: isImportActive }"
-          @click="handleImportClick"
-          title="Импорт"
-        >
-          <Upload :size="20" />
+        <!-- Import Group -->
+        <div class="section-header nav-group-header">
           <span>Импорт</span>
-        </router-link>
+        </div>
 
-        <!-- Import Sub-links -->
-        <div v-if="hasImportSubitems" class="sidebar-subnav">
+        <div class="sidebar-group-list">
+          <router-link 
+            to="/settings#import" 
+            class="nav-item" 
+            :class="{ active: isImportActive }"
+            @click="handleImportClick"
+            title="Импорт музыки"
+          >
+            <Upload :size="18" />
+            <span>Импорт треков</span>
+          </router-link>
+
           <!-- SoundCloud Subitem -->
           <div 
             v-if="externalAccountsStore.isScConnected"
@@ -368,7 +359,7 @@
             <Radio :size="15" />
             <span>SoundCloud</span>
             <span v-if="externalAccountsStore.scAccount?.likes_count" class="neu-count" title="Количество лайков">
-              {{ externalAccountsStore.scAccount.likes_count }}
+              {{ formatGroupedCount(externalAccountsStore.scAccount.likes_count) }}
             </span>
           </div>
 
@@ -383,7 +374,7 @@
             <Music :size="15" />
             <span>Яндекс Музыка</span>
             <span v-if="externalAccountsStore.ymAccount?.likes_count" class="neu-count" title="Количество лайков">
-              {{ externalAccountsStore.ymAccount.likes_count }}
+              {{ formatGroupedCount(externalAccountsStore.ymAccount.likes_count) }}
             </span>
           </div>
 
@@ -398,7 +389,7 @@
           >
             <FileSpreadsheet :size="15" class="subitem-icon" />
             <span class="file-name-subitem">{{ formatImportFilename(file.filename) }}</span>
-            <span v-if="file.total_tracks" class="neu-count" title="Количество треков">{{ file.total_tracks }}</span>
+            <span v-if="file.total_tracks" class="neu-count" title="Количество треков">{{ formatGroupedCount(file.total_tracks) }}</span>
             <button 
               class="subitem-delete-btn"
               @click.stop="promptDeleteImportFile(file)"
@@ -417,6 +408,13 @@
           <span>Сообщества</span>
           <span v-if="communitiesList.length" class="neu-count">{{ communitiesList.length }}</span>
         </div>
+
+        <router-link to="/friends" class="nav-item subscriptions-link" :class="{ active: isActive('/friends') && route.query.tab !== 'communities' }">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+          </svg>
+          <span>Подписки</span>
+        </router-link>
 
         <div v-if="displayedCommunities.length > 0" class="playlists-list communities-list">
           <div
@@ -511,7 +509,7 @@
         </div>
       </div>
 
-      <!-- User Section (bottom) -->
+      <!-- User Section (strictly single profile placement at bottom) -->
       <div class="sidebar-footer">
         <div 
           class="user-info clickable" 
@@ -534,17 +532,9 @@
               <span class="import-pulsing-dot"></span>
               <span class="import-label">Импорт {{ tasksStore.overallProgress }}%</span>
             </span>
+            <span v-else-if="authStore.user?.username" class="user-handle-sub">@{{ authStore.user.username }}</span>
           </div>
         </div>
-        <router-link 
-          to="/downloaded" 
-          class="footer-btn saved-btn" 
-          :class="{ active: isActive('/downloaded') }"
-          :title="cachedTracksCount > 0 ? `Сохранённые треки (${cachedTracksCount})` : 'Сохранённые треки'"
-        >
-          <FolderDown :size="18" />
-          <span v-if="cachedTracksCount > 0" class="footer-badge">{{ formatRailCount(cachedTracksCount) }}</span>
-        </router-link>
         <router-link 
           to="/settings#profile" 
           class="footer-btn settings-btn" 
@@ -626,6 +616,11 @@ const formatRailCount = (count) => {
   if (count > 999) return `${(count / 1000).toFixed(0)}k`
   if (count > 99) return '99+'
   return count.toString()
+}
+
+const formatGroupedCount = (count) => {
+  if (!count && count !== 0) return ''
+  return Number(count).toLocaleString('ru-RU')
 }
 
 const updateCachedStats = async () => {

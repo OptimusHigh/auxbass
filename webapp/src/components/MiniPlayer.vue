@@ -357,48 +357,39 @@ const formatTime = (seconds) => {
    ═══════════════════════════════════════════════════════════ */
 
 .mini-player {
-  --lcd-dot-inactive: rgba(77, 195, 255, 0.16);
-  --lcd-text: #4DC3FF;
-  --lcd-text-glow: rgba(77, 195, 255, 0.6);
+  --lcd-dot-inactive: var(--c-accent-tint, rgba(34, 197, 94, 0.14));
+  --lcd-text: var(--c-accent-light, #00E676);
+  --lcd-text-glow: var(--c-accent-glow, rgba(0, 230, 118, 0.45));
   display: flex;
   align-items: center;
   margin: 4px 10px 6px;
   padding: 6px;
-  background: linear-gradient(180deg, rgba(24, 27, 34, 0.92) 0%, rgba(18, 20, 26, 0.96) 100%);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: var(--chassis-bg, linear-gradient(180deg, #1E2220 0%, #141715 100%));
   border-radius: var(--r-xl);
   cursor: pointer;
   overflow: visible;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
-  box-shadow: 
-    6px 6px 18px var(--sh-dark),
-    -3px -3px 8px var(--sh-light),
-    inset 0 1px 1px rgba(255, 255, 255, 0.08);
-  border: var(--border-neu);
-  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .mini-player:active:not([style*="translate"]) {
-  transform: scale(0.98);
-  box-shadow: 
-    inset 2px 2px 6px var(--sh-inset-dark),
-    inset -1px -1px 3px var(--sh-inset-light);
+  transform: scale(0.985);
 }
 
-/* ─── LCD Screen - Nokia XpressMusic Style ─── */
+/* ─── VFD / LCD Screen ─── */
 .lcd-screen {
   flex: 1;
-  background: linear-gradient(180deg, rgba(8, 16, 24, 0.85) 0%, rgba(4, 10, 16, 0.95) 100%);
+  background: var(--vfd-bg, #060A07);
   border-radius: var(--r-md);
   padding: 10px 12px;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  border: 1px solid rgba(77, 195, 255, 0.15);
-  box-shadow: 
-    inset 0 2px 10px rgba(0, 0, 0, 0.8),
+  font-family: var(--font-sans);
+  border: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.22));
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.85),
     0 1px 0 rgba(255, 255, 255, 0.05);
   min-width: 0;
   position: relative;

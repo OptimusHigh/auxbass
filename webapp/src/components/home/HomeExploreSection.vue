@@ -563,7 +563,6 @@ onMounted(() => {
 .mood-pill:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
 }
 
 .mood-pill:hover .mood-play-icon {
@@ -649,7 +648,6 @@ onMounted(() => {
 }
 
 .genre-card:hover {
-  transform: translateY(-3px);
   box-shadow: 
     8px 8px 20px rgba(0, 0, 0, 0.7),
     -3px -3px 8px rgba(255, 255, 255, 0.06),
@@ -796,7 +794,6 @@ onMounted(() => {
   background: rgba(0, 0, 0, 0.65);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.35);
-  transform: translateY(-1px);
 }
 
 .catalog-btn-text {
@@ -916,7 +913,6 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.18);
   color: #fff;
-  transform: translateY(-1px);
 }
 
 .tag-chip-prefix {

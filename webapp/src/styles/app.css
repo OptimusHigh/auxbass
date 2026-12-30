@@ -46,8 +46,7 @@
   .app.desktop-layout .oneui-header { padding: 16px var(--content-padding, 24px); background: transparent; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
   .app.desktop-layout .header-title-main { font-size: 28px; }
   .app.desktop-layout .library { padding: 0 var(--content-padding, 24px); }
-  .app.desktop-layout .track-item { border-radius: 8px; margin-bottom: 2px; }
-  .app.desktop-layout .track-item:hover { background: rgba(255, 255, 255, 0.1); }
+  .app.desktop-layout .track-item { border-radius: var(--r-sm); }
   .app.desktop-layout .feed-section-title { font-size: 24px; margin-bottom: 20px; }
   .app.desktop-layout .quick-grid { gap: 16px; }
   .app.desktop-layout .quick-item { padding: 16px; border-radius: 8px; }

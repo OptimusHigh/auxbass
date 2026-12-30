@@ -539,36 +539,35 @@ watch(
   gap: 2px;
 }
 
-/* Full tracklist item styles (matching TrackItem.vue) */
+/* Full tracklist item styles (Clean Dark Utility) */
 .tracklist-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 58px 36px;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  margin: 4px 0;
-  border-radius: var(--r-md);
+  gap: 12px;
+  height: 54px;
+  padding: 6px 12px;
+  margin: 0;
+  border-radius: var(--r-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.14s ease;
   background: transparent;
 }
 
 .tracklist-item:hover {
-  background: var(--c-bg-3);
+  background: var(--c-bg-2);
 }
 
 .tracklist-item:active {
-  transform: scale(0.98);
+  background: var(--c-bg-3);
 }
 
 .tracklist-item.playing {
-  background: var(--c-bg-3);
-  box-shadow: 
-    inset 2px 2px 4px var(--sh-inset-dark),
-    inset -1px -1px 3px var(--sh-inset-light);
+  background: var(--c-accent-tint);
 }
 
 .tracklist-item.playing .track-title {
-  color: var(--c-accent);
+  color: var(--c-accent-light);
 }
 
 .tracklist-item.missing {
@@ -682,7 +681,6 @@ watch(
 }
 
 .primary-btn:hover {
-  transform: translateY(-1px);
   opacity: 0.95;
 }
 

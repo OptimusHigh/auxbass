@@ -211,7 +211,6 @@ const formatTime = (seconds) => {
 .crate-row:hover {
   background: #1a1d25;
   border-color: #2b303d;
-  transform: translateX(2px);
 }
 
 .crate-row.is-deck-loaded {

@@ -68,49 +68,49 @@ const toggleOrder = () => {
 
 .sort-buttons {
   display: flex;
-  height: 40px;
-  border-radius: var(--r-full);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
   overflow: hidden;
 }
 
 .sort-btn {
-  height: 40px;
-  width: 40px;
+  height: 36px;
+  width: 36px;
   padding: 0;
   border: none;
   background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--c-text-2);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
   position: relative;
 }
 
 .sort-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--c-bg-3);
+  color: var(--c-text-1);
 }
 
 .sort-btn:hover .chip-icon {
-  color: var(--c-accent, #1db954);
+  color: var(--c-accent);
 }
 
 .sort-btn:active {
-  background: rgba(255, 255, 255, 0.15);
-  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.2);
+  background: var(--c-bg-4);
 }
 
 .mode-btn::after {
   content: '';
   position: absolute;
-  top: 10px;
-  bottom: 10px;
+  top: 8px;
+  bottom: 8px;
   right: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .chip-icon {

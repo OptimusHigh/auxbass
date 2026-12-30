@@ -48,8 +48,8 @@ const dismiss = () => {
   top: 0;
   left: 0;
   right: 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--c-accent-dark) 0%, var(--c-accent) 100%);
+  color: var(--c-accent-text);
   padding: 12px 16px;
   padding-top: calc(12px + env(safe-area-inset-top, 0));
   z-index: 10001;

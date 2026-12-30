@@ -124,20 +124,26 @@
     </div>
 
     <!-- Track list -->
-    <div class="track-list" v-if="filteredTracks.length">
-      <TrackItem
-        v-for="(track, index) in filteredTracks"
-        :key="track.id"
-        :track="track"
-        :isPlaying="playerStore.currentTrack?.id === track.id"
-        :isLiked="track.is_liked"
-        @click="playTrack(track, index)"
-        @like="handleLikeTrack(track)"
-        @menu="(e) => openMenu('track', track, `playlist:${playlist.id}`, e)"
-        @download="handleDirectDownload(track)"
-        @hdNotice="handleHdNotice"
-      />
-    </div>
+    <template v-if="filteredTracks.length">
+      <TrackTableHeader />
+      <div class="track-list">
+        <TrackItem
+          v-for="(track, index) in filteredTracks"
+          :key="track.id"
+          :track="track"
+          :trackNumber="index + 1"
+          :isPlaying="playerStore.currentTrack?.id === track.id"
+          :isActive="playerStore.isPlaying && playerStore.currentTrack?.id === track.id"
+          :isLiked="track.is_liked"
+          :showAlbum="true"
+          @click="playTrack(track, index)"
+          @like="handleLikeTrack(track)"
+          @menu="(e) => openMenu('track', track, `playlist:${playlist.id}`, e)"
+          @download="handleDirectDownload(track)"
+          @hdNotice="handleHdNotice"
+        />
+      </div>
+    </template>
 
     <!-- Empty search inside playlist -->
     <div v-else-if="searchQuery" class="empty-state search-empty">
@@ -186,6 +192,7 @@ import { useUIStore } from '@/stores/ui'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useTrackActions, usePlaybackActions, useTrackSync, useShare } from '@/composables'
 import TrackItem from '@/components/TrackItem.vue'
+import TrackTableHeader from '@/components/TrackTableHeader.vue'
 import TagChips from '@/components/TagChips.vue'
 import EditPlaylistModal from '@/components/EditPlaylistModal.vue'
 import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'

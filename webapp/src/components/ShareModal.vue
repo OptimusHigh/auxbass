@@ -376,7 +376,6 @@ const copyInlineCommand = async () => {
 .share-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.12);
-  transform: translateY(-1px);
 }
 
 .share-btn:active {

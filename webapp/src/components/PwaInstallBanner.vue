@@ -122,7 +122,6 @@ const handleCardClick = () => {
 }
 
 .pwa-banner-card:hover {
-  transform: translateY(-2px);
   border-color: rgba(29, 185, 84, 0.4);
   box-shadow: 
     0 16px 40px rgba(0, 0, 0, 0.65),

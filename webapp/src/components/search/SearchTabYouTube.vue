@@ -5,7 +5,7 @@
       <span class="section-title">
         <span class="yt-badge">YT</span> YouTube Music (Глобальный поиск)
       </span>
-      <span class="section-count">{{ youtubeResults.length }}</span>
+      <span class="neu-count">{{ youtubeResults.length }}</span>
     </div>
 
     <!-- Loading Indicator -->
@@ -117,24 +117,6 @@ const isTrackInLibrary = (item) => {
   letter-spacing: -0.01em;
 }
 
-.section-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 2px 8px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-0, #0d0d0d);
-  border: var(--border-neu-inset, 1px solid rgba(0, 0, 0, 0.45));
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-text-2, #b3b3b3);
-}
-
 .section-loading-indicator {
   display: flex;
   align-items: center;
@@ -188,7 +170,6 @@ const isTrackInLibrary = (item) => {
 .sc-load-more-btn:hover:not(:disabled) {
   background: #ff0033;
   color: #fff;
-  transform: translateY(-1px);
   box-shadow:
     5px 5px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
     0 4px 14px rgba(255, 0, 51, 0.35);

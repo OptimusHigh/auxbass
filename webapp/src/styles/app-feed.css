@@ -66,18 +66,18 @@
 }
 
 .quick-icon.history-icon {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
-  box-shadow: 0 3px 8px rgba(139, 92, 246, 0.3);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
+  box-shadow: 0 3px 8px var(--c-accent-glow);
 }
 
 .quick-icon.playlist-icon {
-  background: linear-gradient(135deg, var(--c-secondary) 0%, #0891b2 100%);
-  box-shadow: 0 3px 8px var(--c-secondary-glow);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
+  box-shadow: 0 3px 8px var(--c-accent-glow);
 }
 
 .quick-icon.allpl-icon {
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow: 0 3px 8px rgba(59, 130, 246, 0.3);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
+  box-shadow: 0 3px 8px var(--c-accent-glow);
 }
 
 /* ─── Feed Sections ─── */

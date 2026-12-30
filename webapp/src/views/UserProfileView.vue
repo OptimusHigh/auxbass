@@ -1143,7 +1143,6 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.08);
   color: var(--c-text-1, #fff);
   border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-1px);
 }
 
 .user-tab-btn.active {

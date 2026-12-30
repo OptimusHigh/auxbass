@@ -8,23 +8,20 @@
   width: 60px;
   height: 60px;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-light) 100%);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #000;
+  color: var(--c-accent-text);
   flex-shrink: 0;
-  box-shadow: 
-    4px 4px 8px var(--sh-dark),
-    -2px -2px 4px var(--sh-light),
-    0 0 12px var(--c-accent-glow);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
 }
 
 .liked-quick .quick-icon,
 .liked-icon {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
-  color: white;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4) !important;
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%) !important;
+  color: var(--c-accent-text);
+  box-shadow: 0 3px 10px rgba(34, 197, 94, 0.3) !important;
 }
 
 /* ─── Empty State (unified) ─── */

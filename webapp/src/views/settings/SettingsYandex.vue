@@ -668,7 +668,6 @@ onUnmounted(() => {
 
 .action-btn.ym-primary-btn:hover:not(:disabled) {
   background: linear-gradient(145deg, #ffe26a 0%, #ffcc00 100%);
-  transform: translateY(-1px);
   box-shadow:
     5px 5px 12px var(--sh-dark),
     -2px -2px 5px var(--sh-light),

@@ -1,5 +1,11 @@
 <template>
   <div class="virtual-track-list" ref="containerRef">
+    <!-- Table Header (when items exist and showHeader is enabled) -->
+    <TrackTableHeader
+      v-if="showHeader && (total > 0 || loading)"
+      :showAddToLibrary="showAddToLibrary"
+    />
+
     <!-- Initial loading skeleton (before first fetch) -->
     <div v-if="loading && total === 0" class="track-list initial-loading">
       <TrackSkeleton v-for="i in skeletonCount" :key="`init-skel-${i}`" />
@@ -54,6 +60,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useVirtualScroll } from '@/composables/useVirtualScroll'
 import TrackItem from '@/components/TrackItem.vue'
 import TrackSkeleton from '@/components/TrackSkeleton.vue'
+import TrackTableHeader from '@/components/TrackTableHeader.vue'
 import { Music } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -72,30 +79,35 @@ const props = defineProps({
     type: Number,
     default: 12
   },
-  // Item height in px (TrackItem is 64px)
+  // Item height in px (TrackItem is 58px)
   itemHeight: {
     type: Number,
-    default: 64
+    default: 58
   },
   // Gap between track items
   gap: {
     type: Number,
-    default: 4
+    default: 2
   },
   // Number of items to render above and below viewport
   overscan: {
     type: Number,
     default: 10
   },
+  // Show table header
+  showHeader: {
+    type: Boolean,
+    default: true
+  },
   // Show track numbers
   showTrackNumber: {
     type: Boolean,
-    default: false
+    default: true
   },
   // Show album info in track item
   showAlbum: {
     type: Boolean,
-    default: false
+    default: true
   },
   // Show add to library button
   showAddToLibrary: {
@@ -263,7 +275,7 @@ defineExpose({
 .track-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .initial-loading {

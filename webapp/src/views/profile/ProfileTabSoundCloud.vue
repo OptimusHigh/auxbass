@@ -460,7 +460,6 @@ defineExpose({ scPlaylistTracks, openScPlaylist, closeScPlaylist })
   background: rgba(255, 255, 255, 0.08);
   color: var(--c-text-1, #fff);
   border-color: rgba(255, 255, 255, 0.16);
-  transform: translateY(-1px);
 }
 
 .sc-subtab-btn.active {
@@ -510,7 +509,6 @@ defineExpose({ scPlaylistTracks, openScPlaylist, closeScPlaylist })
   background: rgba(255, 85, 0, 0.12);
   border-color: #ff5500;
   color: #fff;
-  transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(255, 85, 0, 0.2);
 }
 
@@ -549,7 +547,6 @@ defineExpose({ scPlaylistTracks, openScPlaylist, closeScPlaylist })
 .feed-card:hover {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.1);
-  transform: translateY(-4px);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
 }
 
@@ -660,7 +657,6 @@ defineExpose({ scPlaylistTracks, openScPlaylist, closeScPlaylist })
 
 .btn-back-pill:hover {
   background: rgba(255, 255, 255, 0.14);
-  transform: translateX(-2px);
 }
 
 .sc-playlist-detail-meta {
@@ -734,7 +730,6 @@ defineExpose({ scPlaylistTracks, openScPlaylist, closeScPlaylist })
 
 .sc-sync-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #ff6600 0%, #dd4400 100%);
-  transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(255, 85, 0, 0.45);
 }
 

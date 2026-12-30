@@ -975,7 +975,6 @@ const handleResetState = (event) => {
 .social-hub-header:hover {
   background: var(--c-bg-3);
   border-color: rgba(34, 197, 94, 0.3);
-  transform: translateY(-2px);
   box-shadow: 
     6px 10px 24px var(--sh-dark),
     0 0 20px rgba(34, 197, 94, 0.1);
@@ -1557,7 +1556,6 @@ const handleResetState = (event) => {
 
 .setup-btn:hover {
   background: var(--c-accent-light);
-  transform: translateY(-1px);
   box-shadow: 
     2px 4px 12px var(--sh-dark),
     0 0 16px var(--c-accent-glow);
@@ -1622,10 +1620,6 @@ const handleResetState = (event) => {
   box-shadow: 5px 5px 10px var(--sh-dark), -3px -3px 6px var(--sh-light);
   cursor: pointer;
   transition: transform 0.15s ease;
-}
-
-.community-list-card:hover {
-  transform: translateY(-2px);
 }
 
 .comm-card-avatar {

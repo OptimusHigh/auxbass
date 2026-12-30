@@ -197,7 +197,6 @@ defineExpose({
 .search-trigger-btn:hover {
   background: var(--c-bg-3, #222);
   color: var(--c-text-1, #fff);
-  transform: translateY(-1px) scale(1.05);
   box-shadow:
     5px 5px 10px var(--sh-dark, rgba(0, 0, 0, 0.5)),
     -3px -3px 6px var(--sh-light, rgba(255, 255, 255, 0.04));

@@ -521,7 +521,6 @@ const cleanDisplayTags = computed(() => {
 
 .recent-chip:hover {
   background: var(--c-bg-4, #2a2a2a);
-  transform: translateY(-1px);
 }
 
 .recent-chip:active {
@@ -657,7 +656,6 @@ const cleanDisplayTags = computed(() => {
 
 .source-card:hover {
   background: var(--c-bg-3, #222222);
-  transform: translateY(-2px);
   box-shadow:
     7px 7px 16px var(--sh-dark, rgba(0, 0, 0, 0.72)),
     -3px -3px 8px var(--sh-light, rgba(255, 255, 255, 0.055));
@@ -920,7 +918,6 @@ const cleanDisplayTags = computed(() => {
 .tag-pill-btn:hover {
   background: var(--c-bg-3, #222222);
   color: var(--c-text-1, #ffffff);
-  transform: translateY(-1px);
 }
 
 .tag-pill-btn:active {

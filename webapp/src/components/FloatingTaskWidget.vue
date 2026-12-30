@@ -185,7 +185,6 @@ const handleCancel = (jobId) => {
 }
 
 .floating-task-card:hover {
-  transform: translateY(-2px);
   border-color: rgba(255, 255, 255, 0.25);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
 }
@@ -331,7 +330,7 @@ const handleCancel = (jobId) => {
 .task-download-fill {
   width: 100%;
   height: 100%;
-  background: #38bdf8;
+  background: var(--c-accent);
   border-radius: 2px;
   transform-origin: left;
   transition: transform var(--dur-fast, 150ms) linear;
@@ -377,7 +376,7 @@ const handleCancel = (jobId) => {
   left: 0;
   width: 100%;
   height: 3px;
-  background: linear-gradient(90deg, #1db954 0%, #38bdf8 100%);
+  background: linear-gradient(90deg, var(--c-accent) 0%, var(--c-accent-light) 100%);
   transform-origin: left;
   transition: transform var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;
