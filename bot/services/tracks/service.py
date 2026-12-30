@@ -72,9 +72,20 @@ class TrackService:
         """Connect enrichment completion to album assignment and channel update"""
         async def on_enrichment_complete(track_id: int, result):
             if result.success:
-                # NOTE: Auto-creating global Album entities from enrichment is disabled.
-                # TrackEnrichment.album_name / deezer_album_id are preserved as hints for the
-                # community Album Draft Builder (/api/albums/auto-draft), so users curate albums.
+                async with get_session() as session:
+                    track = await session.get(Track, track_id)
+                    forward_src = track.forward_source_name if track else None
+                    already_in_album = await session.scalar(
+                        select(AlbumTrack.id).where(AlbumTrack.track_id == track_id).limit(1)
+                    )
+
+                # Auto-assign album if found, but NOT for SoundCloud singles/remixes
+                # or tracks already assigned to an album (e.g. Spotify album import)
+                if result.album_name and forward_src != "soundcloud" and not already_in_album:
+                    try:
+                        await album_service.auto_assign_album_from_enrichment(track_id)
+                    except Exception as e:
+                        logger.error(f"Auto album assignment failed for track {track_id}: {e}")
                 
                 # Update channel messages with new metadata
                 try:

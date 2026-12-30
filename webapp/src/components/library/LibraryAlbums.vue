@@ -35,15 +35,6 @@
         <div class="stats" v-if="virtualGridRef?.total">
           {{ virtualGridRef?.total }}
         </div>
-        <button
-          type="button"
-          class="toolbar-create-album-btn"
-          @click="showAlbumBuilder = true"
-          title="Собрать новый альбом"
-        >
-          <Plus :size="15" />
-          <span>Собрать</span>
-        </button>
       </div>
 
       <!-- Expandable Search -->
@@ -85,12 +76,6 @@
         <p v-else>{{ scope === 'global' ? 'Нет альбомов в коллекции' : 'В библиотеке нет альбомов' }}</p>
       </template>
     </VirtualGrid>
-
-    <AlbumBuilderModal
-      :show="showAlbumBuilder"
-      @close="showAlbumBuilder = false"
-      @saved="onAlbumCreated"
-    />
   </div>
 </template>
 
@@ -104,9 +89,8 @@ import SortChips from '@/components/SortChips.vue'
 import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import VirtualGrid from '@/components/VirtualGrid.vue'
 import InfoBanner from '@/components/InfoBanner.vue'
-import AlbumBuilderModal from '@/components/AlbumBuilderModal.vue'
 import api from '@/api/client'
-import { Disc3, Search, ChevronLeft, Plus } from 'lucide-vue-next'
+import { Disc3, Search, ChevronLeft } from 'lucide-vue-next'
 
 // Universal context menu
 const { openMenu } = useContextMenu()
@@ -187,11 +171,6 @@ const goToGlobalSearch = () => {
 const router = useRouter()
 const playerStore = usePlayerStore()
 const virtualGridRef = ref(null)
-const showAlbumBuilder = ref(false)
-
-const onAlbumCreated = () => {
-  virtualGridRef.value?.reset()
-}
 
 // Sort state (persisted to localStorage) - separate key per scope
 const sortStorageKey = computed(() => 
@@ -332,28 +311,6 @@ defineExpose({
 
 .library-toolbar.search-active {
   justify-content: stretch;
-}
-
-.toolbar-create-album-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: var(--r-full, 9999px);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  background: rgba(34, 197, 94, 0.12);
-  color: var(--c-accent);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.toolbar-create-album-btn:hover {
-  background: rgba(34, 197, 94, 0.22);
-}
-
-.toolbar-create-album-btn:active {
-  transform: scale(0.96);
 }
 
 .toolbar-title {

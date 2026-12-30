@@ -21,6 +21,8 @@ export {
   getCoverUrl,
   getCoverSrcSet,
   pluralize,
+  pluralizeRu,
+  formatCountRu,
   formatTrackCount
 } from './formatters'
 

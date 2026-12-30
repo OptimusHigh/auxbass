@@ -609,6 +609,28 @@ export function pluralize(count, one, few, many) {
 }
 
 /**
+ * Русское склонение существительных (принимает 3 формы массивом или 3 аргумента)
+ * @param {number} count
+ * @param {string|string[]} oneOrForms
+ * @param {string} [few]
+ * @param {string} [many]
+ * @returns {string}
+ */
+export function pluralizeRu(count, oneOrForms, few, many) {
+  const forms = Array.isArray(oneOrForms) ? oneOrForms : [oneOrForms, few, many]
+  return pluralize(count, forms[0], forms[1], forms[2])
+}
+
+/**
+ * Форматирование числа с пробелом разрядов (4 267)
+ * @param {number} count
+ * @returns {string}
+ */
+export function formatCountRu(count) {
+  return Math.max(0, Math.floor(Number(count) || 0)).toLocaleString('ru-RU')
+}
+
+/**
  * Форматирование количества треков с правильным склонением
  * Пример: "1 трек", "2 трека", "5 треков", "21 трек"
  * @param {number} count - Количество треков
@@ -616,5 +638,5 @@ export function pluralize(count, one, few, many) {
  */
 export function formatTrackCount(count) {
   const num = Number(count) || 0
-  return `${num} ${pluralize(num, 'трек', 'трека', 'треков')}`
+  return `${formatCountRu(num)} ${pluralize(num, 'трек', 'трека', 'треков')}`
 }

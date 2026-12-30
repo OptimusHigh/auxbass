@@ -573,6 +573,10 @@
 .text-primary { color: var(--c-text-1); }
 .text-secondary { color: var(--c-text-2); }
 .tabular-nums { font-variant-numeric: tabular-nums; }
+.title-count {
+  color: var(--c-accent);
+  font-variant-numeric: tabular-nums;
+}
 .truncate {
   white-space: nowrap;
   overflow: hidden;

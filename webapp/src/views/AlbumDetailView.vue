@@ -25,20 +25,12 @@
         </div>
         <p v-else class="artist" @click="goToArtist" v-longpress="(e) => openMenu('artist', { name: album.artist }, 'album-header', e)" @contextmenu.prevent="openMenu('artist', { name: album.artist }, 'album-header', $event)">{{ album.artist }}</p>
         <p class="hero-meta">
-          <span v-if="album.kind && album.kind !== 'album'" class="album-kind-pill">{{ kindLabel(album.kind) }} • </span>
-          <span v-if="album.status === 'draft'" class="album-draft-pill">Черновик • </span>
           <span v-if="album.release_date">{{ formatYear(album.release_date) }} • </span>
           <span v-if="album.total_tracks">
             {{ Math.min(album.track_count, album.total_tracks) }}/{{ album.total_tracks }} треков
           </span>
           <span v-else>{{ album.track_count }} треков</span>
         </p>
-        <!-- Curator badge & custom description -->
-        <div v-if="album.creator" class="curator-banner" @click="router.push(`/user/${album.creator.id}`)">
-          <img v-if="album.creator.avatar_url" :src="getCoverUrl(album.creator.avatar_url, CoverSize.SMALL)" class="curator-mini-avatar" alt="" />
-          <span>Сборка от <strong>{{ album.creator.display_name }}</strong></span>
-        </div>
-        <p v-if="album.description" class="album-description">{{ album.description }}</p>
         <!-- Album tags from enrichment -->
         <TagChips
           v-if="album.tags?.length"
@@ -69,39 +61,12 @@
         <button class="action-btn share-btn" @click="handleShareAlbum" title="Поделиться">
           <Share2 :size="18" />
         </button>
-        <button
-          v-if="album.status !== 'draft'"
-          class="action-btn vote-btn"
-          :class="{ active: album.is_upvoted }"
-          @click="handleVote"
-          title="Поддержать сборку"
-        >
-          <ThumbsUp :size="16" />
-          <span v-if="album.upvotes_count > 0" class="vote-cnt">{{ album.upvotes_count }}</span>
-        </button>
-        <button
-          v-if="album.is_owner"
-          class="action-btn edit-album-btn"
-          @click="showBuilder = true"
-          title="Редактировать сборку"
-        >
-          <Pencil :size="16" />
-        </button>
-        <button
-          v-else
-          class="action-btn fork-album-btn"
-          @click="handleFork"
-          :disabled="forking"
-          title="Сделать свою версию (Fork)"
-        >
-          <GitFork :size="16" />
-        </button>
       </div>
     </div>
 
-    <!-- Track list - show full_tracklist if available (ghost slots + bound tracks), otherwise just tracks -->
+    <!-- Track list - show full_tracklist if available, otherwise just user's tracks -->
     <div class="track-list">
-      <!-- Full tracklist mode: shows all album slots (bound or ghost) -->
+      <!-- Full tracklist mode: shows all album tracks with availability status -->
       <template v-if="album.full_tracklist && album.full_tracklist.length">
         <div
           v-for="item in album.full_tracklist"
@@ -135,16 +100,6 @@
           
           <span class="track-duration">{{ formatDuration(item.track?.duration || item.duration) }}</span>
           
-          <!-- Replace / bind another track to this slot -->
-          <button
-            v-if="item.track"
-            class="slot-edit-btn"
-            @click.stop="openSlotPicker(item)"
-            title="Подобрать другой трек на эту позицию"
-          >
-            <Pencil :size="13" />
-          </button>
-
           <!-- Add to library button for tracks not in user's library -->
           <button
             v-if="item.track && !item.in_library"
@@ -158,40 +113,19 @@
           <span v-else-if="item.track && item.in_library" class="in-library-indicator">
             <Check :size="14" />
           </span>
-          <!-- Ghost slot button - open candidate picker directly -->
+          <!-- Missing track button - track not in database -->
           <button
             v-else-if="!item.track"
-            class="add-btn ghost-slot-btn"
-            @click.stop="openSlotPicker(item)"
-            title="Подобрать трек на эту позицию"
+            class="add-btn"
+            @click.stop="handleMissingTrack(item)"
+            title="Найти трек"
           >
-            <Search :size="14" />
+            <Plus :size="14" />
           </button>
           <!-- Playing indicator -->
           <span v-if="playerStore.currentTrack?.id === item.track_id" class="playing-indicator">
             <Music :size="14" />
           </span>
-        </div>
-
-        <!-- Inline add new ghost slot -->
-        <div class="add-slot-inline">
-          <input
-            v-model="newSlotTitle"
-            type="text"
-            class="add-slot-input"
-            placeholder="+ Добавить позицию в треклист (например: Bonus Track / Live Intro)..."
-            @keyup.enter="handleAddGhostSlot"
-          />
-          <button
-            v-if="newSlotTitle.trim()"
-            type="button"
-            class="add-slot-submit"
-            @click="handleAddGhostSlot"
-            :disabled="addingSlot"
-          >
-            <Plus :size="14" />
-            <span>Добавить слот</span>
-          </button>
         </div>
       </template>
       
@@ -254,24 +188,6 @@
         <button class="close-btn" @click="closeMissingModal"><X :size="20" /></button>
       </div>
     </div>
-
-    <AlbumBuilderModal
-      :show="showBuilder"
-      :initialArtist="album.artist"
-      :initialAlbum="album"
-      @close="showBuilder = false"
-      @saved="onBuilderSaved"
-      @deleted="onBuilderDeleted"
-    />
-
-    <GhostSlotPickerModal
-      :show="showSlotPicker"
-      :albumId="album.id"
-      :albumArtist="album.artist"
-      :slot="activeSlotItem"
-      @close="showSlotPicker = false"
-      @updated="onSlotUpdated"
-    />
   </div>
 
   <div v-else-if="loading" class="loading">
@@ -300,11 +216,8 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { useTrackActions, usePlaybackActions, useTrackSync } from '@/composables'
 import TrackItem from '@/components/TrackItem.vue'
 import TagChips from '@/components/TagChips.vue'
-import AlbumBuilderModal from '@/components/AlbumBuilderModal.vue'
-import GhostSlotPickerModal from '@/components/GhostSlotPickerModal.vue'
 import api from '@/api/client'
-import { albumsApi } from '@/api/albums'
-import { Disc3, Check, Music, X, Play, Pause, Shuffle, Plus, Users, Share2, ThumbsUp, Pencil, GitFork, Search } from 'lucide-vue-next'
+import { Disc3, Check, Music, X, Play, Pause, Shuffle, Plus, Users, Share2 } from 'lucide-vue-next'
 import { splitArtists, getCoverUrl, CoverSize, formatDuration } from '@/utils/formatters'
 import { useShare } from '@/composables/useShare'
 
@@ -335,12 +248,6 @@ const handleShareAlbum = () => {
 
 const album = ref(null)
 const loading = ref(true)
-const showBuilder = ref(false)
-const forking = ref(false)
-const showSlotPicker = ref(false)
-const activeSlotItem = ref(null)
-const newSlotTitle = ref('')
-const addingSlot = ref(false)
 
 // Sync album tracks with global track events
 useTrackSync(() => album.value?.tracks)
@@ -447,39 +354,8 @@ const handleTracklistItemClick = (item) => {
     // Track exists in database - play it (works for both library and global mode)
     playTrackItem(item)
   } else {
-    // Ghost slot - open candidate picker modal with DB matches & search
-    openSlotPicker(item)
-  }
-}
-
-const openSlotPicker = (item) => {
-  activeSlotItem.value = item
-  showSlotPicker.value = true
-}
-
-const onSlotUpdated = (updatedAlbum) => {
-  if (updatedAlbum) {
-    album.value = updatedAlbum
-    if (updatedAlbum.id && String(updatedAlbum.id) !== String(route.params.id)) {
-      router.replace({ path: `/album/${updatedAlbum.id}`, query: route.query })
-    }
-  } else {
-    loadAlbum()
-  }
-}
-
-const handleAddGhostSlot = async () => {
-  const title = newSlotTitle.value.trim()
-  if (!title || !album.value || addingSlot.value) return
-  addingSlot.value = true
-  try {
-    const res = await albumsApi.addSlot(album.value.id, { title })
-    newSlotTitle.value = ''
-    onSlotUpdated(res.data)
-  } catch (err) {
-    console.error('Failed to add ghost slot:', err)
-  } finally {
-    addingSlot.value = false
+    // Track not in database - show search modal to help user find/add it
+    handleMissingTrack(item)
   }
 }
 
@@ -570,54 +446,6 @@ const formatYear = (date) => {
   return new Date(date).getFullYear()
 }
 
-const kindLabel = (k) => ({
-  album: 'Альбом',
-  ep: 'EP',
-  single: 'Сингл',
-  live: 'Live',
-  compilation: 'Сборник',
-  unreleased: 'Unreleased',
-}[k] || k)
-
-const handleVote = async () => {
-  if (!album.value) return
-  try {
-    const res = await albumsApi.toggleVote(album.value.id)
-    album.value.upvotes_count = res.data.upvotes_count
-    album.value.is_upvoted = res.data.is_upvoted
-  } catch (err) {
-    console.error('Failed to vote album:', err)
-  }
-}
-
-const handleFork = async () => {
-  if (!album.value || forking.value) return
-  forking.value = true
-  try {
-    const res = await albumsApi.fork(album.value.id)
-    if (res.data?.id) {
-      await router.push(`/album/${res.data.id}`)
-      showBuilder.value = true
-    }
-  } catch (err) {
-    console.error('Failed to fork album:', err)
-  } finally {
-    forking.value = false
-  }
-}
-
-const onBuilderSaved = (updated) => {
-  if (updated) {
-    album.value = updated
-  } else {
-    loadAlbum()
-  }
-}
-
-const onBuilderDeleted = () => {
-  router.push('/library?tab=albums')
-}
-
 const onTrackAdded = () => {
   loadAlbum()
 }
@@ -655,143 +483,6 @@ watch(
 
 .artist:hover {
   text-decoration: underline;
-}
-
-.album-kind-pill {
-  color: var(--c-accent);
-  font-weight: 600;
-}
-
-.album-draft-pill {
-  color: #FBBF24;
-  font-weight: 600;
-}
-
-.curator-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 5px 11px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-2);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 3px 3px 6px var(--sh-dark), -2px -2px 4px var(--sh-light);
-  font-size: 12px;
-  color: var(--c-text-2);
-  cursor: pointer;
-  width: fit-content;
-}
-
-.curator-banner:hover {
-  background: var(--c-bg-3);
-  color: var(--c-text-1);
-}
-
-.curator-mini-avatar {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.album-description {
-  margin: 8px 0 0 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--c-text-2);
-  max-width: 600px;
-}
-
-.vote-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  width: auto !important;
-  padding: 0 12px !important;
-}
-
-.vote-btn.active {
-  color: var(--c-accent) !important;
-  box-shadow: inset 3px 3px 6px var(--sh-inset-dark), inset -2px -2px 4px var(--sh-inset-light), 0 0 12px var(--c-accent-glow) !important;
-}
-
-.vote-cnt {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.slot-edit-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  background: var(--c-bg-3);
-  color: var(--c-text-3);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-
-.tracklist-item:hover .slot-edit-btn {
-  opacity: 0.9;
-}
-
-@media (hover: none) {
-  .slot-edit-btn {
-    opacity: 0.8;
-  }
-}
-
-.slot-edit-btn:hover {
-  opacity: 1;
-  color: var(--c-accent);
-  background: var(--c-bg-4);
-}
-
-.ghost-slot-btn {
-  opacity: 0.9;
-  color: var(--c-accent) !important;
-}
-
-.add-slot-inline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.add-slot-input {
-  flex: 1;
-  padding: 10px 14px;
-  border-radius: var(--r-md, 10px);
-  background: var(--c-bg-0);
-  color: var(--c-text-1);
-  border: 1px dashed rgba(255, 255, 255, 0.1);
-  box-shadow: inset 2px 2px 5px var(--sh-inset-dark);
-  font-size: 13px;
-  outline: none;
-}
-
-.add-slot-input:focus {
-  border-color: rgba(34, 197, 94, 0.45);
-}
-
-.add-slot-submit {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
-  border-radius: var(--r-md, 10px);
-  background: var(--c-accent);
-  color: var(--c-accent-text, #041208);
-  border: none;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 /* Artists Container - for split artists */

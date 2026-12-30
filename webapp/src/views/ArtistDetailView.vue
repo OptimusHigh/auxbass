@@ -51,10 +51,9 @@
     </div>
 
     <!-- Unified Actions -->
-    <div class="hero-actions" v-if="artist.track_count > 0 || artist.albums?.length">
+    <div class="hero-actions" v-if="artist.track_count > 0">
       <div class="action-buttons">
         <button 
-          v-if="artist.track_count > 0"
           class="action-btn play-btn" 
           @click="togglePlay" 
           :title="playButtonTitle"
@@ -62,57 +61,16 @@
           <Pause v-if="isPlaying" :size="20" fill="currentColor" />
           <Play v-else :size="20" fill="currentColor" />
         </button>
-        <button v-if="artist.track_count > 0" class="action-btn shuffle-btn" @click="shufflePlay" :disabled="isShuffling" title="Перемешать">
+        <button class="action-btn shuffle-btn" @click="shufflePlay" :disabled="isShuffling" title="Перемешать">
           <Shuffle :size="18" />
-        </button>
-        <button class="assemble-album-btn" @click="openAlbumBuilder(null)" title="Собрать альбом или компиляцию для этого артиста">
-          <Plus :size="16" />
-          <span>Собрать альбом</span>
         </button>
       </div>
     </div>
 
-    <!-- Community & Primary Albums + Ghost Discography section -->
-    <section v-if="artist.albums?.length || artist.ghost_albums?.length || artist.curators?.length || selectedCuratorId !== null || selectedKind !== ''" class="section">
-      <div class="section-header albums-header">
-        <h2>Альбомы</h2>
-        <div class="album-filters">
-          <select v-model="selectedKind" class="filter-select" @change="loadArtist">
-            <option value="">Все типы</option>
-            <option value="album">Альбомы</option>
-            <option value="ep">EP</option>
-            <option value="live">Лайвы</option>
-            <option value="unreleased">Unreleased</option>
-            <option value="compilation">Сборники</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Curator switcher chips (choose whose community assembly to view) -->
-      <div v-if="artist.curators?.length" class="curator-chips-row">
-        <button
-          type="button"
-          class="curator-chip"
-          :class="{ active: selectedCuratorId === null }"
-          @click="selectCurator(null)"
-        >
-          <span>Все сборки</span>
-        </button>
-        <button
-          v-for="curator in artist.curators"
-          :key="curator.id"
-          type="button"
-          class="curator-chip"
-          :class="{ active: selectedCuratorId === curator.id }"
-          @click="selectCurator(curator.id)"
-        >
-          <img v-if="curator.avatar_url" :src="getCoverUrl(curator.avatar_url, CoverSize.SMALL)" class="curator-avatar" alt="" />
-          <span>{{ curator.display_name }}</span>
-          <span class="curator-cnt">{{ curator.albums_count }}</span>
-        </button>
-      </div>
-
-      <div v-if="artist.albums?.length || artist.ghost_albums?.length" class="albums-row">
+    <!-- Albums section -->
+    <section v-if="artist.albums?.length" class="section">
+      <h2>Альбомы</h2>
+      <div class="albums-row">
         <div
           v-for="album in artist.albums"
           :key="album.id"
@@ -124,64 +82,10 @@
           <div class="album-cover">
             <img v-if="album.cover_url" :src="getCoverUrl(album.cover_url, CoverSize.MEDIUM)" :alt="album.name" />
             <div v-else class="cover-placeholder"><Disc3 :size="24" /></div>
-            <span v-if="album.kind && album.kind !== 'album'" class="kind-badge">{{ kindLabel(album.kind) }}</span>
-            <span v-if="album.status === 'draft'" class="draft-badge">Черновик</span>
           </div>
           <div class="album-name">{{ album.name }}</div>
-          <div class="album-meta-row">
-            <span class="album-year" v-if="album.release_date">{{ formatYear(album.release_date) }}</span>
-            <span class="album-curator" v-if="album.creator">• {{ album.creator.display_name }}</span>
-            <span class="album-curator" v-else-if="album.total_tracks">• {{ album.track_count }}/{{ album.total_tracks }}</span>
-          </div>
-        </div>
-
-        <!-- Ghost albums discovered from Deezer (open directly into ghost-slot view) -->
-        <div
-          v-for="ghost in artist.ghost_albums"
-          :key="'ghost-' + ghost.deezer_album_id"
-          class="album-card ghost-album-card"
-          :class="{ 'is-opening': openingGhostId === ghost.deezer_album_id }"
-          @click="openGhostAlbum(ghost)"
-          title="Открыть шаблон альбома и привязать треки из базы"
-        >
-          <div class="album-cover">
-            <img v-if="ghost.cover_url" :src="getCoverUrl(ghost.cover_url, CoverSize.MEDIUM)" :alt="ghost.name" />
-            <div v-else class="cover-placeholder"><Disc3 :size="24" /></div>
-            <span class="ghost-badge">Шаблон</span>
-          </div>
-          <div class="album-name">{{ ghost.name }}</div>
-          <div class="album-meta-row">
-            <span class="album-year" v-if="ghost.release_date">{{ formatYear(ghost.release_date) }}</span>
-            <span class="album-curator">• Гоуст-сборка</span>
-          </div>
-        </div>
-      </div>
-      <div v-else class="empty-albums-hint">
-        По выбранному фильтру сборок пока нет.
-      </div>
-    </section>
-
-    <!-- Appears On / Features section (separated from primary discography) -->
-    <section v-if="artist.appears_on_albums?.length" class="section">
-      <div class="section-header">
-        <h2>Участие в релизах</h2>
-      </div>
-      <div class="albums-row">
-        <div
-          v-for="album in artist.appears_on_albums"
-          :key="'appears-' + album.id"
-          class="album-card"
-          @click="goToAlbum(album)"
-          @contextmenu.prevent="openMenu('album', album, 'artist', $event)"
-          v-longpress="(e) => openMenu('album', album, 'artist', e)"
-        >
-          <div class="album-cover">
-            <img v-if="album.cover_url" :src="getCoverUrl(album.cover_url, CoverSize.MEDIUM)" :alt="album.name" />
-            <div v-else class="cover-placeholder"><Disc3 :size="24" /></div>
-          </div>
-          <div class="album-name">{{ album.name }}</div>
-          <div class="album-year">
-            {{ album.artist }}<span v-if="album.release_date"> • {{ formatYear(album.release_date) }}</span>
+          <div class="album-year" v-if="album.release_date">
+            {{ formatYear(album.release_date) }}
           </div>
         </div>
       </div>
@@ -219,15 +123,6 @@
         </VirtualTrackList>
       </div>
     </section>
-
-    <AlbumBuilderModal
-      :show="showAlbumBuilder"
-      :initialArtist="artist?.name || artistName || ''"
-      :initialAlbum="editingAlbum"
-      @close="showAlbumBuilder = false"
-      @saved="onAlbumSaved"
-      @deleted="onAlbumSaved"
-    />
   </div>
 
   <!-- Not found at all -->
@@ -253,10 +148,8 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { useTrackActions, usePlaybackActions } from '@/composables'
 import VirtualTrackList from '@/components/VirtualTrackList.vue'
 import TagChips from '@/components/TagChips.vue'
-import AlbumBuilderModal from '@/components/AlbumBuilderModal.vue'
 import api, { playerApi } from '@/api/client'
-import { albumsApi } from '@/api/albums'
-import { User, Disc3, Globe, Music, Play, Pause, Shuffle, Plus } from 'lucide-vue-next'
+import { User, Disc3, Globe, Music, Play, Pause, Shuffle } from 'lucide-vue-next'
 import { getCoverUrl, CoverSize, formatDuration } from '@/utils'
 
 // Universal context menu
@@ -276,11 +169,6 @@ const loading = ref(true)
 const notInLibrary = ref(false)
 const tracksTotal = ref(0)
 const virtualTrackListRef = ref(null)
-const selectedCuratorId = ref(null)
-const selectedKind = ref('')
-const showAlbumBuilder = ref(false)
-const editingAlbum = ref(null)
-const openingGhostId = ref(null)
 
 // Get scope from query param
 const scope = computed(() => route.query.scope || 'library')
@@ -309,17 +197,14 @@ const loadArtist = async () => {
   try {
     const name = decodeURIComponent(route.params.name)
     let currentScope = activeScope.value
-    const params = { scope: currentScope }
-    if (selectedCuratorId.value !== null) params.curator_id = selectedCuratorId.value
-    if (selectedKind.value) params.kind = selectedKind.value
     let response
 
     try {
-      response = await api.get(`/artists/${encodeURIComponent(name)}/info`, { params })
+      response = await api.get(`/artists/${encodeURIComponent(name)}/info`, { params: { scope: currentScope } })
     } catch (err) {
       // If artist not found in library (404), seamlessly fallback to global scope!
       if (err.response?.status === 404 && currentScope === 'library') {
-        response = await api.get(`/artists/${encodeURIComponent(name)}/info`, { params: { ...params, scope: 'global' } })
+        response = await api.get(`/artists/${encodeURIComponent(name)}/info`, { params: { scope: 'global' } })
         activeScope.value = 'global'
       } else {
         throw err
@@ -338,29 +223,6 @@ const loadArtist = async () => {
     loading.value = false
   }
 }
-
-const selectCurator = (curatorId) => {
-  selectedCuratorId.value = curatorId
-  loadArtist()
-}
-
-const openAlbumBuilder = (alb = null) => {
-  editingAlbum.value = alb
-  showAlbumBuilder.value = true
-}
-
-const onAlbumSaved = () => {
-  loadArtist()
-}
-
-const kindLabel = (k) => ({
-  album: 'LP',
-  ep: 'EP',
-  single: 'Single',
-  live: 'Live',
-  compilation: 'Сборник',
-  unreleased: 'Unreleased',
-}[k] || k)
 
 // Handle track click from VirtualTrackList
 const handleTrackClick = ({ track, index, allTracks }) => {
@@ -389,24 +251,6 @@ const shufflePlay = () => {
 const goToAlbum = (album) => {
   const query = isGlobal.value ? { scope: 'global' } : {}
   router.push({ path: `/album/${album.id}`, query })
-}
-
-const openGhostAlbum = async (ghost) => {
-  if (!ghost?.deezer_album_id || openingGhostId.value) return
-  openingGhostId.value = ghost.deezer_album_id
-  try {
-    const res = await albumsApi.openGhostFromDeezer({
-      deezer_album_id: ghost.deezer_album_id,
-      artist: artist.value?.name || artistName.value || ghost.artist,
-    })
-    if (res.data?.id) {
-      router.push({ path: `/album/${res.data.id}`, query: { scope: 'global' } })
-    }
-  } catch (err) {
-    console.error('Failed to open ghost album:', err)
-  } finally {
-    openingGhostId.value = null
-  }
 }
 
 // Go to global scope (used when artist not in library)
@@ -456,8 +300,6 @@ watch(
   () => route.params.name,
   (newName, oldName) => {
     if (newName && newName !== oldName) {
-      selectedCuratorId.value = null
-      selectedKind.value = ''
       loadArtist()
     }
   }
@@ -581,78 +423,18 @@ watch(
 }
 
 .album-cover {
-  position: relative;
   width: 140px;
   height: 140px;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
-  background: var(--c-bg-2);
+  background: var(--c-bg-3);
   margin-bottom: 8px;
-  box-shadow: 5px 5px 10px var(--sh-dark), -3px -3px 6px var(--sh-light);
 }
 
 .album-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.2s ease;
-}
-
-.album-card:hover .album-cover img {
-  transform: scale(1.04);
-}
-
-.kind-badge,
-.draft-badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  background: rgba(11, 13, 12, 0.82);
-  color: var(--c-accent-light, #00E676);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  backdrop-filter: blur(4px);
-}
-
-.draft-badge {
-  left: auto;
-  right: 6px;
-  color: #FBBF24;
-  border-color: rgba(251, 191, 36, 0.4);
-}
-
-.ghost-badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  background: rgba(11, 13, 12, 0.84);
-  color: var(--c-text-2);
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(4px);
-}
-
-.ghost-album-card .album-cover {
-  border: 1px dashed rgba(255, 255, 255, 0.16);
-}
-
-.ghost-album-card .album-cover img {
-  opacity: 0.78;
-}
-
-.ghost-album-card:hover .album-cover img {
-  opacity: 1;
-}
-
-.ghost-album-card.is-opening {
-  opacity: 0.5;
-  pointer-events: none;
 }
 
 .cover-placeholder {
@@ -673,128 +455,9 @@ watch(
   white-space: nowrap;
 }
 
-.album-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--c-text-3);
-  font-size: 12px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.album-curator {
-  color: var(--c-text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .album-year {
   color: var(--c-text-3);
   font-size: 12px;
-}
-
-.assemble-album-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 15px;
-  border-radius: var(--r-full, 9999px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: var(--c-bg-2);
-  color: var(--c-text-1);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 5px 5px 10px var(--sh-dark), -3px -3px 6px var(--sh-light);
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.assemble-album-btn:hover {
-  background: var(--c-bg-3);
-  color: var(--c-accent);
-  box-shadow: 5px 5px 10px var(--sh-dark), -3px -3px 6px var(--sh-light), 0 0 12px var(--c-accent-glow);
-}
-
-.assemble-album-btn:active {
-  transform: scale(0.96);
-  box-shadow: inset 3px 3px 6px var(--sh-inset-dark), inset -2px -2px 4px var(--sh-inset-light);
-}
-
-.albums-header {
-  justify-content: space-between;
-}
-
-.filter-select {
-  padding: 6px 10px;
-  border-radius: var(--r-md, 10px);
-  background: var(--c-bg-2);
-  color: var(--c-text-1);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 3px 3px 6px var(--sh-dark), -2px -2px 4px var(--sh-light);
-  font-size: 12px;
-  outline: none;
-  cursor: pointer;
-}
-
-.curator-chips-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.curator-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-2);
-  color: var(--c-text-2);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 4px 4px 8px var(--sh-dark), -2px -2px 4px var(--sh-light);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.curator-chip:hover {
-  background: var(--c-bg-3);
-  color: var(--c-text-1);
-}
-
-.curator-chip:active {
-  transform: scale(0.96);
-}
-
-.curator-chip.active {
-  color: var(--c-accent);
-  background: var(--c-bg-1);
-  box-shadow: inset 3px 3px 6px var(--sh-inset-dark), inset -2px -2px 4px var(--sh-inset-light), 0 0 12px var(--c-accent-glow);
-}
-
-.curator-avatar {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.curator-cnt {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--c-bg-3);
-  font-size: 10px;
-  color: var(--c-text-2);
-}
-
-.empty-albums-hint {
-  color: var(--c-text-3);
-  font-size: 13px;
-  padding: 12px 0;
 }
 
 /* Tracks section */

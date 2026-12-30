@@ -265,3 +265,13 @@ class TestExtractFeaturedArtists:
         """Should extract vs artist"""
         result = extract_featured_artists("Track vs. Other")
         assert "Other" in result
+
+
+class TestAlbumsMatch:
+    """Tests for fuzzy_match_album sequel protection"""
+
+    def test_sequels_do_not_merge(self):
+        from shared.matching import fuzzy_match_album, ALBUM_MATCH_THRESHOLD
+        assert fuzzy_match_album("ANGEL MAY CRY", "ANGEL MAY CRY 2") < ALBUM_MATCH_THRESHOLD
+        assert fuzzy_match_album("Heavy Metal", "Heavy Metal II") < ALBUM_MATCH_THRESHOLD
+        assert fuzzy_match_album("GOD SYSTEM", "GOD SYSTEM (Deluxe)") >= 0.7

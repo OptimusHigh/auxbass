@@ -34,10 +34,6 @@ class ArtistInfoResponse(BaseModel):
     image_url: Optional[str] = None  # Alias for cover_url (frontend compat)
     tags: Optional[List[str]] = None  # Last.fm tags for artist
     albums: List[AlbumResponse] = []
-    appears_on_albums: List[AlbumResponse] = []
-    curators: List[dict] = []  # Available community curators for this artist's albums
-    # Ghost/external albums discovered for this artist (not yet materialized or empty shell)
-    ghost_albums: List[dict] = []
 
 
 class ArtistTracksResponse(PaginatedResponse):
