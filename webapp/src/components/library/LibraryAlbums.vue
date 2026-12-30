@@ -308,6 +308,8 @@ defineExpose({
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  container-type: inline-size;
+  container-name: library-toolbar;
 }
 
 @media (min-width: 768px) {
@@ -325,12 +327,19 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .library-toolbar.search-active .toolbar-title {
-  max-width: 40%;
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+
+@container library-toolbar (max-width: 520px) {
+  .library-toolbar.search-active .toolbar-heading {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {

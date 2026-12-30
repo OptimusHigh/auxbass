@@ -66,6 +66,8 @@
                 v-smooth-size
                 @click="handleShuffleAll"
                 :disabled="totalTracksCount === 0 || shuffling"
+                title="Перемешать все треки"
+                aria-label="Перемешать все треки"
               >
                 <div v-if="shuffling" class="spinner small"></div>
                 <Shuffle v-else :size="16" class="shuffle-icon" />
@@ -898,6 +900,20 @@ onUnmounted(() => {
 
 .tracks-overview-section .section-header {
   padding-right: 0;
+  container-type: inline-size;
+  container-name: section-header;
+}
+
+@container section-header (max-width: 500px) {
+  .shuffle-all-btn {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .shuffle-all-btn .shuffle-text {
+    display: none;
+  }
 }
 
 .tracks-overview-section,

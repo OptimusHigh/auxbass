@@ -8,9 +8,9 @@
       description="Все плейлисты, доступные в системе"
     />
 
-    <!-- Action Bar: Left (Back + Title + Green Count) | Right (Search + Sort + Create) -->
-    <div v-if="!hideToolbar" class="library-toolbar">
-      <!-- Back button + section title + count pill -->
+    <!-- Action Bar: Left (Back + Title) | Right (Expandable Search + Sort + Create) -->
+    <div v-if="!hideToolbar" class="library-toolbar" :class="{ 'search-active': isSearchOpen }">
+      <!-- Back button + section title -->
       <div v-if="showBack || title" class="toolbar-title">
         <button
           v-if="showBack"
@@ -33,34 +33,20 @@
         </h1>
       </div>
 
-      <!-- Right actions: Permanent compact search + Sort + Create button -->
+      <!-- Right actions: Expandable search + Sort + Create button -->
       <div class="toolbar-actions-right">
-        <div class="toolbar-search-box" :class="{ focused: isSearchFocused }">
-          <Search :size="15" class="toolbar-search-icon" />
-          <input
-            v-model="localQuery"
-            type="text"
-            class="toolbar-search-input"
-            placeholder="Поиск"
-            aria-label="Поиск плейлистов"
-            @input="onSearchInput"
-            @focus="isSearchFocused = true"
-            @blur="isSearchFocused = false"
-            @keydown.esc.prevent="onSearchClear"
-          />
-          <button
-            v-if="localQuery"
-            type="button"
-            class="toolbar-search-clear"
-            @click="onSearchClear"
-            title="Очистить"
-            aria-label="Очистить поиск"
-          >
-            <X :size="14" />
-          </button>
-        </div>
+        <ExpandableSearch
+          v-model="localQuery"
+          v-model:open="isSearchOpen"
+          placeholder="Поиск плейлистов..."
+          title="Поиск плейлистов"
+          class="toolbar-expandable-search"
+          @input="onSearchInput"
+          @clear="onSearchClear"
+        />
 
         <SortChips
+          class="toolbar-secondary-action"
           :currentOption="currentOption"
           :sortOrder="sortOrder"
           @next="onNextSort"
@@ -70,18 +56,22 @@
         <button
           v-if="scope === 'global'"
           type="button"
-          class="btn-pill-primary toolbar-create-btn"
+          class="btn-pill-primary toolbar-create-btn toolbar-secondary-action"
           @click="showManageModal = true"
+          title="Добавить плейлист"
+          aria-label="Добавить плейлист"
         >
-          <Plus :size="16" /> <span>Добавить</span>
+          <Plus :size="16" /> <span class="btn-text">Добавить</span>
         </button>
         <button
           v-else
           type="button"
-          class="btn-pill-primary toolbar-create-btn"
+          class="btn-pill-primary toolbar-create-btn toolbar-secondary-action"
           @click="handleCreatePlaylist"
+          title="Создать плейлист"
+          aria-label="Создать плейлист"
         >
-          <Plus :size="16" /> <span>Создать</span>
+          <Plus :size="16" /> <span class="btn-text">Создать</span>
         </button>
       </div>
     </div>
@@ -198,10 +188,11 @@ import { useUIStore } from '@/stores/ui'
 import { useSort } from '@/composables'
 import { useContextMenu } from '@/composables/useContextMenu'
 import SortChips from '@/components/SortChips.vue'
+import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import VirtualGrid from '@/components/VirtualGrid.vue'
 import InfoBanner from '@/components/InfoBanner.vue'
 import api from '@/api/client'
-import { Plus, FileText, Music, Search, ChevronLeft, X } from 'lucide-vue-next'
+import { Plus, FileText, Music, Search, ChevronLeft } from 'lucide-vue-next'
 import { getCoverUrl, CoverSize, formatTrackCount, pluralizeRu, formatCountRu } from '@/utils'
 
 // Universal context menu
@@ -235,7 +226,7 @@ const emit = defineEmits(['back', 'update:searchQuery'])
 
 // localQuery controls the raw input value
 const localQuery = ref(props.searchQuery || '')
-const isSearchFocused = ref(false)
+const isSearchOpen = ref(Boolean(props.searchQuery?.trim()))
 
 // effectiveSearchQuery is the debounced query that drives search results
 const effectiveSearchQuery = ref(props.searchQuery || '')
@@ -267,6 +258,9 @@ watch(() => props.searchQuery, (newVal) => {
   if (val !== localQuery.value && val.trim() !== effectiveSearchQuery.value) {
     localQuery.value = val
     effectiveSearchQuery.value = val.trim()
+    if (val.trim()) {
+      isSearchOpen.value = true
+    }
   }
 })
 
@@ -567,6 +561,8 @@ defineExpose({
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  container-type: inline-size;
+  container-name: library-toolbar;
 }
 
 @media (min-width: 768px) {
@@ -580,7 +576,7 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -638,90 +634,79 @@ defineExpose({
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
+  flex: 0 0 auto;
   justify-content: flex-end;
   min-width: 0;
 }
 
-.toolbar-search-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.library-toolbar.search-active .toolbar-actions-right {
+  flex: 1 1 auto;
+}
+
+.library-toolbar.search-active .toolbar-title {
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+
+.toolbar-expandable-search :deep(.search-trigger-btn) {
+  width: 36px;
   height: 36px;
-  width: 240px;
-  max-width: 100%;
-  padding: 0 10px;
-  background: var(--c-bg-1);
-  border: var(--border-subtle);
-  border-radius: var(--r-sm);
-  transition: border-color 0.14s ease, background-color 0.14s ease, width 0.18s ease;
 }
 
-.toolbar-search-box.focused {
-  background: var(--c-bg-0);
-  border-color: rgba(34, 197, 94, 0.5);
-  width: 280px;
-}
-
-.toolbar-search-icon {
-  color: var(--c-text-3);
-  flex-shrink: 0;
-}
-
-.toolbar-search-box.focused .toolbar-search-icon {
-  color: var(--c-accent);
-}
-
-.toolbar-search-input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--c-text-1);
-  font-size: 13px;
-  height: 100%;
-}
-
-.toolbar-search-input::placeholder {
-  color: var(--c-text-3);
-}
-
-.toolbar-search-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  color: var(--c-text-2);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.toolbar-search-clear:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: var(--c-text-1);
+.toolbar-expandable-search :deep(.search-input-box) {
+  height: 36px;
+  max-width: 320px;
+  margin-left: auto;
 }
 
 .toolbar-create-btn {
   flex-shrink: 0;
   padding: 0 14px;
+  height: 36px;
+}
+
+@container library-toolbar (max-width: 680px) {
+  .toolbar-create-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .toolbar-create-btn .btn-text {
+    display: none;
+  }
+
+  .library-toolbar.search-active .toolbar-secondary-action {
+    display: none;
+  }
+
+  .library-toolbar.search-active .toolbar-expandable-search :deep(.search-input-box) {
+    max-width: none;
+  }
+}
+
+@container library-toolbar (max-width: 520px) {
+  .library-toolbar.search-active .toolbar-heading {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {
   .toolbar-actions-right {
     width: 100%;
-  }
-  .toolbar-search-box {
     flex: 1;
-    width: auto;
-    min-width: 0;
   }
-  .toolbar-search-box.focused {
-    width: auto;
+
+  .toolbar-expandable-search :deep(.search-input-box) {
+    max-width: none;
+  }
+
+  .toolbar-create-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .toolbar-create-btn .btn-text {
+    display: none;
   }
 }
 
