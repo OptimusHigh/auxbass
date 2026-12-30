@@ -144,14 +144,28 @@
             v-for="(item, index) in selectedTracks"
             :key="item.id"
             class="builder-track-row"
+            :class="{ 'is-playing': isPlayingTrack(item.id) }"
           >
             <span class="row-num">{{ index + 1 }}</span>
-            <div class="row-cover">
+            <button
+              type="button"
+              class="row-cover play-cover-btn"
+              :class="{ 'is-playing': isPlayingTrack(item.id), 'is-hd': isHdTrack(item) }"
+              @click.stop="togglePreviewPlay(item, selectedTracks)"
+              :title="isHdTrack(item) ? 'HD трек (только скачивание)' : (isPlayingTrack(item.id) ? 'Пауза' : 'Прослушать')"
+            >
               <img v-if="item.cover_url" :src="getCoverUrl(item.cover_url, CoverSize.SMALL)" alt="" />
               <Music v-else :size="14" />
-            </div>
+              <span class="cover-play-overlay">
+                <Pause v-if="isPlayingTrack(item.id)" :size="14" fill="currentColor" />
+                <Play v-else :size="14" fill="currentColor" />
+              </span>
+            </button>
             <div class="row-info">
-              <div class="row-title">{{ item.title || item.file_name || 'Без названия' }}</div>
+              <div class="row-title-line">
+                <span class="row-title">{{ item.title || item.file_name || 'Без названия' }}</span>
+                <span v-if="isHdTrack(item)" class="hd-badge-mini" :title="hdTitle(item)">HD</span>
+              </div>
               <div class="row-sub">
                 {{ item.artist || form.artist }}
                 <span v-if="item._reason" class="reason-pill">{{ item._reason }}</span>
@@ -159,6 +173,17 @@
             </div>
             <span class="row-dur">{{ formatDuration(item.duration) }}</span>
             <div class="row-actions">
+              <button
+                type="button"
+                class="icon-action preview-btn"
+                :class="{ active: isPlayingTrack(item.id) }"
+                @click.stop="togglePreviewPlay(item, selectedTracks)"
+                :title="isHdTrack(item) ? 'HD трек (отправить в Telegram)' : (isPlayingTrack(item.id) ? 'Пауза' : 'Слушать')"
+              >
+                <Download v-if="isHdTrack(item)" :size="14" />
+                <Pause v-else-if="isPlayingTrack(item.id)" :size="14" fill="currentColor" />
+                <Play v-else :size="14" fill="currentColor" />
+              </button>
               <button
                 type="button"
                 class="icon-action"
@@ -213,21 +238,45 @@
               v-for="track in filteredPoolTracks"
               :key="track.id"
               class="builder-track-row pool-row"
-              :class="{ added: isSelected(track.id) }"
+              :class="{ added: isSelected(track.id), 'is-playing': isPlayingTrack(track.id) }"
               @click="togglePoolTrack(track)"
             >
-              <div class="row-cover">
+              <button
+                type="button"
+                class="row-cover play-cover-btn"
+                :class="{ 'is-playing': isPlayingTrack(track.id), 'is-hd': isHdTrack(track) }"
+                @click.stop="togglePreviewPlay(track, filteredPoolTracks)"
+                :title="isHdTrack(track) ? 'HD трек (только скачивание)' : (isPlayingTrack(track.id) ? 'Пауза' : 'Прослушать')"
+              >
                 <img v-if="track.cover_url" :src="getCoverUrl(track.cover_url, CoverSize.SMALL)" alt="" />
                 <Music v-else :size="14" />
-              </div>
+                <span class="cover-play-overlay">
+                  <Pause v-if="isPlayingTrack(track.id)" :size="14" fill="currentColor" />
+                  <Play v-else :size="14" fill="currentColor" />
+                </span>
+              </button>
               <div class="row-info">
-                <div class="row-title">{{ track.title || track.file_name || 'Без названия' }}</div>
+                <div class="row-title-line">
+                  <span class="row-title">{{ track.title || track.file_name || 'Без названия' }}</span>
+                  <span v-if="isHdTrack(track)" class="hd-badge-mini" :title="hdTitle(track)">HD</span>
+                </div>
                 <div class="row-sub">
                   {{ track.artist || 'Неизвестен' }}
                   <span v-if="track.album_name" class="album-hint">• {{ track.album_name }}</span>
                 </div>
               </div>
               <span class="row-dur">{{ formatDuration(track.duration) }}</span>
+              <button
+                type="button"
+                class="icon-action preview-btn"
+                :class="{ active: isPlayingTrack(track.id) }"
+                @click.stop="togglePreviewPlay(track, filteredPoolTracks)"
+                :title="isHdTrack(track) ? 'HD трек (отправить в Telegram)' : (isPlayingTrack(track.id) ? 'Пауза' : 'Слушать')"
+              >
+                <Download v-if="isHdTrack(track)" :size="14" />
+                <Pause v-else-if="isPlayingTrack(track.id)" :size="14" fill="currentColor" />
+                <Play v-else :size="14" fill="currentColor" />
+              </button>
               <button type="button" class="toggle-add-btn" :class="{ active: isSelected(track.id) }">
                 <Check v-if="isSelected(track.id)" :size="14" />
                 <Plus v-else :size="14" />
@@ -277,11 +326,60 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { albumsApi } from '@/api/albums'
 import api from '@/api/client'
+import { usePlayerStore } from '@/stores/player'
+import { useTrackActions } from '@/composables/useTrackActions'
 import { getCoverUrl, CoverSize, formatDuration } from '@/utils'
 import {
   Disc3, X, Upload, Sparkles, ListMusic, Plus, Check, Music,
-  ChevronUp, ChevronDown, Trash2, Search
+  ChevronUp, ChevronDown, Trash2, Search, Play, Pause, Download
 } from 'lucide-vue-next'
+
+const playerStore = usePlayerStore()
+const { handleDirectDownload, handleHdNotice } = useTrackActions()
+
+const HD_MIME_TYPES = [
+  'audio/flac', 'audio/x-flac',
+  'audio/wav', 'audio/x-wav',
+  'audio/aiff', 'audio/x-aiff',
+  'audio/x-m4a', 'audio/mp4',
+  'audio/alac', 'audio/x-alac',
+]
+
+const isHdTrack = (track) => {
+  if (!track) return false
+  if (track.mime_type && HD_MIME_TYPES.includes(track.mime_type.toLowerCase())) return true
+  if (track.file_size && track.file_size > 20 * 1024 * 1024) return true
+  if (track.is_streamable === false && !track.is_unavailable) return true
+  return false
+}
+
+const hdTitle = (track) => {
+  const mb = track?.file_size ? (track.file_size / (1024 * 1024)).toFixed(1) : '20+'
+  return `Lossless / HD (${mb} MB) — только скачивание`
+}
+
+const isPlayingTrack = (trackId) => {
+  return Boolean(playerStore.isPlaying && playerStore.currentTrack?.id === trackId)
+}
+
+const togglePreviewPlay = (track, list = []) => {
+  if (!track) return
+  if (isHdTrack(track) && !track.streamable_id) {
+    handleHdNotice(track)
+    handleDirectDownload(track)
+    return
+  }
+  if (playerStore.currentTrack?.id === track.id) {
+    playerStore.togglePlay()
+    return
+  }
+  const streamableList = (list || []).filter(t => !isHdTrack(t) && !t.is_unavailable)
+  playerStore.playTrack(track, streamableList.length ? streamableList : [track], {
+    type: 'album-builder',
+    id: props.initialAlbum?.id || 'draft',
+    name: form.name || 'Предпрослушивание',
+  })
+}
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -925,6 +1023,11 @@ const handleDelete = async () => {
   border: 1px solid rgba(255, 255, 255, 0.03);
 }
 
+.builder-track-row.is-playing {
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
 .pool-row {
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -948,8 +1051,11 @@ const handleDelete = async () => {
 }
 
 .row-cover {
+  position: relative;
   width: 34px;
   height: 34px;
+  padding: 0;
+  border: none;
   border-radius: 6px;
   overflow: hidden;
   background: var(--c-bg-3);
@@ -960,14 +1066,46 @@ const handleDelete = async () => {
   flex-shrink: 0;
 }
 
+.play-cover-btn {
+  cursor: pointer;
+}
+
 .row-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
+.cover-play-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.row-cover:hover .cover-play-overlay,
+.row-cover.is-playing .cover-play-overlay {
+  opacity: 1;
+}
+
+.row-cover.is-playing {
+  box-shadow: 0 0 0 1.5px var(--c-accent);
+}
+
 .row-info {
   flex: 1;
+  min-width: 0;
+}
+
+.row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -978,6 +1116,24 @@ const handleDelete = async () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.hd-badge-mini {
+  padding: 1px 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: var(--c-warning, #F59E0B);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.preview-btn.active {
+  color: var(--c-accent);
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.4);
 }
 
 .row-sub {

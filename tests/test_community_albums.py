@@ -300,3 +300,93 @@ async def test_ghost_album_slot_candidates_and_auto_fork_bind(community_db):
         )
         assert len(extended.full_tracklist) == 3
         assert extended.full_tracklist[2].title == "Bonus Live Track"
+
+
+@pytest.mark.asyncio
+async def test_auto_draft_deduplicates_track_clones_and_prefers_streamable(community_db):
+    """
+    Auto-draft must pick only ONE copy per song (never dumping duplicate uploads
+    like 'DG Jeans' + 'DG JEANS') and prefer streamable MP3 over non-streamable FLAC.
+    """
+    from api.routers.albums import build_album_auto_draft
+
+    u1 = TelegramUser(id=101, first_name="Curator", username="curator1")
+
+    async with community_db() as session:
+        t_flac = Track(
+            id=201,
+            file_id="f201",
+            file_unique_id="fu201",
+            title="DG JEANS",
+            artist="Bladee",
+            normalized_artist="bladee",
+            mime_type="audio/flac",
+            file_size=35 * 1024 * 1024,
+            duration=104,
+            uploader_id=101,
+            is_public=True,
+        )
+        t_mp3 = Track(
+            id=202,
+            file_id="f202",
+            file_unique_id="fu202",
+            title="DG Jeans",
+            artist="Bladee",
+            normalized_artist="bladee",
+            mime_type="audio/mpeg",
+            file_size=4 * 1024 * 1024,
+            duration=103,
+            uploader_id=101,
+            is_public=True,
+        )
+        t_clone2 = Track(
+            id=203,
+            file_id="f203",
+            file_unique_id="fu203",
+            title="Feel Like",
+            artist="Bladee",
+            normalized_artist="bladee",
+            mime_type="audio/mpeg",
+            file_size=3 * 1024 * 1024,
+            duration=94,
+            uploader_id=101,
+            is_public=True,
+        )
+        t_clone2_dup = Track(
+            id=204,
+            file_id="f204",
+            file_unique_id="fu204",
+            title="FEEL LIKE",
+            artist="Bladee",
+            normalized_artist="bladee",
+            mime_type="audio/mpeg",
+            file_size=3 * 1024 * 1024,
+            duration=94,
+            uploader_id=101,
+            is_public=True,
+        )
+        session.add_all([t_flac, t_mp3, t_clone2, t_clone2_dup])
+        await session.flush()
+        session.add_all([
+            TrackEnrichment(track_id=201, album_name="ICEDANCER", track_number=1),
+            TrackEnrichment(track_id=202, album_name="ICEDANCER", track_number=1),
+            TrackEnrichment(track_id=203, album_name="ICEDANCER", track_number=2),
+            TrackEnrichment(track_id=204, album_name="ICEDANCER", track_number=2),
+        ])
+        await session.commit()
+
+        draft = await build_album_auto_draft(
+            AlbumAutoDraftRequest(
+                artist="Bladee",
+                name="ICEDANCER",
+                kind="album",
+                use_external_tracklist=False,
+            ),
+            user=u1,
+            db=session,
+        )
+        picked_ids = [item.track_id for item in draft.tracks]
+        assert len(picked_ids) == 2
+        assert 202 in picked_ids  # streamable MP3 preferred over FLAC 201
+        assert 201 not in picked_ids
+        assert sum(1 for tid in picked_ids if tid in (203, 204)) == 1

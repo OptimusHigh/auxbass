@@ -1120,21 +1120,54 @@ async def build_album_auto_draft(
             except Exception:
                 external_tracklist = None
 
-    # 2. Match against external tracklist if found
+    # Helper to prefer streamable & in-library tracks when multiple copies of the same song exist
+    from shared.utils import is_streamable_format
+
+    def _track_quality_key(t: Track) -> tuple:
+        streamable = 1 if (is_streamable_format(t.mime_type, t.file_size) and not t.is_unavailable) else 0
+        in_lib = 1 if t.id in lib_map else 0
+        plays = t.play_count or 0
+        return (streamable, in_lib, plays, -t.id)
+
+    def _is_duplicate_title(candidate_title: str, existing_norm_titles: set[str], existing_raw_titles: list[str]) -> bool:
+        norm_c = normalize_title(candidate_title or "")
+        if norm_c and norm_c in existing_norm_titles:
+            return True
+        for rt in existing_raw_titles:
+            if fuzzy_match_title(candidate_title or "", rt) >= 0.85:
+                return True
+        return False
+
+    used_norm_titles: set[str] = set()
+    used_raw_titles: list[str] = []
+
+    # 2. Match against external tracklist if found (strictly 1 best track per position)
     if external_tracklist:
         for idx, item in enumerate(external_tracklist, 1):
             item_title = item.get("title", "")
             best_t = None
-            best_score = 0.0
+            best_rank = (-1.0, 0, 0, 0, 0)
             for t in available_tracks:
                 if t.id in used_track_ids:
                     continue
                 score = fuzzy_match_title(item_title, t.title or "")
-                if score >= 0.80 and score > best_score:
-                    best_score = score
+                if (t.title or "").strip().lower() == item_title.strip().lower():
+                    score = 1.0
+                if score < 0.80:
+                    continue
+                rank = (round(score, 2), *_track_quality_key(t))
+                if rank > best_rank:
+                    best_rank = rank
                     best_t = t
             if best_t:
                 used_track_ids.add(best_t.id)
+                nt = normalize_title(best_t.title or "")
+                if nt:
+                    used_norm_titles.add(nt)
+                ni = normalize_title(item_title)
+                if ni:
+                    used_norm_titles.add(ni)
+                used_raw_titles.append(best_t.title or item_title)
                 suggested.append(
                     AlbumDraftCandidateTrack(
                         track_id=best_t.id,
@@ -1144,7 +1177,7 @@ async def build_album_auto_draft(
                     )
                 )
 
-    # 3. Match by enrichment.album_name / deezer_album_id
+    # 3. Match by enrichment.album_name / deezer_album_id (deduplicated: max 1 copy per song)
     if album_name_clean:
         enrichment_matches: list[tuple[int, Track]] = []
         for t in available_tracks:
@@ -1157,10 +1190,27 @@ async def build_album_auto_draft(
                     suggested_cover = enr.cover_url
                 if not suggested_date and enr.release_date:
                     suggested_date = enr.release_date
-        enrichment_matches.sort(key=lambda pair: (pair[0], (pair[1].title or "").lower()))
+
+        # Sort so best playable/in-library copy comes first when deduplicating clones
+        enrichment_matches.sort(
+            key=lambda pair: (
+                pair[0],
+                -_track_quality_key(pair[1])[0],
+                -_track_quality_key(pair[1])[1],
+                -_track_quality_key(pair[1])[2],
+                (pair[1].title or "").lower(),
+            )
+        )
         next_pos = len(suggested) + 1
         for tn, t in enrichment_matches:
+            t_title = t.title or ""
+            if _is_duplicate_title(t_title, used_norm_titles, used_raw_titles):
+                continue
             used_track_ids.add(t.id)
+            nt = normalize_title(t_title)
+            if nt:
+                used_norm_titles.add(nt)
+            used_raw_titles.append(t_title)
             suggested.append(
                 AlbumDraftCandidateTrack(
                     track_id=t.id,
@@ -1171,23 +1221,33 @@ async def build_album_auto_draft(
             )
             next_pos += 1
 
-    # 4. If kind == 'live' or 'unreleased' and still empty, pick tracks with matching keywords in title
+    # 4. If kind == 'live' or 'unreleased' and still empty, pick tracks with matching keywords (deduplicated)
     if not suggested and data.kind in ("live", "unreleased"):
         keywords = ("live", "концерт", "фест", "fest", "session", "acoustic") if data.kind == "live" else ("demo", "unreleased", "snippet", "leak", "слив", "демка")
+        kw_candidates = [
+            t for t in available_tracks
+            if any(kw in (t.title or "").lower() for kw in keywords)
+        ]
+        kw_candidates.sort(key=lambda t: (-_track_quality_key(t)[0], -_track_quality_key(t)[1], -_track_quality_key(t)[2]))
         pos = 1
-        for t in available_tracks:
-            title_l = (t.title or "").lower()
-            if any(kw in title_l for kw in keywords):
-                used_track_ids.add(t.id)
-                suggested.append(
-                    AlbumDraftCandidateTrack(
-                        track_id=t.id,
-                        track_number=pos,
-                        track=track_to_response(t, lib_map.get(t.id)),
-                        match_reason=f"keyword:{data.kind}",
-                    )
+        for t in kw_candidates:
+            t_title = t.title or ""
+            if _is_duplicate_title(t_title, used_norm_titles, used_raw_titles):
+                continue
+            used_track_ids.add(t.id)
+            nt = normalize_title(t_title)
+            if nt:
+                used_norm_titles.add(nt)
+            used_raw_titles.append(t_title)
+            suggested.append(
+                AlbumDraftCandidateTrack(
+                    track_id=t.id,
+                    track_number=pos,
+                    track=track_to_response(t, lib_map.get(t.id)),
+                    match_reason=f"keyword:{data.kind}",
                 )
-                pos += 1
+            )
+            pos += 1
 
     # Fallback cover from first suggested track
     if not suggested_cover and suggested:

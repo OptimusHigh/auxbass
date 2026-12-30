@@ -53,22 +53,34 @@
           <p>Подходящие треки не найдены</p>
           <span class="hint">Попробуйте изменить запрос или отправьте файл боту в Telegram</span>
         </div>
-        <button
+        <div
           v-for="cand in candidates"
           :key="cand.track.id"
-          type="button"
+          role="button"
+          tabindex="0"
           class="candidate-row"
-          :class="{ current: slot?.track_id === cand.track.id }"
-          :disabled="saving"
-          @click="selectCandidate(cand.track)"
+          :class="{ current: slot?.track_id === cand.track.id, 'is-playing': isPlayingTrack(cand.track.id) }"
+          @click="!saving && selectCandidate(cand.track)"
+          @keydown.enter.prevent="!saving && selectCandidate(cand.track)"
         >
-          <div class="cand-cover">
+          <button
+            type="button"
+            class="cand-cover play-cover-btn"
+            :class="{ 'is-playing': isPlayingTrack(cand.track.id) }"
+            @click.stop="togglePreviewPlay(cand.track)"
+            :title="isHdTrack(cand.track) ? 'HD трек (только скачивание)' : (isPlayingTrack(cand.track.id) ? 'Пауза' : 'Прослушать')"
+          >
             <img v-if="cand.track.cover_url" :src="getCoverUrl(cand.track.cover_url, CoverSize.SMALL)" alt="" />
             <Music v-else :size="15" />
-          </div>
+            <span class="cover-play-overlay">
+              <Pause v-if="isPlayingTrack(cand.track.id)" :size="14" fill="currentColor" />
+              <Play v-else :size="14" fill="currentColor" />
+            </span>
+          </button>
           <div class="cand-info">
             <div class="cand-title-row">
               <span class="cand-title">{{ cand.track.title || cand.track.file_name || 'Без названия' }}</span>
+              <span v-if="isHdTrack(cand.track)" class="hd-badge-mini" :title="hdTitle(cand.track)">HD</span>
               <span v-if="cand.match_reason === 'exact_title'" class="match-pill exact">Точное совпадение</span>
               <span v-else-if="cand.match_reason === 'similar_title'" class="match-pill similar">Похожий</span>
               <span v-if="cand.track.in_library" class="lib-pill">В библиотеке</span>
@@ -79,11 +91,22 @@
               <span v-if="cand.track.album_name"> • {{ cand.track.album_name }}</span>
             </div>
           </div>
+          <button
+            type="button"
+            class="cand-preview-btn"
+            :class="{ active: isPlayingTrack(cand.track.id) }"
+            @click.stop="togglePreviewPlay(cand.track)"
+            :title="isHdTrack(cand.track) ? 'HD трек (отправить в Telegram)' : (isPlayingTrack(cand.track.id) ? 'Пауза' : 'Слушать')"
+          >
+            <Download v-if="isHdTrack(cand.track)" :size="14" />
+            <Pause v-else-if="isPlayingTrack(cand.track.id)" :size="14" fill="currentColor" />
+            <Play v-else :size="14" fill="currentColor" />
+          </button>
           <span class="pick-action">
             <Check v-if="slot?.track_id === cand.track.id" :size="16" />
             <Plus v-else :size="16" />
           </span>
-        </button>
+        </div>
       </div>
     </div>
   </div>
@@ -92,8 +115,59 @@
 <script setup>
 import { ref, watch, nextTick } from 'vue'
 import { albumsApi } from '@/api/albums'
+import { usePlayerStore } from '@/stores/player'
+import { useTrackActions } from '@/composables/useTrackActions'
 import { getCoverUrl, CoverSize, formatDuration } from '@/utils'
-import { X, Search, Music, Plus, Check, CheckCircle2, Unlink } from 'lucide-vue-next'
+import { X, Search, Music, Plus, Check, CheckCircle2, Unlink, Play, Pause, Download } from 'lucide-vue-next'
+
+const playerStore = usePlayerStore()
+const { handleDirectDownload, handleHdNotice } = useTrackActions()
+
+const HD_MIME_TYPES = [
+  'audio/flac', 'audio/x-flac',
+  'audio/wav', 'audio/x-wav',
+  'audio/aiff', 'audio/x-aiff',
+  'audio/x-m4a', 'audio/mp4',
+  'audio/alac', 'audio/x-alac',
+]
+
+const isHdTrack = (track) => {
+  if (!track) return false
+  if (track.mime_type && HD_MIME_TYPES.includes(track.mime_type.toLowerCase())) return true
+  if (track.file_size && track.file_size > 20 * 1024 * 1024) return true
+  if (track.is_streamable === false && !track.is_unavailable) return true
+  return false
+}
+
+const hdTitle = (track) => {
+  const mb = track?.file_size ? (track.file_size / (1024 * 1024)).toFixed(1) : '20+'
+  return `Lossless / HD (${mb} MB) — только скачивание`
+}
+
+const isPlayingTrack = (trackId) => {
+  return Boolean(playerStore.isPlaying && playerStore.currentTrack?.id === trackId)
+}
+
+const togglePreviewPlay = (track) => {
+  if (!track) return
+  if (isHdTrack(track) && !track.streamable_id) {
+    handleHdNotice(track)
+    handleDirectDownload(track)
+    return
+  }
+  if (playerStore.currentTrack?.id === track.id) {
+    playerStore.togglePlay()
+    return
+  }
+  const streamableList = candidates.value
+    .map(c => c.track)
+    .filter(t => !isHdTrack(t) && !t.is_unavailable)
+  playerStore.playTrack(track, streamableList.length ? streamableList : [track], {
+    type: 'slot-picker',
+    id: props.albumId,
+    name: props.slot?.title || 'Предпрослушивание',
+  })
+}
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -416,7 +490,14 @@ const unbindSlot = async () => {
   background: rgba(34, 197, 94, 0.1);
 }
 
+.candidate-row.is-playing {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
 .cand-cover {
+  position: relative;
+  padding: 0;
+  border: none;
   width: 38px;
   height: 38px;
   border-radius: 7px;
@@ -427,12 +508,71 @@ const unbindSlot = async () => {
   justify-content: center;
   color: var(--c-text-3);
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .cand-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.cover-play-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.cand-cover:hover .cover-play-overlay,
+.cand-cover.is-playing .cover-play-overlay {
+  opacity: 1;
+}
+
+.cand-cover.is-playing {
+  box-shadow: 0 0 0 1.5px var(--c-accent);
+}
+
+.hd-badge-mini {
+  padding: 1px 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: var(--c-warning, #F59E0B);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.cand-preview-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--c-bg-3);
+  color: var(--c-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cand-preview-btn:hover {
+  background: var(--c-bg-4);
+  color: var(--c-text-1);
+}
+
+.cand-preview-btn.active {
+  color: var(--c-accent);
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.4);
 }
 
 .cand-info {
