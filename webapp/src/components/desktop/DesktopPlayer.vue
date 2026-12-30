@@ -10,35 +10,11 @@
     <span class="chassis-screw screw-bl" aria-hidden="true"></span>
     <span class="chassis-screw screw-br" aria-hidden="true"></span>
 
-    <!-- MODULE 1 (LEFT): Track Meta + Transport Deck (300px) -->
+    <!-- MODULE 1 (LEFT): Compact Track Info (No Cover/Toggle) + Transport Deck -->
     <div class="deck-module deck-left">
-      <!-- Compact Track Block -->
-      <div class="deck-track-compact">
-        <div class="deck-cover-wrap" @click="$emit('expand')" title="Развернуть плеер">
-          <div class="deck-mini-cover" :style="coverStyle">
-            <img
-              v-if="track?.cover_url && !playerImageError"
-              :src="getCoverUrl(track.cover_url, CoverSize.MEDIUM)"
-              alt=""
-              @error="playerImageError = true"
-            />
-            <span v-else class="deck-cover-initials">{{ coverInitials }}</span>
-          </div>
-          <button
-            class="deck-panel-toggle"
-            :class="{ active: uiStore.isNowPlayingSidebarVisible }"
-            @click.stop="uiStore.toggleNowPlayingSidebar()"
-            :title="uiStore.isNowPlayingSidebarVisible ? 'Скрыть панель «Сейчас играет» (Ctrl+J)' : 'Показать панель «Сейчас играет» (Ctrl+J)'"
-            aria-label="Переключить панель Сейчас играет"
-          >
-            <PanelRight :size="12" />
-          </button>
-        </div>
-
-        <div class="deck-track-text" @click="$emit('expand')" title="Развернуть плеер">
-          <div class="deck-track-title">{{ getDisplayTitle(track) }}</div>
-          <div class="deck-track-artist">{{ getDisplayArtist(track) }}</div>
-        </div>
+      <div class="deck-track-text" @click="$emit('expand')" title="Развернуть плеер">
+        <div class="deck-track-title">{{ getDisplayTitle(track) }}</div>
+        <div class="deck-track-artist">{{ getDisplayArtist(track) }}</div>
       </div>
 
       <!-- Transport Controls -->
@@ -118,41 +94,16 @@
           <div class="vfd-scanlines" aria-hidden="true"></div>
           <div class="vfd-glass-glare" aria-hidden="true"></div>
 
-          <!-- Left: Top Marquee/Timer + High Symmetrical Waveform -->
+          <!-- Left: 16-Segment VFD Display + Symmetrical Waveform -->
           <div class="vfd-main">
-            <div class="vfd-info-row">
-              <span
-                v-if="networkMonitor.hasIssues.value"
-                class="vfd-net-icon"
-                :class="{ pulse: networkMonitor.connectionState.value === 'reconnecting' }"
-                :title="networkStatusTitle"
-              >
-                <WifiOff :size="12" />
-              </span>
-
-              <div class="vfd-marquee-viewport" ref="marqueeViewportRef">
-                <div
-                  class="vfd-marquee-track"
-                  :class="{ scrolling: shouldMarquee && isPlaying }"
-                  ref="marqueeTrackRef"
-                >
-                  <span class="vfd-readout-text">{{ vfdReadoutText }}</span>
-                  <span
-                    v-if="shouldMarquee && isPlaying"
-                    class="vfd-readout-text vfd-marquee-clone"
-                    aria-hidden="true"
-                  >
-                    {{ vfdReadoutText }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="vfd-timer tabular-nums">
-                <span>{{ formatTime(progress) }}</span>
-                <span class="vfd-timer-sep">|</span>
-                <span class="vfd-timer-total">{{ formatTime(duration) }}</span>
-              </div>
-            </div>
+            <VfdSegmentDisplay
+              :text="vfdReadoutText"
+              :time-text="vfdTimeText"
+              :is-playing="isPlaying"
+              :show-wifi-off="networkMonitor.hasIssues.value"
+              :network-reconnecting="networkMonitor.connectionState.value === 'reconnecting'"
+              :network-status-title="networkStatusTitle"
+            />
 
             <div
               class="waveform-container"
@@ -198,20 +149,21 @@
       </div>
     </div>
 
-    <!-- MODULE 3 (RIGHT): Mixer (Volume + Stereo VU) & 2x2 DSP Grid (330px) -->
+    <!-- MODULE 3 (RIGHT): Mixer (Segmented Volume + Stereo VU) & 2x2 DSP Grid (330px) -->
     <div class="deck-module deck-right">
-      <!-- 1. Rotary Volume Knob with Radial Ticks -->
+      <!-- 1. Discrete Segmented Rotary Volume Knob -->
       <div class="volume-unit">
         <span class="module-caption">VOLUME</span>
         <div
           class="volume-knob"
-          :class="{ adjusting: isAdjustingVolume }"
+          :class="{ adjusting: isAdjustingVolume, fine: isFineVolume, 'is-muted': isMuted || volume <= 0.005 }"
           @pointerdown.left="startVolumeAdjust"
-          @wheel.prevent="handleVolumeWheel"
+          @wheel.prevent.stop="handleVolumeWheel"
           :style="{ '--rotation': volumeRotation + 'deg' }"
-          :title="`Громкость: ${Math.round(volume * 100)}% (колёсико или перетаскивание)`"
+          :title="`Громкость: ${Math.round(volume * 100)}% (колёсико — по сегментам 5%, Shift — точная подкрутка 1%)`"
         >
           <svg class="volume-arc-svg" viewBox="0 0 92 92">
+            <!-- Outer calibration tick marks -->
             <g class="volume-ticks">
               <line
                 v-for="tick in volumeTicks"
@@ -224,25 +176,20 @@
                 :class="{ lit: tick.lit }"
               />
             </g>
-            <g class="volume-arc-group" transform="rotate(135 46 46)">
-              <circle class="volume-arc-bg" cx="46" cy="46" r="35" fill="none" />
-              <circle
-                v-if="volume > 0.005"
-                class="volume-arc-glow"
-                cx="46"
-                cy="46"
-                r="35"
-                fill="none"
-                :stroke-dasharray="`${volumeArcLength} 219.91`"
-              />
-              <circle
-                v-if="volume > 0.005"
-                class="volume-arc-fill"
-                cx="46"
-                cy="46"
-                r="35"
-                fill="none"
-                :stroke-dasharray="`${volumeArcLength} 219.91`"
+
+            <!-- 20 Discrete Segmented LED Arc Sectors (5% each) -->
+            <g class="volume-segments">
+              <path
+                v-for="seg in volumeSegments"
+                :key="seg.index"
+                :d="seg.d"
+                class="volume-segment"
+                :class="{
+                  lit: seg.lit,
+                  partial: seg.partial,
+                  peak: seg.index >= 16 && seg.lit
+                }"
+                :style="seg.partial ? { opacity: seg.partialOpacity } : undefined"
               />
             </g>
           </svg>
@@ -254,7 +201,9 @@
         </div>
         <div class="vol-scale-row">
           <span class="vol-sign">−</span>
-          <span class="vol-label">VOL</span>
+          <span class="vol-label tabular-nums" :class="{ active: showVolReadout || isAdjustingVolume, fine: isFineVolume }">
+            {{ volReadoutLabel }}
+          </span>
           <span class="vol-sign">+</span>
         </div>
       </div>
@@ -380,9 +329,9 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePlayerStore } from '@/stores/player'
-import { useUIStore } from '@/stores/ui'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { getCoverUrl, CoverSize, getDisplayTitle, getDisplayArtist } from '@/utils'
+import { getDisplayTitle, getDisplayArtist } from '@/utils'
+import VfdSegmentDisplay from '@/components/desktop/VfdSegmentDisplay.vue'
 import {
   Play,
   Pause,
@@ -393,9 +342,7 @@ import {
   Shuffle,
   Repeat,
   Repeat1,
-  PanelRight,
   Settings,
-  WifiOff,
 } from 'lucide-vue-next'
 import { useNetworkMonitor } from '@/composables/useNetworkMonitor'
 import { getAudioAnalyser } from '@/stores/playerEnhancer'
@@ -405,7 +352,6 @@ const emit = defineEmits(['expand'])
 const route = useRoute()
 const router = useRouter()
 const playerStore = usePlayerStore()
-const uiStore = useUIStore()
 const { openMenu } = useContextMenu()
 const networkMonitor = useNetworkMonitor()
 
@@ -431,7 +377,7 @@ const networkStatusTitle = computed(() => {
   return 'Медленная сеть'
 })
 
-// VFD readout text: ALBUM • ARTIST - TRACK
+// VFD readout text & time synchronized with waveform
 const vfdReadoutText = computed(() => {
   const t = track.value
   if (!t) return 'TG PLAYER • ГОТОВ К ВОСПРОИЗВЕДЕНИЮ'
@@ -442,22 +388,14 @@ const vfdReadoutText = computed(() => {
   return album ? `${album} • ${artistTrack}` : artistTrack
 })
 
-// Marquee overflow detection
-const marqueeViewportRef = ref(null)
-const marqueeTrackRef = ref(null)
-const shouldMarquee = ref(false)
-
-const checkMarqueeOverflow = () => {
-  const vp = marqueeViewportRef.value
-  const tr = marqueeTrackRef.value
-  if (!vp || !tr) {
-    shouldMarquee.value = false
-    return
-  }
-  const firstSpan = tr.querySelector('.vfd-readout-text')
-  const textW = firstSpan ? firstSpan.scrollWidth : tr.scrollWidth
-  shouldMarquee.value = textW > vp.clientWidth + 4
+const formatTime = (seconds) => {
+  if (!seconds || isNaN(seconds)) return '0:00'
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins}:${secs.toString().padStart(2, '0')}`
 }
+
+const vfdTimeText = computed(() => `${formatTime(progress.value)}|${formatTime(duration.value)}`)
 
 // DSP Controls (EQ & COMP)
 const showEqPopover = ref(false)
@@ -514,27 +452,96 @@ const handleLcdClick = (e) => {
   emit('expand')
 }
 
-// Volume knob (r=35 => C=219.91 => 270deg arc = 164.93) + 19 radial tick marks
+// ─── Discrete Segmented Volume Knob (20 segments = 5% step + Shift 1% fine tune) ───
+const VOLUME_SEGMENTS = 20
+const SEGMENT_STEP = 1 / VOLUME_SEGMENTS // 0.05 (5%)
+const FINE_STEP = 0.01 // 1%
+const TICK_COUNT = 21
+
 const isAdjustingVolume = ref(false)
+const isFineVolume = ref(false)
+const showVolReadout = ref(false)
+let volReadoutTimer = null
 let activeVolumePointerId = null
 let activeVolumeTarget = null
-const startY = ref(0)
-const startVolume = ref(0)
+let lastVolumeY = 0
+let dragStartY = 0
+let hasVolumeDragged = false
+let fineVolumeBuffer = 0
+
+const flashVolReadout = () => {
+  showVolReadout.value = true
+  if (volReadoutTimer) clearTimeout(volReadoutTimer)
+  volReadoutTimer = setTimeout(() => {
+    showVolReadout.value = false
+    if (!isAdjustingVolume.value) isFineVolume.value = false
+    volReadoutTimer = null
+  }, 1100)
+}
+
+const volReadoutLabel = computed(() => {
+  if (isMuted.value) return 'MUTE'
+  if (isAdjustingVolume.value || showVolReadout.value) {
+    const pct = Math.round((Number(volume.value) || 0) * 100)
+    return isFineVolume.value ? `${pct}%·F` : `${pct}%`
+  }
+  return 'VOL'
+})
 
 const volumeRotation = computed(() => -135 + volume.value * 270)
 
-const volumeArcLength = computed(() => {
-  const v = Math.max(0, Math.min(1, Number(volume.value) || 0))
-  return (v * 164.93).toFixed(2)
+// Build 20 discrete SVG arc segment paths over 270deg (-225deg to +45deg)
+const polarToCartesian = (cx, cy, r, angleDeg) => {
+  const rad = (angleDeg * Math.PI) / 180
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  }
+}
+
+const describeArc = (cx, cy, r, startAngle, endAngle) => {
+  const start = polarToCartesian(cx, cy, r, startAngle)
+  const end = polarToCartesian(cx, cy, r, endAngle)
+  const largeArc = endAngle - startAngle <= 180 ? '0' : '1'
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`
+}
+
+const VOLUME_ARC_GEOM = Array.from({ length: VOLUME_SEGMENTS }, (_, i) => {
+  const totalSweep = 270
+  const slotAngle = totalSweep / VOLUME_SEGMENTS // 13.5 deg
+  const gapAngle = 2.6
+  const startAngle = -225 + i * slotAngle + gapAngle / 2
+  const endAngle = -225 + (i + 1) * slotAngle - gapAngle / 2
+  return {
+    index: i,
+    d: describeArc(46, 46, 35.5, startAngle, endAngle),
+  }
 })
 
-const TICK_COUNT = 19
+const volumeSegments = computed(() => {
+  const v = isMuted.value ? 0 : Math.max(0, Math.min(1, Number(volume.value) || 0))
+  const exactSegments = v * VOLUME_SEGMENTS
+  return VOLUME_ARC_GEOM.map((geom) => {
+    const threshold = geom.index + 1
+    const lit = v > 0.005 && exactSegments >= threshold - 0.001
+    const prevThreshold = geom.index
+    const partial = !lit && v > 0.005 && exactSegments > prevThreshold
+    const partialOpacity = partial ? Math.max(0.35, Math.min(0.95, exactSegments - prevThreshold)) : 1
+    return {
+      ...geom,
+      lit,
+      partial,
+      partialOpacity,
+    }
+  })
+})
+
 const volumeTicks = computed(() => {
-  const v = Math.max(0, Math.min(1, Number(volume.value) || 0))
+  const v = isMuted.value ? 0 : Math.max(0, Math.min(1, Number(volume.value) || 0))
   const cx = 46
   const cy = 46
-  const rInner = 39.5
-  const rOuter = 43.5
+  const rInner = 40.5
+  const rOuter = 44.0
   const ticks = []
   for (let i = 0; i < TICK_COUNT; i++) {
     const ratio = i / (TICK_COUNT - 1)
@@ -546,39 +553,69 @@ const volumeTicks = computed(() => {
       y1: (cy + Math.sin(rad) * rInner).toFixed(2),
       x2: (cx + Math.cos(rad) * rOuter).toFixed(2),
       y2: (cy + Math.sin(rad) * rOuter).toFixed(2),
-      lit: v > 0.005 && ratio <= v + 0.015,
+      lit: v > 0.005 && ratio <= v + 0.005,
     })
   }
   return ticks
 })
 
+const onVolumeKeyState = (e) => {
+  if (!isAdjustingVolume.value) return
+  if (e.key === 'Shift') {
+    isFineVolume.value = e.type === 'keydown'
+  }
+}
+
 const startVolumeAdjust = (e) => {
   if (e.button !== 0) return
   e.preventDefault()
   isAdjustingVolume.value = true
+  isFineVolume.value = Boolean(e.shiftKey)
   activeVolumePointerId = e.pointerId
   activeVolumeTarget = e.currentTarget
-  startY.value = e.clientY
-  startVolume.value = volume.value
+  dragStartY = e.clientY
+  lastVolumeY = e.clientY
+  hasVolumeDragged = false
+  fineVolumeBuffer = Number(volume.value) || 0
+
   try {
     activeVolumeTarget.setPointerCapture(e.pointerId)
   } catch (_) {}
+
   window.addEventListener('pointermove', onVolumeMove)
   window.addEventListener('pointerup', stopVolumeAdjust)
   window.addEventListener('pointercancel', stopVolumeAdjust)
+  window.addEventListener('keydown', onVolumeKeyState)
+  window.addEventListener('keyup', onVolumeKeyState)
 }
 
 const onVolumeMove = (e) => {
   if (!isAdjustingVolume.value) return
   if (activeVolumePointerId !== null && e.pointerId !== activeVolumePointerId) return
-  const delta = (startY.value - e.clientY) / 110
-  playerStore.setVolume(Math.max(0, Math.min(1, startVolume.value + delta)))
+
+  if (!hasVolumeDragged && Math.abs(e.clientY - dragStartY) < 2) {
+    return
+  }
+  hasVolumeDragged = true
+
+  const fine = Boolean(e.shiftKey)
+  isFineVolume.value = fine
+  const dy = lastVolumeY - e.clientY
+  lastVolumeY = e.clientY
+
+  // Normal drag: 140px full sweep; Shift fine drag: 460px full sweep (1% precision)
+  const sensitivity = fine ? 460 : 140
+  fineVolumeBuffer = Math.max(0, Math.min(1, fineVolumeBuffer + dy / sensitivity))
+  const quantized = Math.round(fineVolumeBuffer * 100) / 100
+  playerStore.setVolume(quantized)
+  flashVolReadout()
 }
 
 const stopVolumeAdjust = (e) => {
   if (!isAdjustingVolume.value) return
   if (e && activeVolumePointerId !== null && e.pointerId !== activeVolumePointerId) return
   isAdjustingVolume.value = false
+  isFineVolume.value = false
   if (activeVolumeTarget && activeVolumePointerId !== null) {
     try {
       activeVolumeTarget.releasePointerCapture(activeVolumePointerId)
@@ -589,12 +626,33 @@ const stopVolumeAdjust = (e) => {
   window.removeEventListener('pointermove', onVolumeMove)
   window.removeEventListener('pointerup', stopVolumeAdjust)
   window.removeEventListener('pointercancel', stopVolumeAdjust)
+  window.removeEventListener('keydown', onVolumeKeyState)
+  window.removeEventListener('keyup', onVolumeKeyState)
 }
 
 const handleVolumeWheel = (e) => {
-  const step = e.shiftKey ? 0.01 : 0.05
-  const delta = e.deltaY > 0 ? -step : step
-  playerStore.setVolume(Math.max(0, Math.min(1, volume.value + delta)))
+  const dir = e.deltaY < 0 ? 1 : -1
+  const current = Math.max(0, Math.min(1, Number(volume.value) || 0))
+  let nextVol
+
+  if (e.shiftKey) {
+    // Fine smooth 1% step
+    isFineVolume.value = true
+    nextVol = Math.round(Math.max(0, Math.min(1, current + dir * FINE_STEP)) * 100) / 100
+  } else {
+    // Quantize strictly to discrete 5% segment steps
+    isFineVolume.value = false
+    if (dir > 0) {
+      const nextSeg = Math.min(VOLUME_SEGMENTS, Math.floor(current * VOLUME_SEGMENTS + 1e-6) + 1)
+      nextVol = Number((nextSeg * SEGMENT_STEP).toFixed(2))
+    } else {
+      const prevSeg = Math.max(0, Math.ceil(current * VOLUME_SEGMENTS - 1e-6) - 1)
+      nextVol = Number((prevSeg * SEGMENT_STEP).toFixed(2))
+    }
+  }
+
+  playerStore.setVolume(nextVol)
+  flashVolReadout()
 }
 
 // Deterministic hash-based waveform peak generator (zero traffic)
@@ -806,7 +864,7 @@ const stopSeek = (e) => {
   drawWaveform()
 }
 
-// 2-Column Stereo VU Meter with Center dB Scale
+// 2-Column Stereo VU Meter with Center dB Scale (synced with mute & volume)
 const vuDbMarks = ['+3', '0', '-3', '-6', '-10', '-15', '-20', '-40']
 const vuCanvas = ref(null)
 let vuAnimationId = null
@@ -818,7 +876,7 @@ const peakHolds = new Float32Array(NUM_VU_COLS)
 const peakTimers = new Int16Array(NUM_VU_COLS)
 
 const getVuStereoTargets = () => {
-  if (!isPlaying.value) return [0, 0]
+  if (!isPlaying.value || isMuted.value || volume.value <= 0.005) return [0, 0]
 
   const analyser = getAudioAnalyser()
   let hasRealAudio = false
@@ -847,14 +905,15 @@ const getVuStereoTargets = () => {
     ]
   }
 
-  // Fallback smooth stereo rhythm animation when CORS restricts WebAudio analyser
+  // Fallback smooth stereo rhythm animation scaled gently by volume when CORS restricts WebAudio analyser
+  const volScale = 0.3 + 0.7 * Math.max(0, Math.min(1, Number(volume.value) || 0))
   const now = performance.now() / 1000
   const beat = (now * 2.15) % 1
   const kick = Math.pow(Math.max(0, 1 - beat * 2.0), 2.2)
   const snare = Math.pow(Math.max(0, 1 - ((beat + 0.5) % 1) * 2.4), 2)
   return [
-    Math.max(0.16, Math.min(0.95, 0.36 + kick * 0.52 + Math.sin(now * 5.2) * 0.11)),
-    Math.max(0.16, Math.min(0.95, 0.34 + kick * 0.44 + snare * 0.24 + Math.cos(now * 6.4) * 0.12)),
+    Math.max(0.08, Math.min(0.95, (0.36 + kick * 0.52 + Math.sin(now * 5.2) * 0.11) * volScale)),
+    Math.max(0.08, Math.min(0.95, (0.34 + kick * 0.44 + snare * 0.24 + Math.cos(now * 6.4) * 0.12) * volScale)),
   ]
 }
 
@@ -904,7 +963,7 @@ const drawVuMeter = () => {
     for (let s = 0; s < numSegs; s++) {
       const y = h - (s + 1) * segH - s * gapY
       const isLit = s < activeCount
-      const isPeak = isPlaying.value && s === peakIdx && peakHolds[c] > 0.15 && peakIdx >= activeCount
+      const isPeak = isPlaying.value && !isMuted.value && s === peakIdx && peakHolds[c] > 0.15 && peakIdx >= activeCount
       const isHotZone = s >= numSegs - 2
 
       if (isPeak) {
@@ -971,44 +1030,19 @@ const stopVuLoop = () => {
   drawVuMeter()
 }
 
-// Cover fallback
-const playerImageError = ref(false)
-watch(
-  () => track.value?.id || track.value?.cover_url,
-  () => {
-    playerImageError.value = false
-  }
-)
-
-const coverStyle = computed(() => {
-  if (track.value?.cover_url && !playerImageError.value) return {}
-  const str = track.value?.title || 'M'
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const hue = Math.abs(hash % 360)
-  return {
-    background: `linear-gradient(135deg, hsl(${hue}, 40%, 24%) 0%, hsl(${(hue + 30) % 360}, 35%, 16%) 100%)`,
-  }
-})
-
-const coverInitials = computed(() => {
-  const title = track.value?.title || 'M'
-  return title.substring(0, 2).toUpperCase()
-})
-
-const formatTime = (seconds) => {
-  if (!seconds || isNaN(seconds)) return '0:00'
-  const mins = Math.floor(seconds / 60)
-  const secs = Math.floor(seconds % 60)
-  return `${mins}:${secs.toString().padStart(2, '0')}`
-}
-
 watch(isPlaying, (playing) => {
   if (playing) startVuLoop()
   else stopVuLoop()
 })
+
+watch(
+  () => [isMuted.value, volume.value],
+  () => {
+    if (!isPlaying.value || isMuted.value) {
+      drawVuMeter()
+    }
+  }
+)
 
 watch(
   () => playerStore.progress,
@@ -1017,17 +1051,15 @@ watch(
   }
 )
 
-watch([track, duration, vfdReadoutText], () => {
+watch([track, duration], () => {
   nextTick(() => {
     drawWaveform()
-    checkMarqueeOverflow()
   })
 })
 
 const handleResize = () => {
   drawWaveform()
   drawVuMeter()
-  checkMarqueeOverflow()
 }
 
 let waveformResizeObserver = null
@@ -1036,7 +1068,6 @@ onMounted(() => {
   nextTick(() => {
     drawWaveform()
     drawVuMeter()
-    checkMarqueeOverflow()
 
     if (isPlaying.value) startVuLoop()
 
@@ -1044,7 +1075,6 @@ onMounted(() => {
       waveformResizeObserver = new ResizeObserver(() => {
         drawWaveform()
         drawVuMeter()
-        checkMarqueeOverflow()
       })
       waveformResizeObserver.observe(waveformContainer.value)
     }
@@ -1056,6 +1086,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopVuLoop()
+  if (volReadoutTimer) {
+    clearTimeout(volReadoutTimer)
+    volReadoutTimer = null
+  }
   if (waveformResizeObserver) {
     waveformResizeObserver.disconnect()
     waveformResizeObserver = null
@@ -1065,6 +1099,8 @@ onUnmounted(() => {
   window.removeEventListener('pointermove', onVolumeMove)
   window.removeEventListener('pointerup', stopVolumeAdjust)
   window.removeEventListener('pointercancel', stopVolumeAdjust)
+  window.removeEventListener('keydown', onVolumeKeyState)
+  window.removeEventListener('keyup', onVolumeKeyState)
   window.removeEventListener('pointermove', onSeekMove)
   window.removeEventListener('pointerup', stopSeek)
   window.removeEventListener('pointercancel', stopSeek)
@@ -1084,7 +1120,7 @@ onUnmounted(() => {
     inset 0 -8px 16px rgba(0, 0, 0, 0.45),
     0 -8px 24px rgba(0, 0, 0, 0.72);
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 330px;
+  grid-template-columns: 264px minmax(0, 1fr) 330px;
   align-items: stretch;
   padding: 0;
   gap: 0;
@@ -1196,113 +1232,46 @@ onUnmounted(() => {
     0 0 8px rgba(0, 230, 118, 0.22);
 }
 
-/* ─── MODULE 1 (LEFT): Track Meta + Transport Deck (300px) ─── */
+/* ─── MODULE 1 (LEFT): Track Text + Transport Deck (264px, no cover/toggle) ─── */
 .deck-left {
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   padding: 10px 16px;
 }
 
-.deck-track-compact {
-  width: 84px;
+.deck-track-text {
+  width: 78px;
   flex-shrink: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-}
-
-.deck-cover-wrap {
-  position: relative;
-  width: 68px;
-  height: 68px;
-  cursor: pointer;
-}
-
-.deck-mini-cover {
-  width: 68px;
-  height: 68px;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  display: flex;
-  align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-}
-
-.deck-mini-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.2s ease;
-}
-
-.deck-cover-wrap:hover .deck-mini-cover img {
-  transform: scale(1.04);
-}
-
-.deck-cover-initials {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--c-text-1);
-}
-
-.deck-panel-toggle {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  background: rgba(11, 13, 12, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: var(--c-text-1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  opacity: 0.65;
-  backdrop-filter: blur(4px);
-  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-  z-index: 2;
+  padding: 4px 2px;
+  border-radius: 5px;
+  transition: background-color 0.14s ease;
 }
 
-.deck-panel-toggle:hover {
-  opacity: 1;
-  background: rgba(18, 21, 19, 0.94);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.deck-panel-toggle.active {
-  opacity: 0.9;
-  color: #00E676;
-  border-color: rgba(0, 230, 118, 0.5);
-}
-
-.deck-panel-toggle:active {
-  transform: scale(0.92);
-}
-
-.deck-track-text {
-  width: 100%;
-  min-width: 0;
-  cursor: pointer;
+.deck-track-text:hover {
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .deck-track-title {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--c-text-1);
-  white-space: nowrap;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
+  word-break: break-word;
 }
 
 .deck-track-artist {
-  font-size: 10px;
-  color: var(--c-text-3);
+  font-size: 11px;
+  color: var(--c-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1515,94 +1484,14 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 8px 14px;
-  gap: 6px;
+  padding: 7px 14px;
+  gap: 4px;
   z-index: 1;
-}
-
-.vfd-info-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 18px;
-  min-width: 0;
-}
-
-.vfd-net-icon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--c-error);
-  flex-shrink: 0;
-}
-
-.vfd-net-icon.pulse {
-  animation: net-pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes net-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-.vfd-marquee-viewport {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  position: relative;
-}
-
-.vfd-marquee-track {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-
-.vfd-marquee-track.scrolling {
-  animation: vfd-marquee 18s linear infinite;
-}
-
-.vfd-marquee-clone {
-  padding-left: 40px;
-}
-
-@keyframes vfd-marquee {
-  0%, 12% { transform: translateX(0); }
-  88%, 100% { transform: translateX(-50%); }
-}
-
-.vfd-readout-text {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #34F58C;
-  text-shadow: 0 0 8px rgba(0, 230, 118, 0.45);
-  white-space: nowrap;
-}
-
-.vfd-timer {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  color: #34F58C;
-  text-shadow: 0 0 8px rgba(0, 230, 118, 0.45);
-}
-
-.vfd-timer-sep {
-  opacity: 0.5;
-}
-
-.vfd-timer-total {
-  color: rgba(52, 245, 140, 0.72);
 }
 
 .waveform-container {
   position: relative;
-  height: 54px;
+  height: 52px;
   width: 100%;
   cursor: pointer;
   touch-action: none;
@@ -1733,7 +1622,7 @@ onUnmounted(() => {
   padding: 10px 16px;
 }
 
-/* 1. Volume Knob (width: 96px) */
+/* 1. Discrete Segmented Volume Knob (width: 96px) */
 .volume-unit {
   width: 96px;
   height: 100%;
@@ -1767,50 +1656,63 @@ onUnmounted(() => {
 }
 
 .volume-tick {
-  stroke: rgba(255, 255, 255, 0.2);
-  stroke-width: 1.25;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 1.15;
   stroke-linecap: round;
   transition: stroke 0.08s ease;
 }
 
 .volume-tick.lit {
+  stroke: rgba(0, 230, 118, 0.85);
+}
+
+.volume-segment {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 4.5;
+  stroke-linecap: butt;
+  transition: stroke 0.07s ease, filter 0.07s ease, opacity 0.07s ease;
+}
+
+.volume-segment.lit {
   stroke: #00E676;
-  filter: drop-shadow(0 0 3px rgba(0, 230, 118, 0.75));
+  filter: drop-shadow(0 0 4px rgba(0, 230, 118, 0.78));
 }
 
-.volume-arc-bg {
-  stroke: rgba(255, 255, 255, 0.08);
-  stroke-width: 3.5;
-  stroke-dasharray: 164.93 219.91;
-  stroke-linecap: round;
+.volume-segment.lit.peak {
+  stroke: #4ADE80;
+  filter: drop-shadow(0 0 5px rgba(74, 222, 128, 0.88));
 }
 
-.volume-arc-glow {
-  stroke: #00E676;
-  stroke-width: 6;
-  stroke-linecap: round;
-  opacity: 0.34;
-  filter: blur(3px);
-  transition: stroke-dasharray 0.06s ease-out;
+.volume-segment.partial {
+  stroke: #22C55E;
+  filter: drop-shadow(0 0 3px rgba(34, 197, 94, 0.6));
 }
 
-.volume-arc-fill {
-  stroke: #00E676;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgba(0, 230, 118, 0.85));
-  transition: stroke-dasharray 0.06s ease-out;
+.volume-knob.is-muted .volume-segment,
+.volume-knob.is-muted .volume-tick {
+  stroke: rgba(255, 255, 255, 0.09);
+  filter: none;
 }
 
-.volume-knob.adjusting .volume-arc-fill,
-.volume-knob.adjusting .volume-arc-glow,
+.volume-knob.is-muted .knob-indicator {
+  background: #6E7872;
+  box-shadow: none;
+}
+
+.volume-knob.adjusting .volume-segment,
 .volume-knob.adjusting .knob-inner {
   transition: none !important;
 }
 
+.volume-knob.fine .knob-indicator {
+  background: #86EFAC;
+  box-shadow: 0 0 10px #4ADE80;
+}
+
 .knob-outer {
-  width: 66px;
-  height: 66px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   background: conic-gradient(
     from 180deg,
@@ -1830,8 +1732,8 @@ onUnmounted(() => {
 }
 
 .knob-inner {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, #3B433E 0%, #1C211E 68%, #101412 100%);
   border: 1px solid rgba(0, 0, 0, 0.85);
@@ -1859,17 +1761,26 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 68px;
+  width: 78px;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--c-text-3);
   line-height: 1;
 }
 
 .vol-label {
   color: var(--c-text-2);
+  transition: color 0.12s ease;
+}
+
+.vol-label.active {
+  color: #00E676;
+}
+
+.vol-label.fine {
+  color: #86EFAC;
 }
 
 /* 2. Tall Stereo VU Meter (width: 72px) */
@@ -2087,12 +1998,16 @@ onUnmounted(() => {
 /* ─── Container-Aware Responsive Breakpoints ─── */
 @container workspace (max-width: 1080px) {
   .desktop-player {
-    grid-template-columns: 276px minmax(0, 1fr) 304px;
+    grid-template-columns: 244px minmax(0, 1fr) 304px;
   }
 
   .deck-left {
-    gap: 12px;
+    gap: 10px;
     padding: 10px 12px;
+  }
+
+  .deck-track-text {
+    width: 68px;
   }
 
   .deck-right {
@@ -2135,7 +2050,7 @@ onUnmounted(() => {
 
 @container workspace (max-width: 860px) {
   .desktop-player {
-    grid-template-columns: 256px minmax(0, 1fr) 264px;
+    grid-template-columns: 224px minmax(0, 1fr) 264px;
   }
 
   .vfd-cassette-bay,
@@ -2143,14 +2058,8 @@ onUnmounted(() => {
     display: none;
   }
 
-  .deck-track-compact {
-    width: 72px;
-  }
-
-  .deck-cover-wrap,
-  .deck-mini-cover {
-    width: 60px;
-    height: 60px;
+  .deck-track-text {
+    width: 58px;
   }
 
   .transport-primary-row {
@@ -2190,8 +2099,7 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cassette-reel,
-  .vfd-marquee-track.scrolling {
+  .cassette-reel {
     animation: none !important;
   }
 }

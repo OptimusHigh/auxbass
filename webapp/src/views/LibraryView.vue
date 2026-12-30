@@ -55,8 +55,10 @@
               @click="setTab('tracks')"
               title="Перейти во все треки"
             >
-              Все треки
-              <span v-if="totalTracksCount > 0" class="section-title-count">{{ totalTracksCount }}</span>
+              <template v-if="totalTracksCount > 0">
+                Все <span class="title-count">{{ formatCountRu(totalTracksCount) }}</span> {{ pluralizeRu(totalTracksCount, 'трек', 'трека', 'треков') }}
+              </template>
+              <template v-else>Все треки</template>
             </h2>
             <div class="section-actions">
               <button
@@ -379,7 +381,7 @@ import { useTasksStore } from '@/stores/tasks'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDebouncedSearch, useTrackActions } from '@/composables'
 import api from '@/api/client'
-import { getCoverUrl, CoverSize, formatTrackCount } from '@/utils'
+import { getCoverUrl, CoverSize, formatTrackCount, pluralizeRu, formatCountRu } from '@/utils'
 import LibraryTracks from '@/components/library/LibraryTracks.vue'
 import LibraryAlbums from '@/components/library/LibraryAlbums.vue'
 import LibraryArtists from '@/components/library/LibraryArtists.vue'

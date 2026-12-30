@@ -12,8 +12,15 @@
         >
           <ChevronLeft :size="18" />
         </button>
-        <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
-        <span v-if="title && total > 0" class="toolbar-count">{{ Number(total).toLocaleString('ru-RU') }}</span>
+        <h1 v-if="title" class="toolbar-heading">
+          <template v-if="effectiveSearchQuery && total > 0">
+            Найдено <span class="title-count">{{ formatCountRu(total) }}</span> {{ pluralizeRu(total, 'трек', 'трека', 'треков') }}
+          </template>
+          <template v-else-if="total > 0">
+            Все <span class="title-count">{{ formatCountRu(total) }}</span> {{ pluralizeRu(total, 'трек', 'трека', 'треков') }}
+          </template>
+          <template v-else>{{ title }}</template>
+        </h1>
       </div>
 
       <div class="toolbar-actions-right">
@@ -187,6 +194,7 @@ import SortChips from '@/components/SortChips.vue'
 import api from '@/api/client'
 import apiCache from '@/utils/apiCache'
 import { getAllCachedTracks } from '@/utils/audioCacheDb'
+import { pluralizeRu, formatCountRu } from '@/utils'
 import { Music, Shuffle, Search, ChevronLeft, X } from 'lucide-vue-next'
 
 // Universal context menu
@@ -640,21 +648,6 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.toolbar-count {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: var(--r-full);
-  background: var(--c-accent);
-  color: var(--c-accent-text);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 1024px) {

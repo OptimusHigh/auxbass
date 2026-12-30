@@ -41,10 +41,11 @@ export const SEGMENTS = {
   L:  1 << 13, // 0x2000 - Lower Left Diagonal
   M:  1 << 14, // 0x4000 - Lower Center Vertical
   N:  1 << 15, // 0x8000 - Lower Right Diagonal
-  DP: 1 << 16  // 0x10000 - Decimal Point
+  DP: 1 << 16, // 0x10000 - Decimal Point
+  DOT: 1 << 17 // 0x20000 - Center Bullet Dot
 }
 
-const { A1, A2, B, C, D2, D1, E, F, G1, G2, H, J, K, L, M, N, DP } = SEGMENTS
+const { A1, A2, B, C, D2, D1, E, F, G1, G2, H, J, K, L, M, N, DP, DOT } = SEGMENTS
 
 export const FONT16 = {
   // Space & empty
@@ -96,7 +97,7 @@ export const FONT16 = {
   'Б': A1 | A2 | F | E | D1 | D2 | C | G2 | G1,
   'В': A1 | A2 | J | M | D1 | D2 | B | C | G2,
   'Г': A1 | A2 | F | E,
-  'Д': A1 | A2 | B | C | E | F | D1 | D2 | L | N,
+  'Д': A2 | J | B | C | D1 | D2 | L | DP,
   'Е': A1 | A2 | F | E | D1 | D2 | G1,
   'Ё': A1 | A2 | F | E | D1 | D2 | G1 | H | K,
   'Ж': J | M | H | K | L | N | G1 | G2, // Iconic Starburst snowflake
@@ -104,7 +105,7 @@ export const FONT16 = {
   'И': F | E | B | C | L | K,
   'Й': F | E | B | C | L | K | H,
   'К': F | E | G1 | K | N,
-  'Л': A1 | A2 | B | C | E | F,
+  'Л': K | B | C | L,
   'М': F | E | H | K | B | C,
   'Н': F | E | B | C | G1 | G2,
   'О': A1 | A2 | B | C | D2 | D1 | E | F,
@@ -123,10 +124,12 @@ export const FONT16 = {
   'Ы': F | E | D1 | G1 | J | M | B | C,
   'Ь': F | E | D1 | D2 | C | G2 | G1,
   'Э': A1 | A2 | B | C | D2 | D1 | G2,
-  'Ю': F | E | G1 | A2 | B | C | D2 | G2 | M,
+  'Ю': F | E | G1 | A2 | B | C | D2 | J | M,
   'Я': A1 | A2 | B | G2 | G1 | F | L | N,
 
   // Punctuation, Symbols, Math, Brackets
+  '•': DOT,
+  '·': DOT,
   '-': G1 | G2,
   '_': D1 | D2,
   '=': G1 | G2 | D1 | D2,

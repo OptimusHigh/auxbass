@@ -21,7 +21,15 @@
         >
           <ChevronLeft :size="18" />
         </button>
-        <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
+        <h1 v-if="title" class="toolbar-heading">
+          <template v-if="effectiveSearchQuery && albumsTotal > 0">
+            Найдено <span class="title-count">{{ formatCountRu(albumsTotal) }}</span> {{ pluralizeRu(albumsTotal, 'альбом', 'альбома', 'альбомов') }}
+          </template>
+          <template v-else-if="albumsTotal > 0">
+            <span class="title-count">{{ formatCountRu(albumsTotal) }}</span> {{ pluralizeRu(albumsTotal, 'альбом', 'альбома', 'альбомов') }}
+          </template>
+          <template v-else>{{ title }}</template>
+        </h1>
       </div>
 
       <!-- Sort controls (hidden when search is open) -->
@@ -32,9 +40,6 @@
           @next="onNextSort"
           @toggle-order="onToggleOrder"
         />
-        <div class="stats" v-if="virtualGridRef?.total">
-          {{ virtualGridRef?.total }}
-        </div>
       </div>
 
       <!-- Expandable Search -->
@@ -58,6 +63,7 @@
       @click="goToAlbum"
       @play="playAlbum"
       @contextmenu="handleContextMenu"
+      @update:total="albumsTotal = $event"
     >
       <template #empty>
         <span class="empty-icon"><Disc3 :size="48" /></span>
@@ -90,6 +96,7 @@ import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import VirtualGrid from '@/components/VirtualGrid.vue'
 import InfoBanner from '@/components/InfoBanner.vue'
 import api from '@/api/client'
+import { pluralizeRu, formatCountRu } from '@/utils'
 import { Disc3, Search, ChevronLeft } from 'lucide-vue-next'
 
 // Universal context menu
@@ -127,6 +134,7 @@ const isSearchOpen = ref(Boolean(props.searchQuery?.trim()))
 
 // effectiveSearchQuery is the debounced query that drives search results
 const effectiveSearchQuery = ref(props.searchQuery || '')
+const albumsTotal = ref(0)
 
 let searchDebounceTimer = null
 const onSearchInput = () => {
@@ -392,21 +400,6 @@ defineExpose({
   gap: 10px;
   flex-wrap: nowrap;
   flex-shrink: 0;
-}
-
-.stats {
-  color: var(--c-text-2);
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-@media (max-width: 480px) {
-  .stats {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -94,8 +94,12 @@
     <!-- Tracks section with virtual scrolling -->
     <section class="section tracks-section">
       <div class="section-header">
-        <h2>Все треки</h2>
-        <span v-if="tracksTotal > 0" class="tracks-count">{{ tracksTotal }}</span>
+        <h2>
+          <template v-if="tracksTotal > 0">
+            Все <span class="title-count">{{ formatCountRu(tracksTotal) }}</span> {{ pluralizeRu(tracksTotal, 'трек', 'трека', 'треков') }}
+          </template>
+          <template v-else>Все треки</template>
+        </h2>
       </div>
       
       <!-- Virtual track list with Spotify-style skeleton loading -->
@@ -150,7 +154,7 @@ import VirtualTrackList from '@/components/VirtualTrackList.vue'
 import TagChips from '@/components/TagChips.vue'
 import api, { playerApi } from '@/api/client'
 import { User, Disc3, Globe, Music, Play, Pause, Shuffle } from 'lucide-vue-next'
-import { getCoverUrl, CoverSize, formatDuration } from '@/utils'
+import { getCoverUrl, CoverSize, formatDuration, pluralizeRu, formatCountRu } from '@/utils'
 
 // Universal context menu
 const { openMenu } = useContextMenu()
@@ -477,12 +481,6 @@ watch(
 
 .section-header h2 {
   margin: 0;
-}
-
-.tracks-count {
-  color: var(--c-text-3);
-  font-size: 14px;
-  font-weight: 500;
 }
 
 .virtual-tracks-container {

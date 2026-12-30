@@ -6,8 +6,13 @@
         <HardDrive :size="48" class="downloaded-icon" />
       </div>
       <div class="hero-info">
-        <h1 class="hero-title">Скачанные</h1>
-        <p class="hero-meta">{{ tracks.length }} треков</p>
+        <h1 class="hero-title">
+          <template v-if="!loading && tracks.length > 0">
+            <span class="title-count">{{ formatCountRu(tracks.length) }}</span>
+            {{ pluralizeRu(tracks.length, 'скачанный трек', 'скачанных трека', 'скачанных треков') }}
+          </template>
+          <template v-else>Скачанные</template>
+        </h1>
       </div>
     </div>
 
@@ -98,6 +103,7 @@ import TrackItem from '@/components/TrackItem.vue'
 import TrackTableHeader from '@/components/TrackTableHeader.vue'
 import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import { HardDrive, Play, Pause, Shuffle, Search } from 'lucide-vue-next'
+import { pluralizeRu, formatCountRu } from '@/utils'
 
 // Universal context menu
 const { openMenu } = useContextMenu()

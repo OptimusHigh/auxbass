@@ -13,19 +13,25 @@
           <Maximize2 :size="15" />
         </button>
         <button 
-          class="now-playing-icon-btn" 
-          @click="uiStore.setNowPlayingSidebar(false, true)"
-          title="Скрыть панель"
-          aria-label="Скрыть панель"
+          class="now-playing-icon-btn now-playing-close-btn" 
+          @click="uiStore.toggleNowPlayingSidebar()"
+          title="Скрыть «Сейчас играет» (Ctrl+J)"
+          aria-label="Скрыть «Сейчас играет»"
         >
-          <PanelRightClose :size="16" />
+          <PanelRightClose :size="15" />
         </button>
       </div>
     </div>
 
     <!-- Large Cover Art -->
     <div class="cover-container">
-      <div class="cover-art" :style="coverStyle" @click="$emit('expand')" title="Открыть плеер">
+      <div
+        class="cover-art"
+        :style="coverStyle"
+        @click="$emit('expand')"
+        @contextmenu.prevent.stop="openCoverMenu($event)"
+        title="Открыть плеер (ПКМ — меню обложки)"
+      >
         <img 
           v-if="track?.cover_url && !imageError" 
           :src="getCoverUrl(track.cover_url, CoverSize.XL)" 
@@ -413,6 +419,34 @@ const removeFromQueueHandler = (index) => {
   if (index > 0) {
     playerStore.removeFromQueue(index - 1)
   }
+}
+
+// Cover context menu
+const openCoverMenu = (e) => {
+  const t = track.value
+  if (!t) return
+  const rawCover = t.cover_url && !imageError.value ? t.cover_url : ''
+  const coverUrl = rawCover ? getCoverUrl(rawCover, CoverSize.XL) : ''
+  let absoluteCoverUrl = ''
+  if (coverUrl) {
+    try {
+      absoluteCoverUrl = new URL(coverUrl, window.location.origin).href
+    } catch (_) {
+      absoluteCoverUrl = coverUrl
+    }
+  }
+  openMenu(
+    'cover',
+    {
+      track: t,
+      coverUrl,
+      absoluteCoverUrl,
+      title: getDisplayTitle(t),
+      artist: getDisplayArtist(t),
+    },
+    'now-playing-cover',
+    e
+  )
 }
 
 // Like handler

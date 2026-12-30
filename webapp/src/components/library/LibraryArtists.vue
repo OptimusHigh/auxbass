@@ -21,7 +21,15 @@
         >
           <ChevronLeft :size="18" />
         </button>
-        <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
+        <h1 v-if="title" class="toolbar-heading">
+          <template v-if="effectiveSearchQuery && artistsTotal > 0">
+            Найдено <span class="title-count">{{ formatCountRu(artistsTotal) }}</span> {{ pluralizeRu(artistsTotal, 'артист', 'артиста', 'артистов') }}
+          </template>
+          <template v-else-if="artistsTotal > 0">
+            <span class="title-count">{{ formatCountRu(artistsTotal) }}</span> {{ pluralizeRu(artistsTotal, 'артист', 'артиста', 'артистов') }}
+          </template>
+          <template v-else>{{ title }}</template>
+        </h1>
       </div>
 
       <!-- Sort controls (hidden when search is open) -->
@@ -32,9 +40,6 @@
           @next="onNextSort"
           @toggle-order="onToggleOrder"
         />
-        <div class="stats" v-if="virtualGridRef?.total">
-          {{ virtualGridRef?.total }}
-        </div>
       </div>
 
       <!-- Expandable Search -->
@@ -57,6 +62,7 @@
       :skeletonCount="12"
       @click="goToArtist"
       @contextmenu="handleContextMenu"
+      @update:total="artistsTotal = $event"
     >
       <template #empty>
         <span class="empty-icon"><User :size="48" /></span>
@@ -88,6 +94,7 @@ import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import VirtualGrid from '@/components/VirtualGrid.vue'
 import InfoBanner from '@/components/InfoBanner.vue'
 import api, { artistsApi } from '@/api/client'
+import { pluralizeRu, formatCountRu } from '@/utils'
 import { User, Search, ChevronLeft } from 'lucide-vue-next'
 
 // Universal context menu
@@ -125,6 +132,7 @@ const isSearchOpen = ref(Boolean(props.searchQuery?.trim()))
 
 // effectiveSearchQuery is the debounced query that drives search results
 const effectiveSearchQuery = ref(props.searchQuery || '')
+const artistsTotal = ref(0)
 
 let searchDebounceTimer = null
 const onSearchInput = () => {

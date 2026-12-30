@@ -22,10 +22,15 @@
         >
           <ChevronLeft :size="18" />
         </button>
-        <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
-        <span v-if="title && playlistsTotal > 0" class="toolbar-count">
-          {{ Number(playlistsTotal).toLocaleString('ru-RU') }}
-        </span>
+        <h1 v-if="title" class="toolbar-heading">
+          <template v-if="effectiveSearchQuery && playlistsTotal > 0">
+            Найдено <span class="title-count">{{ formatCountRu(playlistsTotal) }}</span> {{ pluralizeRu(playlistsTotal, 'плейлист', 'плейлиста', 'плейлистов') }}
+          </template>
+          <template v-else-if="playlistsTotal > 0">
+            <span class="title-count">{{ formatCountRu(playlistsTotal) }}</span> {{ pluralizeRu(playlistsTotal, 'плейлист', 'плейлиста', 'плейлистов') }}
+          </template>
+          <template v-else>{{ title }}</template>
+        </h1>
       </div>
 
       <!-- Right actions: Permanent compact search + Sort + Create button -->
@@ -197,7 +202,7 @@ import VirtualGrid from '@/components/VirtualGrid.vue'
 import InfoBanner from '@/components/InfoBanner.vue'
 import api from '@/api/client'
 import { Plus, FileText, Music, Search, ChevronLeft, X } from 'lucide-vue-next'
-import { getCoverUrl, CoverSize, formatTrackCount } from '@/utils'
+import { getCoverUrl, CoverSize, formatTrackCount, pluralizeRu, formatCountRu } from '@/utils'
 
 // Universal context menu
 const { openMenu } = useContextMenu()
@@ -621,21 +626,6 @@ defineExpose({
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.toolbar-count {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: var(--r-full);
-  background: var(--c-accent);
-  color: var(--c-accent-text);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 1024px) {

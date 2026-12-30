@@ -100,6 +100,18 @@
             @goToUser="handleGoToUser"
             @expand="showFullPlayer = true"
           />
+
+          <!-- Desktop: Subtle Collapsed Right Rail (Spotify-style) -->
+          <button
+            v-else-if="isDesktop && playerStore.currentTrack && authStore.isAuthenticated"
+            type="button"
+            class="now-playing-collapsed-rail"
+            @click="uiStore.toggleNowPlayingSidebar()"
+            title="Показать «Сейчас играет» (Ctrl+J)"
+            aria-label="Показать «Сейчас играет»"
+          >
+            <ChevronLeft :size="14" class="rail-chevron" />
+          </button>
         </div>
 
         <!-- Desktop: Bottom Hi-Fi Deck (spans center + right panels) -->
@@ -304,7 +316,7 @@ import { usePullToRefresh } from '@/composables/usePullToRefresh'
 import { usePwaInstall } from '@/composables/usePwaInstall'
 import { useWelcomeGuide } from '@/composables/useWelcomeGuide'
 import { initAppUpdateListeners } from '@/composables/useAppUpdate'
-import { Library, CloudDownload, Search } from 'lucide-vue-next'
+import { Library, CloudDownload, Search, ChevronLeft } from 'lucide-vue-next'
 import { tracksApi } from '@/api/client'
 import { useContextMenu } from '@/composables/useContextMenu'
 
@@ -1238,6 +1250,40 @@ onUnmounted(() => {
   overflow: hidden;
   position: relative;
   z-index: 5;
+}
+
+.now-playing-collapsed-rail {
+  width: 20px;
+  height: 100%;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--c-bg-1);
+  color: var(--c-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.now-playing-collapsed-rail .rail-chevron {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.now-playing-collapsed-rail:hover {
+  background: var(--c-bg-2);
+  border-left-color: rgba(255, 255, 255, 0.09);
+}
+
+.now-playing-collapsed-rail:hover .rail-chevron {
+  opacity: 0.95;
+}
+
+.now-playing-collapsed-rail:active {
+  background: var(--c-bg-3);
 }
 
 .app.desktop-layout :deep(.desktop-player) {

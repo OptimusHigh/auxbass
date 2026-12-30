@@ -376,6 +376,108 @@
                     <span>Добавить в очередь</span>
                   </button>
                 </template>
+
+                <!-- ═══ COVER ART MENU (NowPlayingSidebar Cover Right-Click) ═══ -->
+                <template v-else-if="menuType === 'cover'">
+                  <button
+                    v-if="hasCover"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('openLightbox')"
+                  >
+                    <Maximize2 :size="18" />
+                    <span>Просмотр обложки</span>
+                  </button>
+                  <button
+                    v-if="hasCover"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('openNewTab')"
+                  >
+                    <ExternalLink :size="18" />
+                    <span>Открыть в новой вкладке</span>
+                  </button>
+                  <button
+                    v-if="hasCover"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('copyCoverUrl')"
+                  >
+                    <Link2 :size="18" />
+                    <span>Копировать URL обложки</span>
+                  </button>
+                  <button
+                    v-if="hasCover"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('downloadCover')"
+                  >
+                    <Download :size="18" />
+                    <span>Скачать обложку</span>
+                  </button>
+                  <div v-if="hasCover" class="menu-divider" />
+
+                  <button class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('copyTrackTitle')">
+                    <Copy :size="18" />
+                    <span>Копировать название трека</span>
+                  </button>
+                  <button class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('togglePlay')">
+                    <Pause v-if="playerStore.isPlaying" :size="18" fill="currentColor" />
+                    <Play v-else :size="18" fill="currentColor" />
+                    <span>{{ playerStore.isPlaying ? 'Пауза' : 'Воспроизвести' }}</span>
+                  </button>
+                  <button class="menu-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('nextTrack')">
+                    <SkipForward :size="18" />
+                    <span>Следующий трек</span>
+                  </button>
+                  <button
+                    v-if="menuData?.track?.id"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('toggleLike')"
+                  >
+                    <Heart :size="18" :fill="isCoverTrackLiked ? 'currentColor' : 'none'" />
+                    <span>{{ isCoverTrackLiked ? 'Убрать из любимых' : 'В любимые' }}</span>
+                  </button>
+                  <button
+                    v-if="menuData?.track?.id"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('addToPlaylist')"
+                  >
+                    <Plus :size="18" />
+                    <span>Добавить в плейлист</span>
+                  </button>
+
+                  <div v-if="hasCoverTrackAlbum || hasCoverTrackArtist" class="menu-divider" />
+                  <button
+                    v-if="hasCoverTrackArtist"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('goToArtist')"
+                  >
+                    <User :size="18" />
+                    <span>Перейти к артисту</span>
+                  </button>
+                  <button
+                    v-if="hasCoverTrackAlbum"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('goToAlbum')"
+                  >
+                    <Disc3 :size="18" />
+                    <span>Перейти к альбому</span>
+                  </button>
+                  <button
+                    v-if="menuData?.track?.id"
+                    class="menu-item"
+                    @mouseenter="handleRegularItemMouseEnter"
+                    @click="exec('share')"
+                  >
+                    <Share2 :size="18" />
+                    <span>Поделиться треком</span>
+                  </button>
+                </template>
               </div>
             </template>
           </div>
@@ -480,6 +582,50 @@
     @delete="handleDeletePlaylist"
     @update:tracks="handleTracksUpdate"
   />
+
+  <!-- Cover Lightbox Modal -->
+  <Teleport to="body">
+    <Transition name="fade">
+      <div
+        v-if="showCoverLightbox && coverLightboxData"
+        class="cover-lightbox-overlay"
+        @click.self="closeCoverLightbox"
+        @contextmenu.prevent
+      >
+        <div class="cover-lightbox-dialog">
+          <div class="cover-lightbox-top">
+            <div class="cover-lightbox-meta">
+              <div class="cover-lightbox-title">{{ coverLightboxData.title }}</div>
+              <div v-if="coverLightboxData.artist" class="cover-lightbox-artist">{{ coverLightboxData.artist }}</div>
+            </div>
+            <button class="cover-lightbox-close" @click="closeCoverLightbox" title="Закрыть (Esc)" aria-label="Закрыть">
+              <X :size="18" />
+            </button>
+          </div>
+          <div class="cover-lightbox-frame">
+            <img :src="coverLightboxData.url" :alt="coverLightboxData.title" class="cover-lightbox-img" />
+          </div>
+          <div class="cover-lightbox-actions">
+            <button class="cover-lightbox-btn" @click="coverActions.copyCoverUrl({ absoluteCoverUrl: coverLightboxData.url })">
+              <Link2 :size="15" />
+              <span>Копировать URL</span>
+            </button>
+            <button class="cover-lightbox-btn" @click="coverActions.openNewTab({ absoluteCoverUrl: coverLightboxData.url })">
+              <ExternalLink :size="15" />
+              <span>В новой вкладке</span>
+            </button>
+            <button
+              class="cover-lightbox-btn primary"
+              @click="coverActions.downloadCover({ absoluteCoverUrl: coverLightboxData.url, title: coverLightboxData.title, artist: coverLightboxData.artist })"
+            >
+              <Download :size="15" />
+              <span>Скачать</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup>
@@ -489,6 +635,7 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
+import { useLibraryStore } from '@/stores/library'
 import { useShare } from '@/composables/useShare'
 import { getAllTrackArtists } from '@/utils/formatters'
 import PlaylistPicker from '@/components/PlaylistPicker.vue'
@@ -496,13 +643,16 @@ import EditTrackModal from '@/components/EditTrackModal.vue'
 import EditPlaylistModal from '@/components/EditPlaylistModal.vue'
 import TagChips from '@/components/TagChips.vue'
 import { 
-  X, User, Disc3, Play, ListMusic, Plus, Minus, Pencil, Check, Edit3,
+  X, User, Disc3, Play, Pause, SkipForward, ListMusic, Plus, Minus, Pencil, Check, Edit3,
   Trash2, FolderOpen, Shuffle, Music, Mic2, ChevronRight, ChevronDown,
-  ChevronLeft, ThumbsDown, Heart, Share2, Pin, PinOff, Link2, Send, CloudDownload, AtSign
+  ChevronLeft, ThumbsDown, Heart, Share2, Pin, PinOff, Link2, Send, CloudDownload, AtSign,
+  Maximize2, ExternalLink, Download, Copy, Image as ImageIcon
 } from 'lucide-vue-next'
 
 const router = useRouter()
 const uiStore = useUIStore()
+const playerStore = usePlayerStore()
+const libraryStore = useLibraryStore()
 const { copyLink, copyInlineCommand, shareToTelegramChat, downloadToTelegram } = useShare()
 
 // Submenu state (Spotify-style)
@@ -558,6 +708,10 @@ const handleOverlayClick = (e) => {
 // Handle keyboard events
 const handleKeyDown = (e) => {
   if (e.key === 'Escape') {
+    if (showCoverLightbox.value) {
+      closeCoverLightbox()
+      return
+    }
     if (activeSubmenu.value) {
       activeSubmenu.value = null
       return
@@ -591,10 +745,13 @@ const {
   menuPosition,
   closeMenu: rawCloseMenu,
   executeAction,
+  coverActions,
   showPlaylistPicker,
   showEditModal,
   showEditPlaylistModal,
   showCreatePlaylist,
+  showCoverLightbox,
+  coverLightboxData,
   editingItem,
   editingPlaylist,
   newPlaylistName,
@@ -606,6 +763,7 @@ const {
   closeEditModal,
   onTrackSaved,
   closeEditPlaylistModal,
+  closeCoverLightbox,
   handleSavePlaylist,
   handleDeletePlaylist,
   handleTracksUpdate,
@@ -893,11 +1051,11 @@ const currentSubmenuArtists = computed(() => {
 // ═══════════════════════════════════════════════════════════
 
 const hasCover = computed(() => {
-  return menuData.value?.cover_url || menuData.value?.image_url
+  return menuData.value?.coverUrl || menuData.value?.cover_url || menuData.value?.image_url
 })
 
 const coverStyle = computed(() => {
-  const url = menuData.value?.cover_url || menuData.value?.image_url
+  const url = menuData.value?.coverUrl || menuData.value?.cover_url || menuData.value?.image_url
   if (url) {
     return {
       backgroundImage: `url(${url})`,
@@ -924,6 +1082,7 @@ const coverIcon = computed(() => {
     case 'album': return Disc3
     case 'artist': return Mic2
     case 'liked': return Heart
+    case 'cover': return ImageIcon
     default: return Music
   }
 })
@@ -938,6 +1097,7 @@ const title = computed(() => {
     case 'album': return data.name || data.album_name || 'Альбом'
     case 'artist': return typeof data === 'string' ? data : data.name || 'Артист'
     case 'liked': return data.name || 'Понравившиеся'
+    case 'cover': return data.title || 'Обложка трека'
     default: return ''
   }
 })
@@ -952,8 +1112,29 @@ const subtitle = computed(() => {
     case 'album': return data.album_artist || data.artist || ''
     case 'artist': return `${data.track_count || ''} ${data.track_count ? getTracksWord(data.track_count) : ''}`
     case 'liked': return `${data.track_count || 0} ${getTracksWord(data.track_count || 0)}`
+    case 'cover': return data.artist || 'Обложка'
     default: return ''
   }
+})
+
+const isCoverTrackLiked = computed(() => {
+  if (menuType.value !== 'cover') return false
+  const t = menuData.value?.track
+  if (!t?.id) return false
+  return libraryStore.isTrackLiked(t.id) || t.is_liked === true
+})
+
+const hasCoverTrackArtist = computed(() => {
+  if (menuType.value !== 'cover') return false
+  const t = menuData.value?.track
+  if (!t) return false
+  return getAllTrackArtists(t.artist, t.title, t.file_name).length > 0
+})
+
+const hasCoverTrackAlbum = computed(() => {
+  if (menuType.value !== 'cover') return false
+  const t = menuData.value?.track
+  return Boolean(t?.album_id || t?.album?.id || t?.album?.name || t?.album_name)
 })
 
 // Track-specific
@@ -1441,6 +1622,138 @@ const getTracksWord = (count) => {
 .modal-btn.confirm {
   background: var(--c-accent);
   color: white;
+}
+
+/* Cover Lightbox */
+.cover-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 6, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: var(--z-modal, 1200);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.cover-lightbox-dialog {
+  width: 100%;
+  max-width: 460px;
+  background: var(--c-bg-1);
+  border: var(--border-neu);
+  border-radius: var(--r-xl);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+.cover-lightbox-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cover-lightbox-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.cover-lightbox-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cover-lightbox-artist {
+  font-size: 12.5px;
+  color: var(--c-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cover-lightbox-close {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
+  color: var(--c-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cover-lightbox-close:hover {
+  background: var(--c-bg-3);
+  color: var(--c-text-1);
+}
+
+.cover-lightbox-frame {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--c-bg-0);
+  border: var(--border-subtle);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.cover-lightbox-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.cover-lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cover-lightbox-btn {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
+  color: var(--c-text-1);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cover-lightbox-btn:hover {
+  background: var(--c-bg-3);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.cover-lightbox-btn.primary {
+  background: var(--c-accent);
+  border-color: transparent;
+  color: var(--c-accent-text);
+}
+
+.cover-lightbox-btn.primary:hover {
+  background: var(--c-accent-light);
 }
 
 /* Animations */

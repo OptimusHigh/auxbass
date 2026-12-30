@@ -24,7 +24,7 @@ import { suppressNextClick, suppressNextContextMenu } from '@/utils/touch'
 
 // Singleton state - shared across all components
 const isOpen = ref(false)
-const menuType = ref(null)        // 'track' | 'playlist' | 'album' | 'artist' | 'user'
+const menuType = ref(null)        // 'track' | 'playlist' | 'album' | 'artist' | 'user' | 'cover'
 const menuData = ref(null)        // The actual item data
 const menuContext = ref(null)     // Additional context (e.g., 'player', 'sidebar', 'library')
 const menuPosition = ref({ x: 0, y: 0 })  // Mouse position for desktop context menu
@@ -34,6 +34,8 @@ const showPlaylistPicker = ref(false)
 const showEditModal = ref(false)
 const showEditPlaylistModal = ref(false)
 const showCreatePlaylist = ref(false)
+const showCoverLightbox = ref(false)
+const coverLightboxData = ref(null)
 const editingItem = ref(null)
 const editingPlaylist = ref(null)
 const newPlaylistName = ref('')
@@ -701,6 +703,156 @@ export function useContextMenu() {
   }
 
   // ═══════════════════════════════════════════════════════════
+  // COVER ART ACTIONS (NowPlayingSidebar Cover Right-Click)
+  // ═══════════════════════════════════════════════════════════
+
+  const copyTextToClipboard = async (text) => {
+    if (!text) return false
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+        return true
+      }
+    } catch (_) {}
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      return ok
+    } catch (_) {
+      return false
+    }
+  }
+
+  const closeCoverLightbox = () => {
+    showCoverLightbox.value = false
+    setTimeout(() => {
+      if (!showCoverLightbox.value) coverLightboxData.value = null
+    }, 200)
+  }
+
+  const coverActions = {
+    openLightbox: (data) => {
+      closeMenu()
+      const url = data?.absoluteCoverUrl || data?.coverUrl
+      if (!url) {
+        uiStore.toast.info('Обложка', 'У этого трека нет обложки')
+        return
+      }
+      coverLightboxData.value = {
+        url,
+        title: data?.title || 'Обложка',
+        artist: data?.artist || '',
+      }
+      showCoverLightbox.value = true
+    },
+
+    openNewTab: (data) => {
+      closeMenu()
+      const url = data?.absoluteCoverUrl || data?.coverUrl
+      if (!url) {
+        uiStore.toast.info('Обложка', 'У этого трека нет обложки')
+        return
+      }
+      window.open(url, '_blank', 'noopener,noreferrer')
+    },
+
+    copyCoverUrl: async (data) => {
+      closeMenu()
+      const url = data?.absoluteCoverUrl || data?.coverUrl
+      if (!url) {
+        uiStore.toast.info('Обложка', 'У этого трека нет обложки')
+        return
+      }
+      const ok = await copyTextToClipboard(url)
+      if (ok) uiStore.toast.success('Скопировано', 'Ссылка на обложку скопирована')
+      else uiStore.toast.error('Ошибка', 'Не удалось скопировать ссылку')
+    },
+
+    downloadCover: async (data) => {
+      closeMenu()
+      const url = data?.absoluteCoverUrl || data?.coverUrl
+      if (!url) {
+        uiStore.toast.info('Обложка', 'У этого трека нет обложки')
+        return
+      }
+      const rawName = [data?.artist, data?.title].filter(Boolean).join(' - ') || 'cover'
+      const safeName = rawName.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120)
+      try {
+        const resp = await fetch(url, { credentials: 'include' })
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+        const blob = await resp.blob()
+        const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg'
+        const blobUrl = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = blobUrl
+        link.download = `${safeName}.${ext}`
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000)
+        uiStore.toast.success('Сохранено', 'Обложка скачивается')
+      } catch (err) {
+        console.warn('[Cover] Direct download fallback:', err)
+        window.open(url, '_blank', 'noopener,noreferrer')
+      }
+    },
+
+    copyTrackTitle: async (data) => {
+      closeMenu()
+      const text = [data?.artist, data?.title].filter(Boolean).join(' — ') || data?.title || ''
+      if (!text) return
+      const ok = await copyTextToClipboard(text)
+      if (ok) uiStore.toast.success('Скопировано', `«${text}»`)
+      else uiStore.toast.error('Ошибка', 'Не удалось скопировать название')
+    },
+
+    togglePlay: () => {
+      closeMenu()
+      playerStore.togglePlay()
+    },
+
+    nextTrack: () => {
+      closeMenu()
+      playerStore.next()
+    },
+
+    toggleLike: async (data) => {
+      closeMenu()
+      const t = data?.track
+      if (!t?.id) return
+      const currentLiked = libraryStore.isTrackLiked(t.id) || t.is_liked === true
+      await libraryStore.toggleLike(t.id, currentLiked)
+    },
+
+    addToPlaylist: (data) => {
+      if (data?.track) trackActions.addToPlaylist(data.track)
+      else closeMenu()
+    },
+
+    goToAlbum: (data) => {
+      if (data?.track) trackActions.goToAlbum(data.track)
+      else closeMenu()
+    },
+
+    goToArtist: (data) => {
+      if (data?.track) trackActions.goToArtist(data.track)
+      else closeMenu()
+    },
+
+    share: (data) => {
+      if (data?.track) trackActions.share(data.track)
+      else closeMenu()
+    },
+  }
+
+  // ═══════════════════════════════════════════════════════════
   // MODAL HANDLERS
   // ═══════════════════════════════════════════════════════════
 
@@ -864,6 +1016,11 @@ export function useContextMenu() {
           likedActions[action](data, extra)
         }
         break
+      case 'cover':
+        if (coverActions[action]) {
+          coverActions[action](data, extra)
+        }
+        break
       default:
         console.warn(`Unknown menu type: ${type}`)
         closeMenu()
@@ -889,12 +1046,15 @@ export function useContextMenu() {
     albumActions,
     artistActions,
     likedActions,
+    coverActions,
 
     // Modal states
     showPlaylistPicker,
     showEditModal,
     showEditPlaylistModal,
     showCreatePlaylist,
+    showCoverLightbox,
+    coverLightboxData,
     editingItem,
     editingPlaylist,
     newPlaylistName,
@@ -908,6 +1068,7 @@ export function useContextMenu() {
     closeEditModal,
     onTrackSaved,
     closeEditPlaylistModal,
+    closeCoverLightbox,
     handleSavePlaylist,
     handleDeletePlaylist,
     handleTracksUpdate,

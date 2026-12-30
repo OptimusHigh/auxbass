@@ -72,6 +72,19 @@
   color: var(--c-text-1);
 }
 
+.now-playing-close-btn {
+  background: transparent;
+  color: var(--c-text-2);
+  opacity: 0.6;
+  transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.now-playing-close-btn:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--c-text-1);
+}
+
 .header-title {
   font-size: 12px;
   font-weight: 700;
