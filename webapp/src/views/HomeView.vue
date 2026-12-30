@@ -350,6 +350,43 @@
       </div>
     </section>
 
+    <!-- Section: Паблики и артисты -->
+    <section v-if="communitiesList.length > 0" class="home-section">
+      <div class="section-header">
+        <h2 class="section-title">Паблики и артисты</h2>
+        <div class="section-actions">
+          <button class="section-link" @click="goTo('/friends?tab=communities')">
+            Все
+            <ChevronRight :size="14" />
+          </button>
+        </div>
+      </div>
+      <div class="horizontal-scroll">
+        <div
+          v-for="comm in communitiesList"
+          :key="comm.id"
+          class="feed-card"
+          @click="goTo(`/c/${comm.slug}`)"
+        >
+          <div class="feed-card-cover">
+            <img
+              v-if="comm.avatar_url"
+              :src="getCoverUrl(comm.avatar_url, CoverSize.MEDIUM)"
+              alt=""
+              loading="lazy"
+            />
+            <div v-else class="feed-card-placeholder">
+              {{ comm.title?.charAt(0)?.toUpperCase() || '♪' }}
+            </div>
+          </div>
+          <div class="feed-card-title">{{ comm.title }}</div>
+          <div class="feed-card-subtitle">
+            {{ comm.kind === 'artist' ? 'Артист' : 'Паблик' }} • {{ formatTrackCount(comm.tracks_count) }}
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Section: Рекомендации (Spotify Discovery Placeholder) -->
     <section class="home-section">
       <div class="discovery-banner">
@@ -391,6 +428,7 @@ import {
 } from 'lucide-vue-next'
 import { useHorizontalScroll } from '@/composables/useHorizontalScroll'
 import HomeExploreSection from '@/components/home/HomeExploreSection.vue'
+import { communitiesApi } from '@/api'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -409,6 +447,13 @@ const loadingQuickAccess = ref(!libraryStore.playlists?.length && !libraryStore.
 const loadingHistory = ref(!libraryStore.history?.length)
 const loadingPlaylists = ref(!libraryStore.playlists?.length)
 const loadingUploads = ref(!libraryStore.recentUploads?.length)
+const communitiesList = ref([])
+
+const loadHomeCommunities = () => {
+  communitiesApi.list({ filter: 'all', per_page: 12 }).then((res) => {
+    communitiesList.value = res.data?.items || []
+  }).catch(() => {})
+}
 
 // Greeting by time of day
 const greetingText = computed(() => {
@@ -541,6 +586,7 @@ onMounted(() => {
   libraryStore.fetchRecentUploads(15).finally(() => {
     loadingUploads.value = false
   })
+  loadHomeCommunities()
 })
 
 onActivated(() => {
@@ -548,6 +594,7 @@ onActivated(() => {
   libraryStore.fetchPlaylists(true)
   libraryStore.fetchLikedTracks()
   libraryStore.fetchRecentUploads(15)
+  loadHomeCommunities()
 })
 
 onUnmounted(() => {

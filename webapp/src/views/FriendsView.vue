@@ -1,21 +1,10 @@
 <template>
   <div class="friends-view">
-    <!-- No channel - show setup prompt -->
-    <div v-if="!authStore.hasChannel" class="no-channel-prompt">
-      <div class="prompt-icon"><Users :size="52" /></div>
-      <h2>Социальная сеть AuxBass</h2>
-      <p>Подключите Telegram-канал, чтобы подписываться на других пользователей, слушать их медиатеки и следить за свежими треками друзей.</p>
-      <button class="setup-btn" @click="goToChannelSetup">
-        <Sparkles :size="16" />
-        <span>Подключить канал</span>
-      </button>
-    </div>
-
-    <!-- Has channel - show friends hub -->
-    <template v-else>
+    <!-- Has channel or viewing communities -->
+    <template v-if="authStore.hasChannel || activeTab === 'communities'">
       <!-- ═══ Social Hub Hero Header ═══ -->
       <div 
-        v-if="authStore.user" 
+        v-if="authStore.user && authStore.hasChannel" 
         class="social-hub-header" 
         @click="goToMyProfile"
         title="Перейти в свой профиль"
@@ -104,14 +93,22 @@
 
         <button 
           class="neu-tab" 
+          :class="{ active: activeTab === 'communities' }"
+          @click="activeTab = 'communities'"
+        >
+          <Radio :size="16" />
+          <span class="neu-tab-content" data-text="Паблики">Паблики</span>
+          <span v-if="communities.length" class="tab-badge">{{ communities.length }}</span>
+        </button>
+
+        <button 
+          class="neu-tab" 
           :class="{ active: activeTab === 'following' }"
           @click="activeTab = 'following'"
         >
           <Users :size="16" />
-          <span class="neu-tab-content" data-text="Подписки">
-            Подписки
-            <span v-if="following.length" class="tab-badge">{{ following.length }}</span>
-          </span>
+          <span class="neu-tab-content" data-text="Подписки">Подписки</span>
+          <span v-if="following.length" class="tab-badge">{{ following.length }}</span>
         </button>
 
         <button 
@@ -120,10 +117,8 @@
           @click="activeTab = 'followers'"
         >
           <User :size="16" />
-          <span class="neu-tab-content" data-text="Подписчики">
-            Подписчики
-            <span v-if="followers.length" class="tab-badge">{{ followers.length }}</span>
-          </span>
+          <span class="neu-tab-content" data-text="Подписчики">Подписчики</span>
+          <span v-if="followers.length" class="tab-badge">{{ followers.length }}</span>
         </button>
 
         <button 
@@ -142,6 +137,93 @@
            ══════════════════════════════════════════ -->
       <div v-show="activeTab === 'feed'" class="tab-content">
         <SocialFeed @navigate-tab="handleNavigateTab" />
+      </div>
+
+      <!-- ══════════════════════════════════════════
+           TAB 1.5: Communities (Паблики и артисты)
+           ══════════════════════════════════════════ -->
+      <div v-show="activeTab === 'communities'" class="tab-content">
+        <div class="social-toolbar">
+          <div class="toolbar-search-box">
+            <Search :size="15" class="search-input-icon" />
+            <input
+              v-model="communitySearch"
+              type="text"
+              class="toolbar-search-input"
+              placeholder="Поиск пабликов и артистов..."
+              @input="debouncedLoadCommunities"
+            />
+            <button
+              v-if="communitySearch"
+              class="clear-search-btn"
+              @click="communitySearch = ''; loadCommunities()"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+
+          <div class="comm-filter-pills">
+            <button
+              class="comm-pill"
+              :class="{ active: communityFilter === 'all' }"
+              @click="communityFilter = 'all'; loadCommunities()"
+            >Все</button>
+            <button
+              class="comm-pill"
+              :class="{ active: communityFilter === 'following' }"
+              @click="communityFilter = 'following'; loadCommunities()"
+            >Подписки</button>
+            <button
+              class="comm-pill"
+              :class="{ active: communityFilter === 'mine' }"
+              @click="communityFilter = 'mine'; loadCommunities()"
+            >Мои</button>
+          </div>
+        </div>
+
+        <div v-if="loadingCommunities" class="loading-state">
+          <div class="spinner"></div>
+        </div>
+
+        <div v-else-if="communities.length === 0" class="empty-glass-card">
+          <div class="empty-icon-glow">
+            <Radio :size="48" />
+          </div>
+          <h3>Пабликов пока нет</h3>
+          <p>Добавьте бота администратором в музыкальный Telegram-канал и нажмите «Подключить как паблик», чтобы создать страницу сообщества.</p>
+        </div>
+
+        <div v-else class="communities-grid">
+          <div
+            v-for="comm in communities"
+            :key="comm.id"
+            class="community-list-card"
+            @click="router.push(`/c/${comm.slug}`)"
+          >
+            <div class="comm-card-avatar">
+              <img v-if="comm.avatar_url" :src="getCoverUrl(comm.avatar_url, CoverSize.MEDIUM)" alt="" />
+              <span v-else>{{ comm.title?.charAt(0)?.toUpperCase() || '♪' }}</span>
+            </div>
+            <div class="comm-card-body">
+              <div class="comm-card-top">
+                <span class="comm-card-title">{{ comm.title }}</span>
+                <span class="comm-card-badge" :class="comm.kind">
+                  {{ comm.kind === 'artist' ? 'Артист' : 'Паблик' }}
+                </span>
+              </div>
+              <div v-if="comm.username" class="comm-card-handle">@{{ comm.username }}</div>
+              <p v-if="comm.description" class="comm-card-desc">{{ comm.description }}</p>
+              <div class="comm-card-stats">
+                <span>{{ comm.posts_count }} постов</span>
+                <span>•</span>
+                <span>{{ comm.tracks_count }} треков</span>
+                <span>•</span>
+                <span>{{ comm.followers_count }} подп.</span>
+              </div>
+            </div>
+            <ChevronRight :size="18" class="comm-card-arrow" />
+          </div>
+        </div>
       </div>
 
       <!-- ══════════════════════════════════════════
@@ -432,15 +514,33 @@
         </div>
       </div>
     </template>
+
+    <!-- No personal backup channel prompt (shown on non-communities tabs) -->
+    <div v-else class="no-channel-prompt">
+      <div class="prompt-icon"><Users :size="52" /></div>
+      <h2>Социальная сеть AuxBass</h2>
+      <p>Подключите личный Telegram-канал, чтобы подписываться на друзей, или перейдите к публичным пабликам.</p>
+      <div class="prompt-actions-row">
+        <button class="setup-btn" @click="goToChannelSetup">
+          <Sparkles :size="16" />
+          <span>Подключить канал</span>
+        </button>
+        <button class="neu-btn-secondary" @click="activeTab = 'communities'">
+          <Radio :size="16" />
+          <span>Открыть паблики</span>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, onActivated, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePlayerStore } from '@/stores/player'
 import { useAuthStore } from '@/stores/auth'
-import { socialApi } from '@/api/client'
+import { socialApi, communitiesApi } from '@/api/client'
+import { getCoverUrl, CoverSize } from '@/utils'
 import SocialFeed from '@/components/social/SocialFeed.vue'
 import UserSocialCard from '@/components/social/UserSocialCard.vue'
 import { 
@@ -455,7 +555,8 @@ import {
   Sparkles,
   ArrowUpDown,
   X,
-  UserCheck
+  UserCheck,
+  Radio
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -477,8 +578,8 @@ const goToMyProfile = () => {
 // Check if user can use social features
 const canUseSocial = computed(() => authStore.hasChannel)
 
-// Tab state (default to feed!)
-const activeTab = ref(route.query.tab || 'feed')
+// Tab state (default to communities if user has no personal backup channel)
+const activeTab = ref(route.query.tab || (authStore.hasChannel ? 'feed' : 'communities'))
 
 // View mode: 'grid' or 'list' (load preference from localStorage)
 const viewMode = ref(localStorage.getItem('auxbass_friends_view_mode') || 'grid')
@@ -700,19 +801,62 @@ const handleNavigateTab = (tabName) => {
   activeTab.value = tabName
 }
 
+// Communities state
+const communities = ref([])
+const loadingCommunities = ref(false)
+const communityFilter = ref('all')
+const communitySearch = ref('')
+let commSearchTimer = null
+
+const loadCommunities = async () => {
+  loadingCommunities.value = true
+  try {
+    const params = { filter: communityFilter.value, per_page: 50 }
+    if (communitySearch.value.trim()) params.search = communitySearch.value.trim()
+    const res = await communitiesApi.list(params)
+    communities.value = res.data?.items || []
+  } catch (e) {
+    console.error('Failed to load communities:', e)
+  } finally {
+    loadingCommunities.value = false
+  }
+}
+
+const debouncedLoadCommunities = () => {
+  clearTimeout(commSearchTimer)
+  commSearchTimer = setTimeout(() => loadCommunities(), 300)
+}
+
+// Sync tab from route query (essential with <keep-alive>)
+watch(() => route.query.tab, (tab) => {
+  if (tab) {
+    activeTab.value = tab
+  }
+})
+
+onActivated(() => {
+  if (route.query.tab) {
+    activeTab.value = route.query.tab
+  }
+  loadCommunities()
+})
+
 // Load data on tab change
 watch(activeTab, (tab) => {
   if (tab === 'following') {
     loadFollowing()
   } else if (tab === 'followers') {
     loadFollowers()
+  } else if (tab === 'communities' && communities.value.length === 0) {
+    loadCommunities()
   }
 })
 
 onMounted(() => {
-  // Always load following and followers in background so counts & badges are ready
+  // Always load following, followers and communities in background so counts & badges are ready
   loadFollowing()
   loadFollowers()
+  loadCommunities()
   
   if (route.query.viewUser) {
     router.replace(`/user/${route.query.viewUser}`)
@@ -740,7 +884,7 @@ const handleResetState = (event) => {
 
 <style scoped>
 .friends-view {
-  padding: 16px;
+  padding: 16px 16px calc(var(--player-height, 64px) + 24px);
   max-width: 1040px;
   margin: 0 auto;
   width: 100%;
@@ -1376,5 +1520,149 @@ const handleResetState = (event) => {
   .users-collection.view-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ─── Communities Tab ─── */
+.comm-filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.comm-pill {
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  border: var(--border-neu);
+  background: var(--c-bg-2);
+  color: var(--c-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 3px 3px 6px var(--sh-dark), -2px -2px 4px var(--sh-light);
+}
+
+.comm-pill.active {
+  color: var(--c-accent-light);
+  border-color: rgba(29, 185, 84, 0.35);
+  box-shadow: inset 2px 2px 5px var(--sh-inset-dark), 0 0 8px rgba(29, 185, 84, 0.2);
+}
+
+.communities-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.community-list-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--c-bg-2);
+  border: var(--border-neu);
+  box-shadow: 5px 5px 10px var(--sh-dark), -3px -3px 6px var(--sh-light);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.community-list-card:hover {
+  transform: translateY(-2px);
+}
+
+.comm-card-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--c-bg-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-accent);
+  font-size: 22px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.comm-card-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.comm-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.comm-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.comm-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comm-card-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--r-full);
+  background: rgba(29, 185, 84, 0.14);
+  color: var(--c-accent-light);
+  flex-shrink: 0;
+}
+
+.comm-card-badge.artist {
+  background: rgba(0, 188, 212, 0.14);
+  color: var(--c-secondary);
+}
+
+.comm-card-handle {
+  font-size: 11px;
+  color: var(--c-text-3);
+  margin-top: 2px;
+}
+
+.comm-card-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--c-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comm-card-stats {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--c-text-3);
+}
+
+.comm-card-arrow {
+  color: var(--c-text-3);
+  flex-shrink: 0;
+}
+
+.prompt-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.prompt-actions-row .setup-btn {
+  margin-top: 0;
 }
 </style>

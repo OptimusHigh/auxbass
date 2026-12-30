@@ -14,7 +14,7 @@
  */
 import { defineStore } from 'pinia'
 import { ref, watch, computed } from 'vue'
-import { playerApi, tracksApi, playlistsApi, albumsApi, socialApi } from '../api/client'
+import { playerApi, tracksApi, playlistsApi, albumsApi, socialApi, communitiesApi } from '../api/client'
 import { useNetworkMonitor } from '../composables/useNetworkMonitor'
 import { useAuthStore } from './auth'
 
@@ -744,6 +744,9 @@ export const usePlayerStore = defineStore('player', () => {
       } else if (context.type === 'user_library' && context.id) {
         await playShuffleAll('user_library', context.id, context.name, { startingTrack: track })
         return
+      } else if (context.type === 'community' && context.id) {
+        await playShuffleAll('community', context.id, context.name, { startingTrack: track })
+        return
       }
     }
     stateRestored.value = true // Prevent late cache restoration from clobbering active playback
@@ -976,6 +979,18 @@ export const usePlayerStore = defineStore('player', () => {
         }
         case 'album':    if (!contextId) throw new Error('Album ID required'); response = await albumsApi.getIds(contextId, { shuffle: true }); break
         case 'playlist': if (!contextId) throw new Error('Playlist ID required'); response = await playlistsApi.getIds(contextId, { shuffle: true }); break
+        case 'community': {
+          if (!contextId) throw new Error('Community slug required')
+          response = await communitiesApi.getTrackIds(contextId)
+          const rawIds = response.data?.ids || []
+          if (rawIds.length > 1) {
+            for (let i = rawIds.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1))
+              ;[rawIds[i], rawIds[j]] = [rawIds[j], rawIds[i]]
+            }
+          }
+          break
+        }
         default: throw new Error(`Unknown context: ${context}`)
       }
 
@@ -1361,6 +1376,9 @@ export const usePlayerStore = defineStore('player', () => {
         return
       } else if (ctx?.type === 'user_library' && ctx.id) {
         await playShuffleAll('user_library', ctx.id, ctx.name, { startingTrack: currentTrack.value })
+        return
+      } else if (ctx?.type === 'community' && ctx.id) {
+        await playShuffleAll('community', ctx.id, ctx.name, { startingTrack: currentTrack.value })
         return
       }
       generateShuffleOrder(queueIndex.value)

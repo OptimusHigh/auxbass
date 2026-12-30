@@ -176,6 +176,7 @@ async def _ensure_sqlite_columns(conn):
             ("pending_cover_url", "TEXT"),
             ("pending_cover_expires_at", "TIMESTAMP"),
             ("is_system", "INTEGER DEFAULT 0"),
+            ("community_id", "INTEGER"),
         ],
         "user_library": [
             ("is_disliked", "INTEGER DEFAULT 0"),
@@ -230,6 +231,9 @@ async def _ensure_sqlite_columns(conn):
         await conn.exec_driver_sql(
             "CREATE INDEX IF NOT EXISTS idx_tracks_is_chunk ON tracks(is_chunk);"
         )
+        await conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS idx_playlists_community ON playlists(community_id);"
+        )
     except Exception:
         pass
 
@@ -244,6 +248,16 @@ async def init_db():
         await conn.run_sync(Base.metadata.create_all)
         if is_sqlite:
             await _ensure_sqlite_columns(conn)
+        else:
+            try:
+                await conn.exec_driver_sql(
+                    "ALTER TABLE playlists ADD COLUMN IF NOT EXISTS community_id INTEGER REFERENCES communities(id) ON DELETE SET NULL;"
+                )
+                await conn.exec_driver_sql(
+                    "CREATE INDEX IF NOT EXISTS idx_playlists_community ON playlists(community_id);"
+                )
+            except Exception:
+                pass
 
 
 async def drop_db():

@@ -15,6 +15,7 @@ const SettingsView = () => import('@/views/SettingsView.vue')
 const LoginView = () => import('@/views/LoginView.vue')
 const UserProfileView = () => import('@/views/UserProfileView.vue')
 const RecapView = () => import('@/views/RecapView.vue')
+const CommunityView = () => import('@/views/CommunityView.vue')
 
 import { useAuthStore } from '@/stores/auth'
 
@@ -76,6 +77,16 @@ const routes = [
     name: 'user-profile',
     component: UserProfileView,
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/c/:slug',
+    name: 'community-detail',
+    component: CommunityView,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/communities',
+    redirect: '/friends?tab=communities'
   },
   {
     path: '/liked',

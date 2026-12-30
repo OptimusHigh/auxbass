@@ -595,6 +595,7 @@ class Playlist(Base):
     custom_cover_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
     system_type: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, default=None)  # e.g. "minecraft"
+    community_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("communities.id", ondelete="SET NULL"), nullable=True)
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -604,6 +605,7 @@ class Playlist(Base):
         Index("idx_playlists_owner_system", "owner_id", "is_system"),
         Index("idx_playlists_is_system", "is_system"),
         Index("idx_playlists_system_type", "system_type"),
+        Index("idx_playlists_community", "community_id"),
     )
     
     # Relationships
@@ -895,4 +897,160 @@ class UserImportFile(Base):
         Index("idx_user_import_files_user", "user_id"),
         Index("idx_user_import_files_user_provider", "user_id", "provider"),
     )
+
+
+# ============== Communities (Public Channels & Artist Pages) ==============
+
+class CommunityKind(str, Enum):
+    """Type of music community"""
+    ARTIST = "artist"
+    PUBLIC = "public"
+
+
+class Community(Base):
+    """
+    Music community / public page backed by a Telegram channel.
+    All media (avatar, cover, post photos, audio) stays in Telegram via file_id.
+    """
+    __tablename__ = "communities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tg_chat_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    username: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    kind: Mapped[CommunityKind] = enum_column(CommunityKind, default=CommunityKind.PUBLIC)
+    avatar_file_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    cover_file_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+
+    owner_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, server_default="1")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, server_default="1")
+    pinned_post_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    external_links: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    owner: Mapped["User"] = relationship(foreign_keys=[owner_id])
+    posts: Mapped[List["CommunityPost"]] = relationship(
+        back_populates="community",
+        cascade="all, delete-orphan",
+        order_by="CommunityPost.published_at.desc()",
+    )
+    followers: Mapped[List["CommunityFollow"]] = relationship(
+        back_populates="community",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        Index("idx_communities_owner", "owner_id"),
+        Index("idx_communities_public", "is_public", "is_active"),
+        Index("idx_communities_slug", "slug"),
+    )
+
+
+class CommunityPost(Base):
+    """
+    Wall post in a Community, synced from live Telegram channel_post updates
+    or imported from Telegram Desktop HTML/JSON export.
+    """
+    __tablename__ = "community_posts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    community_id: Mapped[int] = mapped_column(Integer, ForeignKey("communities.id", ondelete="CASCADE"), nullable=False)
+    tg_message_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    tg_media_group_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    reply_to_msg_id: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+
+    text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    hashtags: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    links: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    photos: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)  # list of Telegram file_ids
+
+    has_pending_audio: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
+    has_pending_photo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
+    pending_media_msg_ids: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    media_hints: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+
+    tg_post_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="0")
+    published_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    community: Mapped["Community"] = relationship(back_populates="posts")
+    post_tracks: Mapped[List["CommunityPostTrack"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan",
+        order_by="CommunityPostTrack.position",
+    )
+    likes: Mapped[List["CommunityPostLike"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        UniqueConstraint("community_id", "tg_message_id", name="uq_community_post_msg"),
+        Index("idx_community_posts_comm_date", "community_id", "published_at"),
+        Index("idx_community_posts_media_group", "community_id", "tg_media_group_id"),
+    )
+
+
+class CommunityPostTrack(Base):
+    """Track attached to a CommunityPost"""
+    __tablename__ = "community_post_tracks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    post_id: Mapped[int] = mapped_column(Integer, ForeignKey("community_posts.id", ondelete="CASCADE"), nullable=False)
+    track_id: Mapped[int] = mapped_column(Integer, ForeignKey("tracks.id", ondelete="CASCADE"), nullable=False)
+    tg_message_id: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+    post: Mapped["CommunityPost"] = relationship(back_populates="post_tracks")
+    track: Mapped["Track"] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("post_id", "track_id", name="uq_community_post_track"),
+        Index("idx_community_post_tracks_track", "track_id"),
+    )
+
+
+class CommunityFollow(Base):
+    """User subscription to a Community"""
+    __tablename__ = "community_follows"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    community_id: Mapped[int] = mapped_column(Integer, ForeignKey("communities.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    community: Mapped["Community"] = relationship(back_populates="followers")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "community_id", name="uq_community_follow"),
+        Index("idx_community_follow_user", "user_id"),
+        Index("idx_community_follow_comm", "community_id"),
+    )
+
+
+class CommunityPostLike(Base):
+    """User like on a CommunityPost"""
+    __tablename__ = "community_post_likes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    post_id: Mapped[int] = mapped_column(Integer, ForeignKey("community_posts.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    post: Mapped["CommunityPost"] = relationship(back_populates="likes")
+
+    __table_args__ = (
+        UniqueConstraint("post_id", "user_id", name="uq_community_post_like"),
+        Index("idx_community_post_like_post", "post_id"),
+    )
+
 

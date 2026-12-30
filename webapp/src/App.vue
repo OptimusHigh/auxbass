@@ -468,7 +468,7 @@ const showNav = computed(() => {
 const showHeader = computed(() => {
   // On desktop, show header only for drill-down detail pages (not main navigation pages)
   if (isDesktop.value) {
-    const detailRoutes = ['album-detail', 'artist-detail', 'playlist-detail']
+    const detailRoutes = ['album-detail', 'artist-detail', 'playlist-detail', 'community-detail']
     return authStore.isAuthenticated && detailRoutes.includes(route.name)
   }
   // On mobile, show header for all authenticated pages except login
@@ -522,8 +522,9 @@ const pageTitle = computed(() => {
     'artist-detail': decodeURIComponent(route.params?.name || 'Артист'),
     playlists: 'Плейлисты',
     'playlist-detail': 'Плейлист',
-    friends: 'Кенты',
+    friends: 'Сообщество',
     'user-profile': 'Профиль',
+    'community-detail': 'Паблик',
     settings: 'Настройки',
     liked: 'Любимое',
     downloaded: 'Скачанное',
@@ -869,6 +870,11 @@ onMounted(async () => {
         const aid = startParam.replace('album_', '')
         if (aid) {
           router.push(`/album/${aid}`)
+        }
+      } else if (startParam.startsWith('community_')) {
+        const slug = startParam.replace('community_', '')
+        if (slug) {
+          router.push(`/c/${slug}`)
         }
       } else if (startParam === 'minecraft_media' || startParam === 'minecraft_media_guide') {
         // Minecraft deep-link: open system playlist (ensure it exists via auth ensure)

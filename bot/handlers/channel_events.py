@@ -5,6 +5,7 @@ Handles bot membership changes in channels (my_chat_member updates).
 Automatically detects when the bot is promoted to administrator or removed/demoted in user channels,
 updating the database and notifying the user.
 """
+import html
 import logging
 from typing import Optional
 from aiogram import Router, F
@@ -25,8 +26,9 @@ from aiogram.filters.chat_member_updated import (
 from sqlalchemy import select
 
 from shared.database import get_session
-from shared.models import UserChannel, utcnow
+from shared.models import Community, UserChannel, utcnow
 from bot.services.channels import get_channel_service
+from bot.services.communities import community_service
 
 router = Router(name="channel_events")
 logger = logging.getLogger(__name__)
@@ -60,6 +62,36 @@ async def handle_bot_promoted_to_admin(event: ChatMemberUpdated):
     bot_info = await event.bot.get_me()
 
     async with get_session() as session:
+        # Check if this channel is a registered Community first
+        existing_comm = await session.scalar(
+            select(Community).where(Community.tg_chat_id == channel_id)
+        )
+        if existing_comm:
+            existing_comm.is_active = True
+            existing_comm.title = channel_title
+            existing_comm.username = channel_username
+            existing_comm.updated_at = utcnow()
+            target_owner_id = existing_comm.owner_id
+            comm_slug = existing_comm.slug
+            await session.commit()
+            await community_service.refresh_chat_cache()
+            try:
+                safe_title = html.escape(channel_title)
+                await event.bot.send_message(
+                    chat_id=target_owner_id,
+                    text=(
+                        f"✅ <b>Связь с пабликом восстановлена!</b>\n\n"
+                        f"🏛 <b>{safe_title}</b>\n\n"
+                        f"Бот снова является администратором канала. Новые посты будут публиковаться на стене сообщества."
+                    ),
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                        [InlineKeyboardButton(text="🌐 Открыть паблик", url=f"https://t.me/{bot_info.username}?startapp=community_{comm_slug}")],
+                    ]),
+                )
+            except Exception as e:
+                logger.debug(f"Failed to send community promotion notification: {e}")
+            return
+
         # Check if this channel is already registered to someone
         existing_channel = await session.scalar(
             select(UserChannel).where(UserChannel.channel_id == channel_id)
@@ -80,12 +112,13 @@ async def handle_bot_promoted_to_admin(event: ChatMemberUpdated):
 
             # Notify the channel owner
             try:
+                safe_title = html.escape(channel_title)
                 restored_msg = f"\n\n♻️ Восстановлен доступ к <b>{restored_count}</b> ранее недоступным трекам." if restored_count > 0 else ""
                 await event.bot.send_message(
                     chat_id=target_user_id,
                     text=(
                         f"✅ <b>Связь с каналом восстановлена!</b>\n\n"
-                        f"📢 <b>{channel_title}</b>\n\n"
+                        f"📢 <b>{safe_title}</b>\n\n"
                         f"Бот снова имеет права администратора. Резервное копирование и стриминг треков из канала активны.{restored_msg}"
                     ),
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
@@ -108,23 +141,27 @@ async def handle_bot_promoted_to_admin(event: ChatMemberUpdated):
             )
 
             try:
+                safe_title = html.escape(channel_title)
                 if not user_has_channel:
                     text = (
-                        f"📢 <b>Вы добавили бота администратором в канал «{channel_title}»!</b>\n\n"
-                        f"Хотите подключить его как резервный канал для вашей музыки в TG Player?"
+                        f"📢 <b>Вы добавили бота администратором в канал «{safe_title}»!</b>\n\n"
+                        f"Как вы хотите подключить этот канал?"
                     )
                     kb = InlineKeyboardMarkup(inline_keyboard=[
-                        [InlineKeyboardButton(text="✅ Подключить этот канал", callback_data=f"ch:connect:{channel_id}")],
+                        [InlineKeyboardButton(text="☁️ Личный резервный канал", callback_data=f"ch:connect:{channel_id}")],
+                        [InlineKeyboardButton(text="🏛 Паблик / Сообщество", callback_data=f"comm:connect:{channel_id}")],
                         [InlineKeyboardButton(text="Отмена", callback_data="menu:main")],
                     ])
                 else:
+                    existing_title = html.escape(user_has_channel.channel_title or 'Резервный')
                     text = (
-                        f"📢 <b>Бот добавлен в канал «{channel_title}».</b>\n\n"
-                        f"У вас уже подключён канал «{user_has_channel.channel_title or 'Резервный'}». "
-                        f"Хотите переключиться на этот новый канал?"
+                        f"📢 <b>Бот добавлен в канал «{safe_title}».</b>\n\n"
+                        f"У вас уже есть личный резервный канал «{existing_title}».\n"
+                        f"Вы можете подключить этот канал как публичный <b>паблик / сообщество</b> или сменить личный резервный канал."
                     )
                     kb = InlineKeyboardMarkup(inline_keyboard=[
-                        [InlineKeyboardButton(text="🔄 Сменить канал на этот", callback_data=f"ch:connect:{channel_id}")],
+                        [InlineKeyboardButton(text="🏛 Подключить как паблик", callback_data=f"comm:connect:{channel_id}")],
+                        [InlineKeyboardButton(text="🔄 Сменить личный канал", callback_data=f"ch:connect:{channel_id}")],
                         [InlineKeyboardButton(text="Оставить прежний", callback_data="menu:channel")],
                     ])
 
@@ -158,6 +195,27 @@ async def handle_bot_demoted_or_kicked(event: ChatMemberUpdated):
     logger.warning(f"Bot was removed or demoted in channel '{channel_title}' ({channel_id})")
 
     async with get_session() as session:
+        comm = await session.scalar(
+            select(Community).where(Community.tg_chat_id == channel_id)
+        )
+        if comm and comm.is_active:
+            comm.is_active = False
+            comm.updated_at = utcnow()
+            await session.commit()
+            await community_service.refresh_chat_cache()
+            try:
+                safe_title = html.escape(channel_title)
+                await event.bot.send_message(
+                    chat_id=comm.owner_id,
+                    text=(
+                        f"⚠️ <b>Потерян доступ к каналу паблика «{safe_title}»</b>\n\n"
+                        f"Бот был удалён из канала или потерял права администратора. Синхронизация новых постов приостановлена."
+                    ),
+                )
+            except Exception:
+                pass
+            return
+
         channel = await session.scalar(
             select(UserChannel).where(UserChannel.channel_id == channel_id)
         )
@@ -173,10 +231,11 @@ async def handle_bot_demoted_or_kicked(event: ChatMemberUpdated):
 
             bot_info = await event.bot.get_me()
             try:
+                safe_title = html.escape(channel_title)
                 await event.bot.send_message(
                     chat_id=channel.user_id,
                     text=(
-                        f"⚠️ <b>Внимание: потерян доступ к каналу «{channel_title}»</b>\n\n"
+                        f"⚠️ <b>Внимание: потерян доступ к каналу «{safe_title}»</b>\n\n"
                         f"Бот @{bot_info.username} был удалён из канала или потерял права администратора.\n\n"
                         f"• Резервное копирование новых треков приостановлено.\n"
                         f"• Треки, требующие обновления ссылок из канала, не смогут воспроизводиться.\n\n"

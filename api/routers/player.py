@@ -20,7 +20,10 @@ import asyncio
 
 from shared.config import get_settings, get_proxy_url
 from shared.database import get_db
-from shared.models import Track, UserLibrary, ChannelMessage, ChannelMessageStatus, UserChannel, utcnow
+from shared.models import (
+    Track, UserLibrary, ChannelMessage, ChannelMessageStatus, UserChannel,
+    Community, CommunityPost, CommunityPostTrack, utcnow
+)
 from shared.matching import normalize_title, normalize_artist
 
 from .auth import get_current_user
@@ -397,7 +400,7 @@ async def refresh_file_id_from_channel(
           - "channel_access_denied": bot has no access to channel (kicked, demoted, inactive)
           - "forward_failed": other telegram error
     """
-    # Find channel message for this track
+    # Find channel message for this track (UserChannel first, then Community channel)
     result = await db.execute(
         select(ChannelMessage, UserChannel)
         .join(UserChannel, ChannelMessage.channel_id == UserChannel.id)
@@ -406,16 +409,42 @@ async def refresh_file_id_from_channel(
         .limit(1)
     )
     row = result.first()
-    
-    if not row:
-        logger.debug(f"[Refresh FileID] No channel message found for track {track_id}")
-        return None, None, None
-    
-    channel_msg, user_channel = row
-    
-    if not user_channel.is_active:
-        logger.info(f"[Refresh FileID] Channel {user_channel.channel_id} is inactive for track {track_id}")
-        return None, "channel_access_denied", user_channel.channel_title
+
+    source_channel_tg_id = None
+    source_message_id = None
+    source_title = None
+    user_channel = None
+    community_obj = None
+
+    if row:
+        channel_msg, user_channel = row
+        if not user_channel.is_active:
+            logger.info(f"[Refresh FileID] Channel {user_channel.channel_id} is inactive for track {track_id}")
+            return None, "channel_access_denied", user_channel.channel_title
+        source_channel_tg_id = user_channel.channel_id
+        source_message_id = channel_msg.message_id
+        source_title = user_channel.channel_title
+    else:
+        comm_row = (
+            await db.execute(
+                select(CommunityPostTrack, CommunityPost, Community)
+                .join(CommunityPost, CommunityPostTrack.post_id == CommunityPost.id)
+                .join(Community, CommunityPost.community_id == Community.id)
+                .where(
+                    CommunityPostTrack.track_id == track_id,
+                    CommunityPostTrack.tg_message_id.is_not(None),
+                    Community.is_active == True,
+                )
+                .limit(1)
+            )
+        ).first()
+        if not comm_row:
+            logger.debug(f"[Refresh FileID] No channel or community message found for track {track_id}")
+            return None, None, None
+        cpt, _cpost, community_obj = comm_row
+        source_channel_tg_id = community_obj.tg_chat_id
+        source_message_id = cpt.tg_message_id
+        source_title = community_obj.title
     
     base_url = settings.telegram_api_url.rstrip('/')
     session = await get_http_session()
@@ -423,13 +452,17 @@ async def refresh_file_id_from_channel(
     # Try forwardMessage which directly returns the full message with audio
     forward_url = f"{base_url}/bot{settings.bot_token}/forwardMessage"
     delete_url = f"{base_url}/bot{settings.bot_token}/deleteMessage"
-    target_chat = settings.scanner_buffer_chat_id or user_channel.channel_id
+    # For a public Community channel, NEVER forward back into the public channel itself
+    if community_obj is not None:
+        target_chat = settings.scanner_buffer_chat_id or community_obj.owner_id
+    else:
+        target_chat = settings.scanner_buffer_chat_id or source_channel_tg_id
     
     try:
         async with session.post(forward_url, json={
             "chat_id": target_chat,
-            "from_chat_id": user_channel.channel_id, 
-            "message_id": channel_msg.message_id,
+            "from_chat_id": source_channel_tg_id, 
+            "message_id": source_message_id,
             "disable_notification": True,
         }) as resp:
             try:
@@ -451,17 +484,21 @@ async def refresh_file_id_from_channel(
                 )
             ):
                 logger.warning(
-                    f"[Refresh FileID] Bot lacks channel access for user {user_channel.user_id}: "
+                    f"[Refresh FileID] Bot lacks channel access for '{source_title}': "
                     f"status={resp.status}, desc={desc}"
                 )
-                user_channel.is_active = False
-                user_channel.updated_at = utcnow()
+                if user_channel:
+                    user_channel.is_active = False
+                    user_channel.updated_at = utcnow()
+                if community_obj:
+                    community_obj.is_active = False
+                    community_obj.updated_at = utcnow()
                 await db.commit()
-                return None, "channel_access_denied", user_channel.channel_title
+                return None, "channel_access_denied", source_title
             
             if resp.status != 200 or not data.get("ok"):
                 logger.warning(f"[Refresh FileID] forwardMessage failed: status={resp.status}, desc={desc}")
-                return None, "forward_failed", user_channel.channel_title
+                return None, "forward_failed", source_title
             
             result_msg = data.get("result", {})
             audio = result_msg.get("audio") or result_msg.get("document")
@@ -480,7 +517,7 @@ async def refresh_file_id_from_channel(
             
             if not audio or not audio.get("file_id"):
                 logger.warning(f"[Refresh FileID] No audio/document in forwarded message")
-                return None, "no_audio", user_channel.channel_title
+                return None, "no_audio", source_title
             
             new_file_id = audio["file_id"]
 
@@ -498,11 +535,29 @@ async def refresh_file_id_from_channel(
                 await db.commit()
 
             logger.info(f"[Refresh FileID] Got fresh file_id for track {track_id}")
-            return new_file_id, None, user_channel.channel_title
+            return new_file_id, None, source_title
             
     except aiohttp.ClientError as e:
         logger.error(f"[Refresh FileID] HTTP error in forwardMessage: {e}")
-        return None, "network_error", user_channel.channel_title
+        return None, "network_error", source_title
+
+
+async def _can_access_track(track: Track, user_id: int, db: AsyncSession) -> bool:
+    """Allow access if track is public, owned by user, or published in an accessible community."""
+    if track.is_public or track.uploader_id == user_id:
+        return True
+    comm_id = await db.scalar(
+        select(Community.id)
+        .join(CommunityPost, CommunityPost.community_id == Community.id)
+        .join(CommunityPostTrack, CommunityPostTrack.post_id == CommunityPost.id)
+        .where(
+            CommunityPostTrack.track_id == track.id,
+            Community.is_active == True,
+            or_(Community.is_public == True, Community.owner_id == user_id),
+        )
+        .limit(1)
+    )
+    return comm_id is not None
 
 
 @router.get("/stream/{track_id}", response_model=StreamUrlResponse)
@@ -534,8 +589,8 @@ async def get_stream_url(
     if not original_track:
         raise HTTPException(status_code=404, detail="Track not found")
     
-    # Check access: public tracks are accessible to everyone, private only to uploader
-    if not original_track.is_public and original_track.uploader_id != user.id:
+    # Check access: public tracks, own tracks, or tracks published in accessible community
+    if not await _can_access_track(original_track, user.id, db):
         raise HTTPException(status_code=403, detail="This track is private")
     
     # HD track handling: find MP3 alternative
@@ -1234,7 +1289,7 @@ async def record_play(
     if not track:
         raise HTTPException(status_code=404, detail="Track not found")
     
-    if not track.is_public and track.uploader_id != user.id:
+    if not await _can_access_track(track, user.id, db):
         raise HTTPException(status_code=403, detail="Track is private")
     
     # Increment global play count
@@ -1282,7 +1337,7 @@ async def download_track(
     if not track:
         raise HTTPException(status_code=404, detail="Track not found")
     
-    if not track.is_public and track.uploader_id != user.id:
+    if not await _can_access_track(track, user.id, db):
         raise HTTPException(status_code=403, detail="Track is private")
     
     # Send audio via Bot API (sendAudio works for any file size, unlike getFile)
