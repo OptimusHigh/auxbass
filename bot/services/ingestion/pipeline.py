@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 VERSION_SUFFIX_PATTERN = re.compile(
-    r'\s+[-–—]\s*(?:.*?(?:remix|refix|re-fix|mix|edit|version|dub|bootleg|rework|flip|vip|remaster|deluxe).*?)$',
+    r'\s+[-–—]\s*(?:.*?(?:remix|refix|re-fix|mix|edit|version|dub|bootleg|rework|flip|vip|remaster|deluxe|original).*?)$',
     re.IGNORECASE
 )
 

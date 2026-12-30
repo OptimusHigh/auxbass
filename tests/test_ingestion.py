@@ -721,6 +721,7 @@ def test_robust_norm_title_and_version_stripping():
     from bot.services.ingestion.pipeline import _robust_norm_title
 
     assert _robust_norm_title("Fasten Your Seatbelt - Original Mix") == "fasten your seatbelt"
+    assert _robust_norm_title("BRATLAD - Original") == "bratlad"
     assert _robust_norm_title("Fasten Your Seatbelt (feat. The Freestylers)") == "fasten your seatbelt"
     assert _robust_norm_title("In The End - 2020 Remaster") == "in the end"
     assert _robust_norm_title("Midnight City - Radio Edit") == "midnight city"
@@ -1098,6 +1099,10 @@ async def test_audio_resolver_soundcloud_drm_falls_back_to_youtube(monkeypatch, 
             }
         ]
 
+    async def mock_ytmusic(*args, **kwargs):
+        return []
+
+    monkeypatch.setattr(resolver, "_search_ytmusic", mock_ytmusic)
     monkeypatch.setattr(resolver, "_search_candidates", mock_sc_candidates)
     monkeypatch.setattr(resolver, "_search_youtube_candidates", mock_yt_candidates)
 

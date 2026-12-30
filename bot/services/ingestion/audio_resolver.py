@@ -209,9 +209,15 @@ class AudioResolver:
 
         first_artist = clean_artist_raw.split(",")[0].split(" feat")[0].split(" ft")[0].strip()
         album_core = _extract_album_core(track_meta.album)
-        base_query = f"{first_artist} {clean_title_raw}".strip()
+        search_title_raw = re.sub(
+            r'\s+[-–—]\s+(?:original(?:\s+(?:mix|version|edit))?|album\s+(?:version|mix)|single\s+(?:version|edit)|(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?)\s*$',
+            '',
+            clean_title_raw,
+            flags=re.IGNORECASE,
+        ).strip() or clean_title_raw
+        base_query = f"{first_artist} {search_title_raw}".strip()
         yt_album_query = (
-            f"{first_artist} {album_core} {clean_title_raw}".strip()
+            f"{first_artist} {album_core} {search_title_raw}".strip()
             if album_core and len(album_core) >= 3 and album_core not in clean_artist
             else base_query
         )
@@ -275,7 +281,7 @@ class AudioResolver:
             if yt_album_query != base_query:
                 fallback_tasks.append(self._search_youtube_candidates(base_query, limit=6))
             if is_studio:
-                fallback_tasks.append(self._search_youtube_candidates(f"{first_artist} {clean_title_raw} audio".strip(), limit=6))
+                fallback_tasks.append(self._search_youtube_candidates(f"{first_artist} {search_title_raw} audio".strip(), limit=6))
 
             fb_results = await asyncio.gather(*fallback_tasks, return_exceptions=True)
             for res in fb_results:

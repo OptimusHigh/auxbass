@@ -354,6 +354,14 @@ def normalize_title(title: str) -> str:
     title = normalize_unicode(title).lower()
     title = remove_parenthetical(title)
     title = remove_featuring(title)
+    # Strip trailing dash edition/version suffixes that denote the standard recording or remaster
+    # (e.g. "Track - Original", "Track - Original Mix", "Track - Album Version", "Track - 2020 Remaster")
+    title = re.sub(
+        r'\s+-\s+(?:original(?:\s+(?:mix|version|edit))?|album\s+(?:version|mix)|single\s+(?:version|edit)|radio\s+(?:edit|mix)|(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?)\s*$',
+        '',
+        title,
+        flags=re.IGNORECASE,
+    )
     
     # Remove apostrophes completely for matching
     title = title.replace("'", "")
@@ -1194,7 +1202,7 @@ def are_version_details_compatible(title1: Optional[str], title2: Optional[str])
     if not v1 and not v2:
         return True
 
-    orig_phrases = {'original mix', 'original version', 'album version', 'album mix'}
+    orig_phrases = {'original mix', 'original version', 'album version', 'album mix', 'original'}
     if (v1 in orig_phrases and not v2) or (v2 in orig_phrases and not v1):
         return True
 

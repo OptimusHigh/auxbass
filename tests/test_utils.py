@@ -185,6 +185,14 @@ class TestFuzzyMatch:
         assert score_synonym >= 0.95
         assert titles_match("Demonic Curse (CHIBS Remix)", "Demonic Curse (CHIBS Rmx)") is True
 
+    def test_original_dash_suffix_matches_base_title(self):
+        """Spotify-style '- Original' / '- Original Mix' should match base track title."""
+        from shared.utils import titles_match
+        assert normalize_title("BRATLAD - Original") == "bratlad"
+        assert normalize_title("Fasten Your Seatbelt - Original Mix") == "fasten your seatbelt"
+        assert fuzzy_match_title("BRATLAD - Original", "BRATLAD") >= 0.95
+        assert titles_match("BRATLAD - Original", "BRATLAD") is True
+
 
 
 class TestArtistsMatch:
