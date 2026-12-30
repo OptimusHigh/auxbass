@@ -1236,107 +1236,58 @@ async def re_source_track_audio(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Re-download and replace audio stream for an existing track.
-    Useful when a track has bad audio, live rip, or corrupted stream.
-    Replaces Telegram file_id, duration, and file_size in-place without breaking playlists or likes.
+    Re-download and replace audio stream for an existing track (or auto-heal from channel).
+    Replaces Telegram file_id, duration, mime_type, and file_size without breaking playlists or likes.
     """
-    query = (
-        select(Track)
-        .options(
-            selectinload(Track.enrichment),
-            selectinload(Track.lyrics),
-        )
-        .where(Track.id == track_id)
-    )
-    res = await db.execute(query)
+    res = await db.execute(select(Track).where(Track.id == track_id))
     track = res.scalar_one_or_none()
     if not track:
         raise_not_found("Track not found")
 
-    lib_res = await db.execute(
-        select(UserLibrary)
-        .where(UserLibrary.track_id == track_id, UserLibrary.user_id == user.id)
+    lib_entry = await db.scalar(
+        select(UserLibrary).where(UserLibrary.track_id == track_id, UserLibrary.user_id == user.id)
     )
-    lib_entry = lib_res.scalar_one_or_none()
     if not lib_entry and track.uploader_id != user.id and not getattr(user, "is_admin", False):
         raise HTTPException(status_code=403, detail="You can only re-source tracks from your library")
 
-    import os
-    import tempfile
-    from aiogram.types import FSInputFile
-    from bot.services.ingestion.audio_resolver import audio_resolver
-    from bot.services.ingestion.base import TrackMetadata
-    from bot.services.ingestion.registry import provider_registry
     from api.routers.ingestion import _get_active_bot
+    from bot.services.tracks.healing import heal_dead_track
 
-    with tempfile.TemporaryDirectory() as temp_dir:
-        if custom_url:
-            prov = provider_registry.find_provider(custom_url)
-            if not prov:
-                raise HTTPException(status_code=400, detail=f"No provider found for URL: {custom_url}")
-            meta = TrackMetadata(
-                provider_name=prov.name,
-                url=custom_url,
-                title=track.title or "Track",
-                artist=track.artist or "Artist",
-                duration=track.duration,
-                cover_url=track.cover_url,
-            )
-            downloaded = await prov.download_track(meta, temp_dir)
-        else:
-            meta = TrackMetadata(
-                provider_name="system",
-                url="",
-                title=track.title or "Track",
-                artist=track.artist or "Artist",
-                duration=track.duration,
-                cover_url=track.cover_url,
-            )
-            downloaded = await audio_resolver.resolve_and_download(meta, temp_dir=temp_dir)
+    bot = _get_active_bot()
+    if not bot:
+        raise HTTPException(status_code=503, detail="Bot is not available for audio upload")
 
-        bot = _get_active_bot()
-        target_chat = user.id
-        try:
-            channel_service = get_channel_service()
-            user_ch = await channel_service.get_user_channel(user.id)
-            if user_ch and user_ch.is_active:
-                target_chat = user_ch.channel_id
-        except Exception:
-            pass
+    target_chat = user.id
+    try:
+        channel_service = get_channel_service()
+        user_ch = await channel_service.get_user_channel(user.id)
+        if user_ch and user_ch.is_active:
+            target_chat = user_ch.channel_id
+    except Exception:
+        pass
 
-        safe_filename = f"{track.artist} - {track.title}.mp3".replace("/", "-")
-        audio_input = FSInputFile(downloaded.audio_path, filename=safe_filename)
-        thumb_input = None
-        if downloaded.cover_path and os.path.exists(downloaded.cover_path):
-            thumb_input = FSInputFile(downloaded.cover_path)
+    healed_track, reason = await heal_dead_track(
+        session=db,
+        bot=bot,
+        track_id=track_id,
+        target_chat_id=target_chat,
+        custom_url=custom_url,
+        try_channel_refresh=not bool(custom_url),
+        queue_channel_forward=True,
+    )
+    if not healed_track:
+        if reason == "skipped_no_metadata":
+            raise HTTPException(status_code=400, detail="Недостаточно метаданных (артист/название) для автоматического поиска")
+        if reason in ("download_failed", "exceeds_size_limit"):
+            raise HTTPException(status_code=422, detail="Не удалось найти подходящий аудиопоток для восстановления трека")
+        raise HTTPException(status_code=502, detail=f"Не удалось восстановить трек ({reason})")
 
-        try:
-            sent_msg = await bot.send_audio(
-                chat_id=target_chat,
-                audio=audio_input,
-                title=track.title,
-                performer=track.artist,
-                duration=downloaded.metadata.duration if downloaded.metadata else track.duration,
-                thumbnail=thumb_input,
-            )
-        except Exception as upload_err:
-            logger.error(f"Telegram upload failed during re-source for track {track_id}: {upload_err}")
-            raise HTTPException(status_code=502, detail=f"Telegram upload failed: {upload_err}")
-
-        if not sent_msg or not sent_msg.audio:
-            raise HTTPException(status_code=500, detail="Failed to upload re-sourced audio to Telegram")
-
-        track.file_id = sent_msg.audio.file_id
-        track.file_unique_id = sent_msg.audio.file_unique_id
-        track.duration = sent_msg.audio.duration or track.duration
-        track.file_size = sent_msg.audio.file_size or downloaded.file_size
-        track.is_unavailable = False
-        track.updated_at = utcnow()
-        await db.commit()
-        await db.refresh(track)
-
-    logger.info(f"Successfully re-sourced audio for track {track_id} ('{track.artist} - {track.title}')")
-    return track_to_response(track, lib_entry)
+    # Re-fetch library entry for the resulting track ID (may have relinked on file_unique_id collision)
+    final_lib = await db.scalar(
+        select(UserLibrary).where(UserLibrary.track_id == healed_track.id, UserLibrary.user_id == user.id)
+    )
+    logger.info(f"Successfully healed/re-sourced track {track_id} -> {healed_track.id} ({reason})")
+    return track_to_response(healed_track, final_lib or lib_entry)
 
 
 @router.post("/{track_id}/like")

@@ -213,6 +213,21 @@ export function useContextMenu() {
       showEditModal.value = true
     },
 
+    heal: async (track) => {
+      if (!track?.id) return closeMenu()
+      closeMenu()
+      const toastId = uiStore.toast.info('Восстановление...', `${track.artist || 'Трек'} — ${track.title || ''}`, 15000)
+      try {
+        await libraryStore.healTrack(track.id)
+        if (toastId) uiStore.removeToast(toastId)
+        uiStore.toast.success('Восстановлено', 'Трек снова доступен для прослушивания')
+      } catch (error) {
+        if (toastId) uiStore.removeToast(toastId)
+        console.error('Failed to heal track:', error)
+        uiStore.toast.error('Не удалось восстановить', error?.response?.data?.detail || 'Подходящий аудиопоток не найден')
+      }
+    },
+
     download: (track) => {
       closeMenu()
       if (!track?.id) return

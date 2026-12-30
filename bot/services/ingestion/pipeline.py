@@ -333,18 +333,25 @@ async def _verify_or_refresh_existing_track(
 
     fid = existing.file_id
     if not (fid.startswith("lazy:") or fid.startswith("pending:")):
-        try:
-            from api.routers.player import get_telegram_file_path, TelegramConnectionError
-            try:
-                file_path = await get_telegram_file_path(fid)
-                if file_path:
-                    return True
-            except TelegramConnectionError:
-                # Telegram server transiently unavailable — don't falsely mark dead
+        if existing.file_size and existing.file_size > 20 * 1024 * 1024:
+            # Files >20MB cannot use standard cloud getFile; check via healing helper for local/cloud distinction
+            from bot.services.tracks.healing import check_telegram_file_alive
+            status = await check_telegram_file_alive(fid)
+            if status in ("alive", "transient"):
                 return True
-        except Exception as e:
-            logger.debug(f"[Ingestion] Telegram file_id pre-check error for track {existing.id}: {e}")
-            return True
+        else:
+            try:
+                from api.routers.player import get_telegram_file_path, TelegramConnectionError
+                try:
+                    file_path = await get_telegram_file_path(fid)
+                    if file_path:
+                        return True
+                except TelegramConnectionError:
+                    # Telegram server transiently unavailable — don't falsely mark dead
+                    return True
+            except Exception as e:
+                logger.debug(f"[Ingestion] Telegram file_id pre-check error for track {existing.id}: {e}")
+                return True
 
     # get_telegram_file_path returned None (400 / bad file_id) or lazy placeholder: try refresh from channel
     try:

@@ -945,6 +945,30 @@ export const useLibraryStore = defineStore('library', () => {
     return tracks.value.filter(t => t.is_unavailable).length
   }
 
+  // Re-source / heal unavailable or broken track
+  const healTrack = async (id) => {
+    try {
+      const response = await tracksApi.reSource(id)
+      const healed = response.data
+      if (healed && healed.id && healed.id !== id) {
+        // Relinked to an existing live track ID — swap in local arrays and refresh caches
+        const swapId = (arr) => {
+          const idx = arr.findIndex(t => t.id === id)
+          if (idx !== -1) arr[idx] = { ...arr[idx], ...healed }
+        }
+        swapId(tracks.value)
+        swapId(likedTracks.value)
+        fetchTracks({ refresh: true, bypassCache: true }).catch(() => {})
+      } else if (healed) {
+        await notifyTrackChange(id, healed)
+      }
+      return healed
+    } catch (error) {
+      console.error('Failed to heal track:', error)
+      throw error
+    }
+  }
+
   // Delete all unavailable tracks
   const deleteUnavailableTracks = async () => {
     try {
@@ -1289,6 +1313,7 @@ export const useLibraryStore = defineStore('library', () => {
     toggleDislike,
     isTrackLiked,
     unavailableCount,
+    healTrack,
     deleteUnavailableTracks,
     
     // Global library methods

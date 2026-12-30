@@ -113,6 +113,13 @@
               <div class="menu-items">
                 <!-- ═══ TRACK MENU ═══ -->
                 <template v-if="menuType === 'track'">
+                  <template v-if="menuData?.is_unavailable && (isInLibrary || isTrackOwner)">
+                    <button class="menu-item heal-item" @mouseenter="handleRegularItemMouseEnter" @click="exec('heal')">
+                      <RefreshCw :size="18" />
+                      <span>Восстановить трек</span>
+                    </button>
+                    <div class="menu-divider" />
+                  </template>
                   <!-- Navigation -->
                   <!-- Multiple artists: Spotify-style flyout submenu -->
                   <button 
@@ -646,7 +653,7 @@ import {
   X, User, Disc3, Play, Pause, SkipForward, ListMusic, Plus, Minus, Pencil, Check, Edit3,
   Trash2, FolderOpen, Shuffle, Music, Mic2, ChevronRight, ChevronDown,
   ChevronLeft, ThumbsDown, Heart, Share2, Pin, PinOff, Link2, Send, CloudDownload, AtSign,
-  Maximize2, ExternalLink, Download, Copy, Image as ImageIcon
+  Maximize2, ExternalLink, Download, Copy, Image as ImageIcon, RefreshCw
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -1421,6 +1428,10 @@ const getTracksWord = (count) => {
 
 .menu-item.danger {
   color: #ff6b6b;
+}
+
+.menu-item.heal-item {
+  color: var(--c-accent);
 }
 
 .menu-divider {
