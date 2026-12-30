@@ -149,16 +149,20 @@
           @click="$emit('follow')"
           :title="community.is_following ? 'Нажмите, чтобы отписаться' : 'Подписаться на обновления канала'"
         >
-          <template v-if="community.is_following">
-            <UserCheck :size="15" class="sub-icon-default" />
-            <UserMinus :size="15" class="sub-icon-hover" />
-            <span class="sub-label-default">Вы подписаны</span>
-            <span class="sub-label-hover">Отписаться</span>
-          </template>
-          <template v-else>
+          <span v-if="community.is_following" class="sub-slot-grid">
+            <span class="sub-state sub-state-default">
+              <UserCheck :size="15" />
+              <span>Вы подписаны</span>
+            </span>
+            <span class="sub-state sub-state-hover">
+              <UserMinus :size="15" />
+              <span>Отписаться</span>
+            </span>
+          </span>
+          <span v-else class="sub-state">
             <UserPlus :size="15" />
             <span>Подписаться</span>
-          </template>
+          </span>
         </button>
 
         <!-- Pin to left sidebar -->
@@ -778,9 +782,27 @@ const cleanBio = computed(() => {
   box-shadow: inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.75)), 0 0 10px rgba(29, 185, 84, 0.2);
 }
 
-.comm-subscribe-btn .sub-icon-hover,
-.comm-subscribe-btn .sub-label-hover {
-  display: none;
+.sub-slot-grid {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.sub-slot-grid > .sub-state {
+  grid-area: 1 / 1;
+}
+
+.sub-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.sub-state-hover {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .comm-subscribe-btn.is-following:hover:not(:disabled) {
@@ -790,14 +812,14 @@ const cleanBio = computed(() => {
   box-shadow: inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.75)), 0 0 10px rgba(244, 67, 54, 0.22);
 }
 
-.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-icon-default,
-.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-label-default {
-  display: none;
+.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-state-default {
+  visibility: hidden;
+  opacity: 0;
 }
 
-.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-icon-hover,
-.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-label-hover {
-  display: inline-flex;
+.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-state-hover {
+  visibility: visible;
+  opacity: 1;
 }
 
 /* 3. RIGHT COLUMN: Summary Panel */
