@@ -29,10 +29,45 @@ class AlbumTracklistItem(BaseModel):
     duration: int = 0  # seconds
     deezer_id: Optional[int] = None
     
-    # Status in user's library
+    # Status in user's library / curated slot
     in_library: bool = False
-    track_id: Optional[int] = None  # Track ID if in library
-    track: Optional[TrackResponse] = None  # Full track data if in library
+    track_id: Optional[int] = None  # Track ID if bound
+    track: Optional[TrackResponse] = None  # Full track data if bound
+
+
+class GhostTrackCandidate(BaseModel):
+    """Candidate track from DB suggested for a ghost slot"""
+    track: TrackResponse
+    score: float
+    match_reason: str = "title"
+
+
+class GhostSlotBindRequest(BaseModel):
+    """Bind or clear a track on a ghost slot position in an album"""
+    track_number: int = Field(..., ge=1)
+    track_id: Optional[int] = None  # None = unbind back to ghost slot
+    title: Optional[str] = Field(None, max_length=255)
+    artist: Optional[str] = Field(None, max_length=255)
+    duration: Optional[int] = Field(None, ge=0)
+
+
+class GhostSlotAddRequest(BaseModel):
+    """Append a new ghost slot to an album tracklist"""
+    title: str = Field(..., min_length=1, max_length=255)
+    artist: Optional[str] = Field(None, max_length=255)
+    duration: int = Field(0, ge=0)
+
+
+class GhostDiscoverRequest(BaseModel):
+    """Discover real releases (albums/EPs) for an artist from Deezer as ghost albums"""
+    artist: str = Field(..., min_length=1, max_length=255)
+    limit: int = Field(12, ge=1, le=25)
+
+
+class GhostCreateFromDeezerRequest(BaseModel):
+    """Materialize a ghost album from a Deezer release (if not yet in DB)"""
+    deezer_album_id: int
+    artist: str = Field(..., min_length=1, max_length=255)
 
 
 class AlbumResponse(BaseModel):
@@ -123,6 +158,7 @@ class AlbumCreateRequest(BaseModel):
     release_date: Optional[str] = Field(None, max_length=20)
     deezer_album_id: Optional[int] = None
     track_ids: List[int] = Field(default_factory=list)
+    full_tracklist: Optional[List[dict]] = None
     forked_from_id: Optional[int] = None
 
 
@@ -136,3 +172,4 @@ class AlbumUpdateRequest(BaseModel):
     cover_url: Optional[str] = Field(None, max_length=500)
     release_date: Optional[str] = Field(None, max_length=20)
     track_ids: Optional[List[int]] = None
+    full_tracklist: Optional[List[dict]] = None

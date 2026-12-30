@@ -737,14 +737,13 @@ async def get_artist_info(
             or (alb.artist and normalize_artist(alb.artist) == normalized_search)
         )
         if is_primary:
-            # In library scope, keep community curated albums visible even if tracks aren't all in user's library,
-            # while legacy auto-albums (creator_id is None) require at least 1 track in scope.
-            if scope == "library" and alb.creator_id is None and scope_album_counts.get(alb.id, 0) == 0:
+            # Keep community curated albums AND ghost albums (full_tracklist populated) visible
+            if scope == "library" and alb.creator_id is None and not alb.full_tracklist and scope_album_counts.get(alb.id, 0) == 0:
                 continue
             primary_albums.append(alb)
         elif alb.artist and artist_matches_track(alb.artist, normalized_search):
             # Collaborations where artist is credited alongside another primary artist
-            if scope == "library" and alb.creator_id is None and scope_album_counts.get(alb.id, 0) == 0:
+            if scope == "library" and alb.creator_id is None and not alb.full_tracklist and scope_album_counts.get(alb.id, 0) == 0:
                 continue
             appears_on_albums.append(alb)
         elif scope_album_counts.get(alb.id, 0) > 0:
@@ -779,12 +778,55 @@ async def get_artist_info(
     if kind:
         filtered_primary = [a for a in filtered_primary if (getattr(a, "kind", "album") or "album") == kind]
 
-    # Get cover URL from primary albums first, fallback to appears_on or track enrichment cover
+    # Discover lightweight ghost releases from Deezer when no primary albums/ghosts are stored yet
+    # or include unmaterialized releases from Deezer discography for seamless 1-click opening
+    ghost_albums = []
+    if curator_id is None:
+        try:
+            existing_dz_ids = {a.deezer_album_id for a in primary_albums if a.deezer_album_id}
+            existing_norm_names = {a.normalized_name for a in primary_albums if a.normalized_name}
+            dz_search = await deezer_client._request("search/artist", {"q": actual_name, "limit": 3})
+            dz_artists = dz_search.get("data", []) if isinstance(dz_search, dict) else []
+            dz_artist = next(
+                (a for a in dz_artists if normalize_artist(a.get("name", "")) == normalized_search),
+                dz_artists[0] if dz_artists else None,
+            )
+            if dz_artist:
+                from shared.matching import normalize_album as _norm_alb
+                dz_albums = await deezer_client.get_artist_top_albums(dz_artist["id"], limit=20)
+                for item in dz_albums:
+                    rtype = (item.get("record_type") or "album").lower()
+                    if rtype == "single":
+                        continue
+                    dz_id = item.get("id")
+                    title = item.get("title") or ""
+                    if not dz_id or dz_id in existing_dz_ids or _norm_alb(title) in existing_norm_names:
+                        continue
+                    if kind and rtype != kind:
+                        continue
+                    ghost_albums.append({
+                        "deezer_album_id": dz_id,
+                        "name": title,
+                        "artist": actual_name,
+                        "cover_url": item.get("cover_xl") or item.get("cover_big") or item.get("cover_medium"),
+                        "release_date": item.get("release_date"),
+                        "kind": "ep" if rtype == "ep" else "compilation" if rtype == "compile" else "album",
+                        "is_ghost": True,
+                    })
+        except Exception as e:
+            logger.debug(f"Deezer ghost album discovery skipped for '{actual_name}': {e}")
+
+    # Get cover URL from primary albums first, fallback to ghost albums, appears_on or track enrichment cover
     cover_url = None
     for album in primary_albums:
         if album.cover_url:
             cover_url = album.cover_url
             break
+    if not cover_url:
+        for ga in ghost_albums:
+            if ga.get("cover_url"):
+                cover_url = ga["cover_url"]
+                break
     if not cover_url and album_track_ids:
         cover_url = await db.scalar(
             select(TrackEnrichment.cover_url)
@@ -807,7 +849,7 @@ async def get_artist_info(
         artist_tags = db_tags_map.get(normalized_search) or None
 
     def _effective_count(alb: Album) -> int:
-        if alb.creator_id is not None:
+        if alb.creator_id is not None or alb.full_tracklist:
             return total_counts_map.get(alb.id, 0)
         return scope_album_counts.get(alb.id, total_counts_map.get(alb.id, 0))
 
@@ -833,13 +875,14 @@ async def get_artist_info(
     return ArtistInfoResponse(
         name=actual_name,
         track_count=track_count,
-        album_count=len(album_items),
+        album_count=len(album_items) + len(ghost_albums),
         cover_url=cover_url,
         image_url=cover_url,
         tags=artist_tags,
         albums=album_items,
         appears_on_albums=appears_on_items,
         curators=curators,
+        ghost_albums=ghost_albums,
     )
 
 

@@ -207,7 +207,7 @@ async def test_community_album_auto_draft_create_vote_fork_and_artist_filter(com
 
         # 6. Fork and publish edited copy by Curator 1
         forked = await fork_community_album(alb2.id, user=u1, db=session)
-        assert forked.status == "draft"
+        assert forked.status == "published"
         assert forked.forked_from_id == alb2.id
         assert forked.creator_id == 101
 
@@ -223,3 +223,80 @@ async def test_community_album_auto_draft_create_vote_fork_and_artist_filter(com
         )
         assert updated.status == "published"
         assert updated.track_count == 2
+
+
+@pytest.mark.asyncio
+async def test_ghost_album_slot_candidates_and_auto_fork_bind(community_db):
+    """
+    Clicking a ghost slot finds matching tracks from DB (and supports search q),
+    and binding a track to a slot on an unowned ghost album auto-forks it into
+    the user's own community assembly without mutating the base ghost album.
+    """
+    from api.routers.albums import (
+        get_slot_candidates,
+        bind_album_slot,
+        add_ghost_slot,
+        get_album,
+    )
+    from api.schemas.albums import GhostSlotBindRequest, GhostSlotAddRequest
+
+    u1 = TelegramUser(id=101, first_name="Curator", username="curator1")
+    u2 = TelegramUser(id=102, first_name="Curator2", username="curator2")
+
+    async with community_db() as session:
+        import json
+        ghost = Album(
+            name="ANGEL MAY CRY 2",
+            artist="Kai Angel",
+            normalized_name="angel may cry 2",
+            normalized_artist="kai angel",
+            creator_id=None,
+            status="published",
+            is_official=True,
+            total_tracks=2,
+            full_tracklist=json.dumps([
+                {"track_number": 1, "title": "laperouse", "artist": "Kai Angel", "duration": 129},
+                {"track_number": 2, "title": "aimed u up", "artist": "Kai Angel", "duration": 140},
+            ]),
+        )
+        session.add(ghost)
+        await session.commit()
+        ghost_id = ghost.id
+
+        # 1. Candidates for ghost slot #1 rank 'laperouse' (id=1) first
+        cands = await get_slot_candidates(ghost_id, track_number=1, title="laperouse", q=None, limit=20, user=u1, db=session)
+        assert len(cands) >= 1
+        assert cands[0].track.id == 1
+        assert cands[0].match_reason == "exact_title"
+
+        # 2. Live search q finds track #3 ('RIOT (Live in Moscow)')
+        q_cands = await get_slot_candidates(ghost_id, track_number=2, title=None, q="RIOT", limit=20, user=u2, db=session)
+        assert any(c.track.id == 3 for c in q_cands)
+
+        # 3. User 2 binds track #1 to slot #1 -> auto-forks into User 2's assembly
+        bound = await bind_album_slot(
+            ghost_id,
+            GhostSlotBindRequest(track_number=1, track_id=1),
+            user=u2,
+            db=session,
+        )
+        assert bound.id != ghost_id
+        assert bound.creator_id == 102
+        assert bound.forked_from_id == ghost_id
+        assert bound.full_tracklist[0].track_id == 1
+        assert bound.full_tracklist[1].track_id is None
+
+        # Base ghost album remains untouched (still creator_id=None and 0 bound tracks)
+        base_ghost = await get_album(ghost_id, scope="global", user=u1, db=session)
+        assert base_ghost.creator_id is None
+        assert base_ghost.full_tracklist[0].track_id is None
+
+        # 4. Adding a new ghost slot appends position #3 on user 2's assembly
+        extended = await add_ghost_slot(
+            bound.id,
+            GhostSlotAddRequest(title="Bonus Live Track"),
+            user=u2,
+            db=session,
+        )
+        assert len(extended.full_tracklist) == 3
+        assert extended.full_tracklist[2].title == "Bonus Live Track"

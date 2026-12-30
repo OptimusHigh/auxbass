@@ -14,6 +14,11 @@ export const albumsApi = {
   }),
   toggleVote: (id) => api.post(`/albums/${id}/vote`),
   fork: (id) => api.post(`/albums/${id}/fork`),
+  openGhostFromDeezer: (payload) => api.post('/albums/ghost/from-deezer', payload),
+  discoverGhosts: (payload) => api.post('/albums/ghost/discover', payload),
+  getSlotCandidates: (id, params = {}) => api.get(`/albums/${id}/slot-candidates`, { params }),
+  bindSlot: (id, payload) => api.post(`/albums/${id}/slots/bind`, payload),
+  addSlot: (id, payload) => api.post(`/albums/${id}/slots/add`, payload),
   // Bypass cache when shuffle is requested to get fresh random order
   // Add timestamp to ensure truly random results on every call
   getIds: (id, params = {}) => api.get(`/albums/${id}/ids`, { 

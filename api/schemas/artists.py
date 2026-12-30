@@ -36,6 +36,8 @@ class ArtistInfoResponse(BaseModel):
     albums: List[AlbumResponse] = []
     appears_on_albums: List[AlbumResponse] = []
     curators: List[dict] = []  # Available community curators for this artist's albums
+    # Ghost/external albums discovered for this artist (not yet materialized or empty shell)
+    ghost_albums: List[dict] = []
 
 
 class ArtistTracksResponse(PaginatedResponse):

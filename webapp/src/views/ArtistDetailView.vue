@@ -72,8 +72,8 @@
       </div>
     </div>
 
-    <!-- Community & Primary Albums section -->
-    <section v-if="artist.albums?.length || artist.curators?.length || selectedCuratorId !== null || selectedKind !== ''" class="section">
+    <!-- Community & Primary Albums + Ghost Discography section -->
+    <section v-if="artist.albums?.length || artist.ghost_albums?.length || artist.curators?.length || selectedCuratorId !== null || selectedKind !== ''" class="section">
       <div class="section-header albums-header">
         <h2>Альбомы</h2>
         <div class="album-filters">
@@ -112,7 +112,7 @@
         </button>
       </div>
 
-      <div v-if="artist.albums?.length" class="albums-row">
+      <div v-if="artist.albums?.length || artist.ghost_albums?.length" class="albums-row">
         <div
           v-for="album in artist.albums"
           :key="album.id"
@@ -131,6 +131,28 @@
           <div class="album-meta-row">
             <span class="album-year" v-if="album.release_date">{{ formatYear(album.release_date) }}</span>
             <span class="album-curator" v-if="album.creator">• {{ album.creator.display_name }}</span>
+            <span class="album-curator" v-else-if="album.total_tracks">• {{ album.track_count }}/{{ album.total_tracks }}</span>
+          </div>
+        </div>
+
+        <!-- Ghost albums discovered from Deezer (open directly into ghost-slot view) -->
+        <div
+          v-for="ghost in artist.ghost_albums"
+          :key="'ghost-' + ghost.deezer_album_id"
+          class="album-card ghost-album-card"
+          :class="{ 'is-opening': openingGhostId === ghost.deezer_album_id }"
+          @click="openGhostAlbum(ghost)"
+          title="Открыть шаблон альбома и привязать треки из базы"
+        >
+          <div class="album-cover">
+            <img v-if="ghost.cover_url" :src="getCoverUrl(ghost.cover_url, CoverSize.MEDIUM)" :alt="ghost.name" />
+            <div v-else class="cover-placeholder"><Disc3 :size="24" /></div>
+            <span class="ghost-badge">Шаблон</span>
+          </div>
+          <div class="album-name">{{ ghost.name }}</div>
+          <div class="album-meta-row">
+            <span class="album-year" v-if="ghost.release_date">{{ formatYear(ghost.release_date) }}</span>
+            <span class="album-curator">• Гоуст-сборка</span>
           </div>
         </div>
       </div>
@@ -233,6 +255,7 @@ import VirtualTrackList from '@/components/VirtualTrackList.vue'
 import TagChips from '@/components/TagChips.vue'
 import AlbumBuilderModal from '@/components/AlbumBuilderModal.vue'
 import api, { playerApi } from '@/api/client'
+import { albumsApi } from '@/api/albums'
 import { User, Disc3, Globe, Music, Play, Pause, Shuffle, Plus } from 'lucide-vue-next'
 import { getCoverUrl, CoverSize, formatDuration } from '@/utils'
 
@@ -257,6 +280,7 @@ const selectedCuratorId = ref(null)
 const selectedKind = ref('')
 const showAlbumBuilder = ref(false)
 const editingAlbum = ref(null)
+const openingGhostId = ref(null)
 
 // Get scope from query param
 const scope = computed(() => route.query.scope || 'library')
@@ -365,6 +389,24 @@ const shufflePlay = () => {
 const goToAlbum = (album) => {
   const query = isGlobal.value ? { scope: 'global' } : {}
   router.push({ path: `/album/${album.id}`, query })
+}
+
+const openGhostAlbum = async (ghost) => {
+  if (!ghost?.deezer_album_id || openingGhostId.value) return
+  openingGhostId.value = ghost.deezer_album_id
+  try {
+    const res = await albumsApi.openGhostFromDeezer({
+      deezer_album_id: ghost.deezer_album_id,
+      artist: artist.value?.name || artistName.value || ghost.artist,
+    })
+    if (res.data?.id) {
+      router.push({ path: `/album/${res.data.id}`, query: { scope: 'global' } })
+    }
+  } catch (err) {
+    console.error('Failed to open ghost album:', err)
+  } finally {
+    openingGhostId.value = null
+  }
 }
 
 // Go to global scope (used when artist not in library)
@@ -580,6 +622,37 @@ watch(
   right: 6px;
   color: #FBBF24;
   border-color: rgba(251, 191, 36, 0.4);
+}
+
+.ghost-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(11, 13, 12, 0.84);
+  color: var(--c-text-2);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(4px);
+}
+
+.ghost-album-card .album-cover {
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.ghost-album-card .album-cover img {
+  opacity: 0.78;
+}
+
+.ghost-album-card:hover .album-cover img {
+  opacity: 1;
+}
+
+.ghost-album-card.is-opening {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .cover-placeholder {

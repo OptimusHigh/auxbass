@@ -40,6 +40,11 @@ from api.schemas.albums import (
     AlbumDraftCandidateTrack,
     AlbumCreateRequest,
     AlbumUpdateRequest,
+    GhostTrackCandidate,
+    GhostSlotBindRequest,
+    GhostSlotAddRequest,
+    GhostDiscoverRequest,
+    GhostCreateFromDeezerRequest,
 )
 from api.schemas.common import TelegramUser
 from bot.services.albums import album_service
@@ -547,7 +552,7 @@ async def get_album(
         raise HTTPException(status_code=404, detail="Album not found")
 
     # For community-curated albums, default view should show the curated tracklist directly
-    is_curated = album.creator_id is not None
+    is_curated = album.creator_id is not None or bool(album.full_tracklist)
     effective_scope = "global" if (scope == "global" or is_curated) else "library"
 
     if effective_scope == "global":
@@ -597,23 +602,30 @@ async def get_album(
                         tracks_by_exact_title[clean_full] = track
                 
                 full_tracklist = []
+                used_track_ids_tl = set()
                 for item in tracklist_data:
                     item_title = item.get("title", "")
                     clean_item_title = item_title.strip().lower()
                     item_num = item.get("track_number", 0)
                     
+                    # 1) Explicit slot binding by track_number has highest priority
                     matched_track = None
-                    if clean_item_title in tracks_by_exact_title:
-                        matched_track = tracks_by_exact_title[clean_item_title]
-                    elif item_num and item_num in tracks_by_pos and fuzzy_match_title(tracks_by_pos[item_num].title or "", item_title) >= TITLE_MATCH_THRESHOLD:
+                    if item_num and item_num in tracks_by_pos:
                         matched_track = tracks_by_pos[item_num]
+                    elif clean_item_title in tracks_by_exact_title and tracks_by_exact_title[clean_item_title].id not in used_track_ids_tl:
+                        matched_track = tracks_by_exact_title[clean_item_title]
                     else:
                         best_match_score = 0.0
                         for track, at in rows:
+                            if track.id in used_track_ids_tl:
+                                continue
                             score = fuzzy_match_title(item_title, track.title or "")
                             if score >= 0.85 and score > best_match_score:
                                 best_match_score = score
                                 matched_track = track
+
+                    if matched_track:
+                        used_track_ids_tl.add(matched_track.id)
                     
                     effective_duration = (matched_track.duration if matched_track and matched_track.duration else None) or item.get("duration", 0)
                     
@@ -1249,6 +1261,19 @@ async def create_community_album(
                 cover_url = tr.enrichment.cover_url
                 break
 
+    full_tracklist_json = None
+    if data.full_tracklist is not None:
+        clean_tl = []
+        for idx, slot in enumerate(data.full_tracklist, 1):
+            clean_tl.append({
+                "track_number": int(slot.get("track_number") or idx),
+                "title": str(slot.get("title") or "").strip(),
+                "artist": str(slot.get("artist") or artist).strip(),
+                "duration": int(slot.get("duration") or 0),
+                "deezer_id": slot.get("deezer_id"),
+            })
+        full_tracklist_json = json.dumps(clean_tl, ensure_ascii=False)
+
     album = Album(
         name=name,
         artist=artist,
@@ -1256,7 +1281,8 @@ async def create_community_album(
         normalized_artist=normalize_artist(artist),
         cover_url=cover_url,
         release_date=data.release_date.strip() if data.release_date else None,
-        total_tracks=len(ordered_tracks) if ordered_tracks else None,
+        total_tracks=len(data.full_tracklist) if data.full_tracklist else (len(ordered_tracks) if ordered_tracks else None),
+        full_tracklist=full_tracklist_json,
         deezer_album_id=data.deezer_album_id,
         creator_id=user.id,
         kind=data.kind,
@@ -1310,6 +1336,18 @@ async def update_community_album(
         album.cover_url = data.cover_url.strip() or None
     if data.release_date is not None:
         album.release_date = data.release_date.strip() or None
+    if data.full_tracklist is not None:
+        clean_tl = []
+        for idx, slot in enumerate(data.full_tracklist, 1):
+            clean_tl.append({
+                "track_number": int(slot.get("track_number") or idx),
+                "title": str(slot.get("title") or "").strip(),
+                "artist": str(slot.get("artist") or album.artist).strip(),
+                "duration": int(slot.get("duration") or 0),
+                "deezer_id": slot.get("deezer_id"),
+            })
+        album.full_tracklist = json.dumps(clean_tl, ensure_ascii=False)
+        album.total_tracks = len(clean_tl)
 
     if data.track_ids is not None:
         unique_ids: list[int] = []
@@ -1498,11 +1536,12 @@ async def fork_community_album(
         normalized_artist=source.normalized_artist,
         cover_url=source.cover_url,
         release_date=source.release_date,
-        total_tracks=len(source.tracks),
+        total_tracks=source.total_tracks or len(source.tracks),
+        full_tracklist=source.full_tracklist,
         deezer_album_id=source.deezer_album_id,
         creator_id=user.id,
         kind=getattr(source, "kind", "album") or "album",
-        status="draft",
+        status="published",
         description=source.description,
         forked_from_id=source.id,
     )
@@ -1510,7 +1549,512 @@ async def fork_community_album(
     await db.flush()
 
     for idx, at in enumerate(sorted(source.tracks, key=lambda x: x.track_number or 0), 1):
-        db.add(AlbumTrack(album_id=forked.id, track_id=at.track_id, track_number=idx))
+        db.add(AlbumTrack(album_id=forked.id, track_id=at.track_id, track_number=at.track_number or idx))
 
     await db.commit()
     return await get_album(forked.id, scope="global", user=user, db=db)
+
+
+# ============== Ghost Albums & Ghost Slot Curation ==============
+
+async def _auto_match_ghost_tracklist(
+    db: AsyncSession,
+    artist_name: str,
+    tracklist: list[dict],
+) -> list[tuple[int, int]]:
+    """
+    Auto-match tracks in DB for each ghost slot of an artist's release.
+    Returns list of (track_id, track_number) pairs.
+    """
+    from api.routers.artists import find_artist_track_ids
+
+    norm_art = normalize_artist(artist_name)
+    if not norm_art or not tracklist:
+        return []
+
+    candidate_ids = await find_artist_track_ids(db, norm_art, user_id=None, scope="global")
+    if not candidate_ids:
+        return []
+
+    res = await db.execute(
+        select(Track)
+        .where(Track.id.in_(candidate_ids))
+        .where(Track.is_unavailable == False)
+        .options(selectinload(Track.enrichment))
+    )
+    candidates = list(res.scalars().all())
+    if not candidates:
+        return []
+
+    pairs: list[tuple[int, int]] = []
+    used_ids: set[int] = set()
+    for idx, slot in enumerate(tracklist, 1):
+        slot_num = int(slot.get("track_number") or idx)
+        slot_title = slot.get("title", "")
+        if not slot_title:
+            continue
+        best_t = None
+        best_score = 0.0
+        for tr in candidates:
+            if tr.id in used_ids:
+                continue
+            sc = fuzzy_match_title(slot_title, tr.title or "")
+            if (tr.title or "").strip().lower() == slot_title.strip().lower():
+                sc = max(sc, 1.0)
+            if sc >= 0.82 and sc > best_score:
+                best_score = sc
+                best_t = tr
+        if best_t:
+            used_ids.add(best_t.id)
+            pairs.append((best_t.id, slot_num))
+
+    return pairs
+
+
+async def _materialize_deezer_ghost_album(
+    db: AsyncSession,
+    deezer_album_id: int,
+    artist_hint: str,
+) -> Album:
+    """
+    Fetch album metadata + full tracklist from Deezer and save as a ghost Album
+    (creator_id=None, full_tracklist populated, matched tracks bound to AlbumTrack).
+    """
+    existing = await db.scalar(
+        select(Album).where(Album.deezer_album_id == deezer_album_id, Album.creator_id.is_(None))
+    )
+    if existing:
+        return existing
+
+    from bot.services.enrichment.deezer import deezer_client
+    dz_album = await deezer_client.get_album(deezer_album_id)
+    if not dz_album or dz_album.get("error"):
+        raise HTTPException(status_code=404, detail="Релиз не найден во внешней базе")
+
+    title = dz_album.get("title") or "Без названия"
+    artist_name = (dz_album.get("artist") or {}).get("name") or artist_hint
+    cover_url = dz_album.get("cover_xl") or dz_album.get("cover_big") or dz_album.get("cover_medium")
+    release_date = dz_album.get("release_date")
+    record_type = (dz_album.get("record_type") or "album").lower()
+    kind_val = "ep" if record_type == "ep" else "single" if record_type == "single" else "compilation" if record_type == "compile" else "album"
+
+    dz_tracks = await deezer_client.get_album_tracks(deezer_album_id)
+    tracklist = []
+    for i, t in enumerate(dz_tracks or [], 1):
+        tracklist.append({
+            "track_number": i,
+            "title": t.get("title", ""),
+            "artist": (t.get("artist") or {}).get("name") or artist_name,
+            "duration": t.get("duration", 0),
+            "deezer_id": t.get("id"),
+        })
+
+    ghost = Album(
+        name=title,
+        artist=artist_name,
+        normalized_name=normalize_album(title),
+        normalized_artist=normalize_artist(artist_name),
+        cover_url=cover_url,
+        release_date=release_date,
+        total_tracks=len(tracklist) if tracklist else dz_album.get("nb_tracks"),
+        full_tracklist=json.dumps(tracklist, ensure_ascii=False) if tracklist else None,
+        deezer_album_id=deezer_album_id,
+        creator_id=None,
+        kind=kind_val,
+        status="published",
+        is_official=True,
+    )
+    db.add(ghost)
+    await db.flush()
+
+    matched_pairs = await _auto_match_ghost_tracklist(db, artist_name, tracklist)
+    for tid, pos in matched_pairs:
+        db.add(AlbumTrack(album_id=ghost.id, track_id=tid, track_number=pos))
+
+    await db.commit()
+    return ghost
+
+
+@router.post("/ghost/from-deezer", response_model=AlbumDetailResponse)
+async def open_or_create_ghost_album(
+    data: GhostCreateFromDeezerRequest,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Open an existing ghost album by deezer_album_id or materialize it on demand."""
+    ghost = await _materialize_deezer_ghost_album(db, data.deezer_album_id, data.artist)
+    return await get_album(ghost.id, scope="global", user=user, db=db)
+
+
+@router.post("/ghost/discover")
+async def discover_artist_ghost_albums(
+    data: GhostDiscoverRequest,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Discover real discography releases (albums/EPs) for an artist from Deezer
+    and materialize missing ones as ghost albums with pre-matched tracks from DB.
+    """
+    from bot.services.enrichment.deezer import deezer_client
+
+    artist_clean = data.artist.strip()
+    norm_search = normalize_artist(artist_clean)
+    dz_search = await deezer_client._request("search/artist", {"q": artist_clean, "limit": 5})
+    artists = dz_search.get("data", []) if isinstance(dz_search, dict) else []
+
+    matched_dz_artist = None
+    for a in artists:
+        if fuzzy_match_artist(artist_clean, a.get("name", "")) >= ARTIST_MATCH_THRESHOLD:
+            matched_dz_artist = a
+            break
+    if not matched_dz_artist and artists:
+        # fallback only if exact normalized match
+        for a in artists:
+            if normalize_artist(a.get("name", "")) == norm_search:
+                matched_dz_artist = a
+                break
+
+    if not matched_dz_artist:
+        return {"created": 0, "albums": []}
+
+    dz_albums = await deezer_client.get_artist_top_albums(matched_dz_artist["id"], limit=30)
+    created_ids = []
+    for item in dz_albums:
+        rtype = (item.get("record_type") or "").lower()
+        if rtype == "single":
+            continue
+        dz_id = item.get("id")
+        if not dz_id:
+            continue
+        existing = await db.scalar(select(Album.id).where(Album.deezer_album_id == dz_id))
+        if existing:
+            continue
+        try:
+            ghost = await _materialize_deezer_ghost_album(db, dz_id, artist_clean)
+            created_ids.append(ghost.id)
+            if len(created_ids) >= data.limit:
+                break
+        except Exception as e:
+            logger.debug(f"Skip ghost album {dz_id}: {e}")
+
+    return {"created": len(created_ids), "album_ids": created_ids}
+
+
+@router.get("/{album_id}/slot-candidates", response_model=List[GhostTrackCandidate])
+async def get_slot_candidates(
+    album_id: int,
+    track_number: Optional[int] = Query(None, ge=1),
+    title: Optional[str] = Query(None),
+    q: Optional[str] = Query(None),
+    limit: int = Query(25, ge=1, le=60),
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Search suitable tracks in user's library & global public tracks for a ghost slot.
+    Ranks artist tracks matching the slot title first; supports live search `q`.
+    """
+    album = await db.get(Album, album_id)
+    if not album:
+        raise HTTPException(status_code=404, detail="Album not found")
+
+    slot_title = (title or "").strip()
+    if not slot_title and track_number and album.full_tracklist:
+        try:
+            for item in json.loads(album.full_tracklist):
+                if int(item.get("track_number") or 0) == track_number:
+                    slot_title = str(item.get("title") or "").strip()
+                    break
+        except Exception:
+            pass
+
+    from api.routers.artists import find_artist_track_ids
+
+    search_q = (q or "").strip()
+    pool_tracks: list[Track] = []
+    seen_ids: set[int] = set()
+
+    if search_q:
+        from api.utils.responses import build_track_search_filter
+        sf = build_track_search_filter(search_q)
+        res = await db.execute(
+            select(Track)
+            .where(sf)
+            .where(Track.is_unavailable == False)
+            .where(or_(Track.is_public == True, Track.uploader_id == user.id))
+            .options(selectinload(Track.enrichment))
+            .limit(80)
+        )
+        for tr in res.scalars().all():
+            if tr.id not in seen_ids:
+                seen_ids.add(tr.id)
+                pool_tracks.append(tr)
+    else:
+        norm_art = normalize_artist(album.artist)
+        lib_ids = await find_artist_track_ids(db, norm_art, user.id, scope="library")
+        glob_ids = await find_artist_track_ids(db, norm_art, user.id, scope="global")
+        all_ids = lib_ids | glob_ids
+        if all_ids:
+            res = await db.execute(
+                select(Track)
+                .where(Track.id.in_(all_ids))
+                .where(Track.is_unavailable == False)
+                .options(selectinload(Track.enrichment))
+            )
+            for tr in res.scalars().all():
+                if tr.id not in seen_ids:
+                    seen_ids.add(tr.id)
+                    pool_tracks.append(tr)
+
+        # Also search by slot title globally in case artist tags differ
+        if slot_title and len(slot_title) >= 2:
+            norm_slot = normalize_title(slot_title)
+            title_token = max(norm_slot.split(), key=len) if norm_slot.split() else slot_title
+            if len(title_token) >= 2:
+                res_t = await db.execute(
+                    select(Track)
+                    .where(Track.title.ilike(f"%{title_token}%"))
+                    .where(Track.is_unavailable == False)
+                    .where(or_(Track.is_public == True, Track.uploader_id == user.id))
+                    .options(selectinload(Track.enrichment))
+                    .limit(40)
+                )
+                for tr in res_t.scalars().all():
+                    if tr.id not in seen_ids:
+                        seen_ids.add(tr.id)
+                        pool_tracks.append(tr)
+
+    if not pool_tracks:
+        return []
+
+    user_lib_res = await db.execute(
+        select(UserLibrary).where(
+            UserLibrary.user_id == user.id,
+            UserLibrary.track_id.in_([t.id for t in pool_tracks]),
+        )
+    )
+    lib_map = {e.track_id: e for e in user_lib_res.scalars().all()}
+
+    scored: list[GhostTrackCandidate] = []
+    for tr in pool_tracks:
+        score = 0.0
+        reason = "artist"
+        if slot_title:
+            ts = fuzzy_match_title(slot_title, tr.title or "")
+            if (tr.title or "").strip().lower() == slot_title.lower():
+                ts = 1.0
+            score = ts
+            if ts >= 0.8:
+                reason = "exact_title"
+            elif ts >= 0.55:
+                reason = "similar_title"
+        if search_q:
+            qs = fuzzy_match_title(search_q, tr.title or "")
+            score = max(score, qs)
+            reason = "search"
+        if tr.id in lib_map:
+            score += 0.05
+        if normalize_artist(tr.artist or "") == normalize_artist(album.artist):
+            score += 0.03
+
+        scored.append(
+            GhostTrackCandidate(
+                track=track_to_response(tr, lib_map.get(tr.id)),
+                score=round(min(score, 1.2), 3),
+                match_reason=reason,
+            )
+        )
+
+    scored.sort(key=lambda c: (-c.score, (c.track.title or "").lower()))
+    return scored[:limit]
+
+
+@router.post("/{album_id}/slots/bind", response_model=AlbumDetailResponse)
+async def bind_album_slot(
+    album_id: int,
+    data: GhostSlotBindRequest,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Bind a track (or unbind with track_id=None) to a specific ghost slot position.
+    If the album is an unowned ghost album (creator_id is None), automatically forks
+    it into a community assembly owned by the user so the base ghost stays intact for others!
+    """
+    source = await db.scalar(
+        select(Album).options(selectinload(Album.tracks)).where(Album.id == album_id)
+    )
+    if not source:
+        raise HTTPException(status_code=404, detail="Album not found")
+
+    # If user edits an unowned ghost album or another user's album -> auto-fork into their own assembly
+    target_album = source
+    if source.creator_id != user.id:
+        # Reuse existing fork by this user from this source if already created
+        existing_fork = await db.scalar(
+            select(Album)
+            .options(selectinload(Album.tracks))
+            .where(Album.forked_from_id == source.id, Album.creator_id == user.id)
+            .order_by(desc(Album.id))
+            .limit(1)
+        )
+        if existing_fork:
+            target_album = existing_fork
+        else:
+            target_album = Album(
+                name=source.name,
+                artist=source.artist,
+                normalized_name=source.normalized_name,
+                normalized_artist=source.normalized_artist,
+                cover_url=source.cover_url,
+                release_date=source.release_date,
+                total_tracks=source.total_tracks or len(source.tracks),
+                full_tracklist=source.full_tracklist,
+                deezer_album_id=source.deezer_album_id,
+                creator_id=user.id,
+                kind=getattr(source, "kind", "album") or "album",
+                status="published",
+                description=source.description,
+                forked_from_id=source.id,
+            )
+            db.add(target_album)
+            await db.flush()
+            for idx, at in enumerate(sorted(source.tracks, key=lambda x: x.track_number or 0), 1):
+                db.add(AlbumTrack(album_id=target_album.id, track_id=at.track_id, track_number=at.track_number or idx))
+            await db.flush()
+
+    # Remove previous track at this slot position
+    await db.execute(
+        delete(AlbumTrack).where(
+            AlbumTrack.album_id == target_album.id,
+            AlbumTrack.track_number == data.track_number,
+        )
+    )
+
+    if data.track_id is not None:
+        tr = await db.get(Track, data.track_id)
+        if not tr:
+            raise HTTPException(status_code=404, detail="Track not found")
+        # Ensure track isn't bound twice on another slot
+        await db.execute(
+            delete(AlbumTrack).where(
+                AlbumTrack.album_id == target_album.id,
+                AlbumTrack.track_id == data.track_id,
+            )
+        )
+        db.add(AlbumTrack(album_id=target_album.id, track_id=data.track_id, track_number=data.track_number))
+
+    # Optionally update slot title/artist/duration inside full_tracklist JSON
+    if data.title is not None or data.artist is not None or data.duration is not None:
+        try:
+            tl = json.loads(target_album.full_tracklist) if target_album.full_tracklist else []
+        except Exception:
+            tl = []
+        found_slot = False
+        for item in tl:
+            if int(item.get("track_number") or 0) == data.track_number:
+                if data.title is not None:
+                    item["title"] = data.title.strip()
+                if data.artist is not None:
+                    item["artist"] = data.artist.strip()
+                if data.duration is not None:
+                    item["duration"] = data.duration
+                found_slot = True
+                break
+        if not found_slot and data.title:
+            tl.append({
+                "track_number": data.track_number,
+                "title": data.title.strip(),
+                "artist": (data.artist or target_album.artist).strip(),
+                "duration": data.duration or 0,
+            })
+            tl.sort(key=lambda x: int(x.get("track_number") or 0))
+        target_album.full_tracklist = json.dumps(tl, ensure_ascii=False)
+        target_album.total_tracks = len(tl)
+
+    target_album.updated_at = utcnow()
+    await db.commit()
+    return await get_album(target_album.id, scope="global", user=user, db=db)
+
+
+@router.post("/{album_id}/slots/add", response_model=AlbumDetailResponse)
+async def add_ghost_slot(
+    album_id: int,
+    data: GhostSlotAddRequest,
+    user: TelegramUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Append a new ghost slot position to an album (auto-forks if not owner)."""
+    source = await db.scalar(
+        select(Album).options(selectinload(Album.tracks)).where(Album.id == album_id)
+    )
+    if not source:
+        raise HTTPException(status_code=404, detail="Album not found")
+
+    target_album = source
+    if source.creator_id != user.id:
+        existing_fork = await db.scalar(
+            select(Album)
+            .where(Album.forked_from_id == source.id, Album.creator_id == user.id)
+            .order_by(desc(Album.id))
+            .limit(1)
+        )
+        if existing_fork:
+            target_album = existing_fork
+        else:
+            target_album = Album(
+                name=source.name,
+                artist=source.artist,
+                normalized_name=source.normalized_name,
+                normalized_artist=source.normalized_artist,
+                cover_url=source.cover_url,
+                release_date=source.release_date,
+                total_tracks=source.total_tracks or len(source.tracks),
+                full_tracklist=source.full_tracklist,
+                deezer_album_id=source.deezer_album_id,
+                creator_id=user.id,
+                kind=getattr(source, "kind", "album") or "album",
+                status="published",
+                description=source.description,
+                forked_from_id=source.id,
+            )
+            db.add(target_album)
+            await db.flush()
+            for idx, at in enumerate(sorted(source.tracks, key=lambda x: x.track_number or 0), 1):
+                db.add(AlbumTrack(album_id=target_album.id, track_id=at.track_id, track_number=at.track_number or idx))
+            await db.flush()
+
+    try:
+        tl = json.loads(target_album.full_tracklist) if target_album.full_tracklist else []
+    except Exception:
+        tl = []
+
+    if not tl and source.tracks:
+        # Convert existing bound tracks into ghost tracklist first so order isn't lost
+        tr_rows = (await db.execute(
+            select(Track, AlbumTrack)
+            .join(AlbumTrack, AlbumTrack.track_id == Track.id)
+            .where(AlbumTrack.album_id == target_album.id)
+            .order_by(AlbumTrack.track_number.asc())
+        )).all()
+        for idx, (tr, at) in enumerate(tr_rows, 1):
+            tl.append({
+                "track_number": at.track_number or idx,
+                "title": tr.title or tr.file_name or f"Track {idx}",
+                "artist": tr.artist or target_album.artist,
+                "duration": tr.duration or 0,
+            })
+
+    next_num = max([int(x.get("track_number") or 0) for x in tl], default=0) + 1
+    tl.append({
+        "track_number": next_num,
+        "title": data.title.strip(),
+        "artist": (data.artist or target_album.artist).strip(),
+        "duration": data.duration,
+    })
+    target_album.full_tracklist = json.dumps(tl, ensure_ascii=False)
+    target_album.total_tracks = len(tl)
+    target_album.updated_at = utcnow()
+    await db.commit()
+    return await get_album(target_album.id, scope="global", user=user, db=db)
