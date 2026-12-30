@@ -684,10 +684,41 @@ onUnmounted(() => {
   margin-left: auto;
 }
 
+.shuffle-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: auto;
+  padding: 0 14px;
+  height: 36px;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shuffle-all-btn .shuffle-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.shuffle-all-btn .spinner {
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+  border-color: rgba(4, 18, 8, 0.25);
+  border-top-color: #041208;
+  flex-shrink: 0;
+}
+
+.shuffle-icon {
+  flex-shrink: 0;
+}
+
 @container library-toolbar (max-width: 680px) {
   .shuffle-all-btn {
     width: 36px;
+    min-width: 36px;
     padding: 0;
+    gap: 0;
   }
 
   .shuffle-all-btn .shuffle-text {
@@ -721,41 +752,14 @@ onUnmounted(() => {
 
   .shuffle-all-btn {
     width: 36px;
+    min-width: 36px;
     padding: 0;
+    gap: 0;
   }
 
   .shuffle-all-btn .shuffle-text {
     display: none;
   }
-}
-
-.shuffle-all-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: auto;
-  padding: 0 14px;
-  height: 36px;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.shuffle-all-btn .shuffle-text {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.shuffle-all-btn .spinner {
-  width: 15px;
-  height: 15px;
-  border-width: 2px;
-  border-color: rgba(0, 0, 0, 0.2);
-  border-top-color: var(--c-accent-text);
-  flex-shrink: 0;
-}
-
-.shuffle-icon {
-  flex-shrink: 0;
 }
 
 

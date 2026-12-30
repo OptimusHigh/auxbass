@@ -904,18 +904,6 @@ onUnmounted(() => {
   container-name: section-header;
 }
 
-@container section-header (max-width: 500px) {
-  .shuffle-all-btn {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .shuffle-all-btn .shuffle-text {
-    display: none;
-  }
-}
-
 .tracks-overview-section,
 .library-content {
   padding-right: var(--content-padding, 16px);
@@ -1213,6 +1201,29 @@ onUnmounted(() => {
 .shuffle-all-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.shuffle-all-btn .spinner {
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+  border-color: rgba(4, 18, 8, 0.25);
+  border-top-color: #041208;
+  flex-shrink: 0;
+}
+
+@container section-header (max-width: 500px) {
+  .shuffle-all-btn {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .shuffle-all-btn .shuffle-text {
+    display: none;
+  }
 }
 
 .overview-tracks-list {

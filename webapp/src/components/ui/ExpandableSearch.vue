@@ -171,75 +171,65 @@ defineExpose({
   min-width: 0;
 }
 
-/* Collapsed circular button */
+/* Collapsed square-rounded button (Clean Dark Utility) */
 .search-trigger-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--c-bg-2, #1a1a1a);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  color: var(--c-text-2, rgba(255, 255, 255, 0.8));
+  border-radius: var(--r-sm, 6px);
+  background: var(--c-bg-2, #181C19);
+  border: var(--border-subtle, 1px solid rgba(255, 255, 255, 0.06));
+  color: var(--c-text-2, #A3ACA7);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition:
-    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-  box-shadow:
-    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
 }
 
 .search-trigger-btn:hover {
-  background: var(--c-bg-3, #222);
-  color: var(--c-text-1, #fff);
-  box-shadow:
-    5px 5px 10px var(--sh-dark, rgba(0, 0, 0, 0.5)),
-    -3px -3px 6px var(--sh-light, rgba(255, 255, 255, 0.04));
+  background: var(--c-bg-3, #1F2521);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--c-text-1, #F3F5F4);
 }
 
 .search-trigger-btn:active {
   transform: scale(0.95);
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
+  background: var(--c-bg-1, #121513);
 }
 
 .search-trigger-icon {
-  color: var(--c-text-2, rgba(255, 255, 255, 0.75));
-  transition: color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  color: var(--c-text-2, #A3ACA7);
+  transition: color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .search-trigger-btn:hover .search-trigger-icon {
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1, #F3F5F4);
 }
 
 /* Expanded Search Input Box */
 .search-input-box {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  background: var(--c-bg-0, #0d0d0d);
-  border-radius: 20px;
-  box-shadow:
-    inset 3px 3px 6px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.05)),
-    0 0 0 1px rgba(255, 255, 255, 0.04);
-  transition: box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  height: 36px;
+  padding: 0 8px 0 10px;
+  background: var(--c-bg-1, #121513);
+  border: var(--border-subtle, 1px solid rgba(255, 255, 255, 0.06));
+  border-radius: var(--r-sm, 6px);
+  transition: border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   animation: expandIn var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @keyframes expandIn {
   from {
     opacity: 0;
-    transform: scaleX(0.85);
+    transform: scaleX(0.9);
   }
   to {
     opacity: 1;
@@ -248,15 +238,18 @@ defineExpose({
 }
 
 .search-input-box:focus-within {
-  box-shadow:
-    inset 3px 3px 6px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -2px -2px 4px var(--sh-inset-light, rgba(255, 255, 255, 0.05)),
-    0 0 0 2px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+  background: var(--c-bg-0, #0B0D0C);
+  border-color: rgba(34, 197, 94, 0.55);
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.14);
 }
 
 .search-inner-icon {
-  color: var(--c-text-3, rgba(255, 255, 255, 0.4));
+  color: var(--c-text-3, #6E7872);
   flex-shrink: 0;
+}
+
+.search-input-box:focus-within .search-inner-icon {
+  color: var(--c-accent, #22C55E);
 }
 
 .search-input-field {
@@ -265,20 +258,20 @@ defineExpose({
   background: transparent;
   border: none;
   outline: none;
-  color: var(--c-text-1, #fff);
-  font-size: 14px;
+  color: var(--c-text-1, #F3F5F4);
+  font-size: 13px;
   font-weight: 500;
   height: 100%;
   padding: 0;
 }
 
 .search-input-field::placeholder {
-  color: var(--c-text-3, rgba(255, 255, 255, 0.45));
+  color: var(--c-text-3, #6E7872);
 }
 
 .search-trailing-slot {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -289,12 +282,12 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-xs, 4px);
   background: transparent;
   border: none;
-  color: var(--c-text-3, rgba(255, 255, 255, 0.5));
+  color: var(--c-text-3, #6E7872);
   cursor: pointer;
   transition:
     background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
@@ -305,19 +298,19 @@ defineExpose({
 }
 
 .search-action-btn:hover {
-  background: var(--c-bg-3, rgba(255, 255, 255, 0.12));
-  color: var(--c-text-1, #fff);
+  background: var(--c-bg-3, rgba(255, 255, 255, 0.1));
+  color: var(--c-text-1, #F3F5F4);
 }
 
 .search-action-btn.close-btn {
-  background: var(--c-bg-2, rgba(255, 255, 255, 0.06));
-  color: var(--c-text-2, rgba(255, 255, 255, 0.7));
+  background: var(--c-bg-2, #181C19);
+  color: var(--c-text-2, #A3ACA7);
   margin-left: 2px;
 }
 
 .search-action-btn.close-btn:hover {
-  background: var(--c-bg-4, rgba(255, 255, 255, 0.18));
-  color: var(--c-text-1, #fff);
+  background: var(--c-bg-3, #1F2521);
+  color: var(--c-text-1, #F3F5F4);
 }
 
 .search-spinner {

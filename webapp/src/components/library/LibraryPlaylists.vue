@@ -668,7 +668,9 @@ defineExpose({
 @container library-toolbar (max-width: 680px) {
   .toolbar-create-btn {
     width: 36px;
+    min-width: 36px;
     padding: 0;
+    gap: 0;
   }
 
   .toolbar-create-btn .btn-text {
@@ -702,7 +704,9 @@ defineExpose({
 
   .toolbar-create-btn {
     width: 36px;
+    min-width: 36px;
     padding: 0;
+    gap: 0;
   }
 
   .toolbar-create-btn .btn-text {

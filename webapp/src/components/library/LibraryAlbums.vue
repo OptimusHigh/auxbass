@@ -352,37 +352,26 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--c-bg-2, #1a1a1a);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  box-shadow:
-    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
-  color: var(--c-text-1, #fff);
+  border-radius: var(--r-sm);
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
+  color: var(--c-text-2);
   cursor: pointer;
-  transition:
-    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   user-select: none;
 }
 
 .toolbar-back-btn:hover {
-  background: var(--c-bg-3, #222);
-  border-color: rgba(255, 255, 255, 0.12);
-  transform: scale(1.05);
+  background: var(--c-bg-3);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--c-text-1);
 }
 
 .toolbar-back-btn:active {
-  transform: scale(0.94);
-  background: var(--c-bg-4, #2a2a2a);
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
+  transform: scale(0.95);
 }
 
 .toolbar-heading {
