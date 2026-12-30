@@ -196,7 +196,7 @@
                 </button>
               </div>
               <div class="feed-card-title">{{ pl.name }}</div>
-              <div class="feed-card-subtitle">{{ pl.track_count }} треков</div>
+              <div class="feed-card-subtitle">{{ formatTrackCount(pl.track_count) }}</div>
             </div>
           </div>
         </section>
@@ -379,7 +379,7 @@ import { useTasksStore } from '@/stores/tasks'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDebouncedSearch, useTrackActions } from '@/composables'
 import api from '@/api/client'
-import { getCoverUrl, CoverSize } from '@/utils'
+import { getCoverUrl, CoverSize, formatTrackCount } from '@/utils'
 import LibraryTracks from '@/components/library/LibraryTracks.vue'
 import LibraryAlbums from '@/components/library/LibraryAlbums.vue'
 import LibraryArtists from '@/components/library/LibraryArtists.vue'

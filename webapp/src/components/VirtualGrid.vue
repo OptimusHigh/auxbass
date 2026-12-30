@@ -5,6 +5,7 @@
       v-if="loading && total === 0"
       class="media-grid initial-loading"
       :class="`type-${type}`"
+      :style="{ gap: `${gap}px` }"
     >
       <GridSkeleton v-for="i in skeletonCount" :key="`init-skel-${i}`" :type="type" />
     </div>
@@ -20,7 +21,8 @@
         :class="`type-${type}`"
         :style="{
           transform: `translateY(${topOffset}px)`,
-          gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))`
+          gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))`,
+          gap: `${gap}px`
         }"
       >
         <template v-for="vItem in visibleItems" :key="vItem.index">
@@ -112,6 +114,10 @@ const getMinColWidth = (width, type) => {
     if (width >= 500) return 130
     return 110
   }
+  if (type === 'playlist') {
+    if (width >= 420) return 175
+    return 150
+  }
   if (width >= 700) return 140
   return 130
 }
@@ -134,7 +140,7 @@ const calcRowHeight = (width, type) => {
   if (type === 'album') {
     return colWidth + 56 // Square cover + margin + name + artist + track-count
   }
-  return colWidth + 45 // Playlist: Square cover + margin + name + meta
+  return colWidth + 48 // Playlist: Clean Dark Utility card (padding + border + 1:1 cover + margin + info)
 }
 
 // Initialize virtual scroll engine
@@ -215,9 +221,19 @@ defineExpose({
   gap: 14px;
 }
 
-.media-grid.type-album,
-.media-grid.type-playlist {
+.media-grid.type-album {
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
+.media-grid.type-playlist {
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 420px) {
+  .media-grid.type-playlist {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
 }
 
 .media-grid.type-artist {
@@ -232,8 +248,7 @@ defineExpose({
 
 @media (min-width: 700px) {
   .media-grid.type-artist,
-  .media-grid.type-album,
-  .media-grid.type-playlist {
+  .media-grid.type-album {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }

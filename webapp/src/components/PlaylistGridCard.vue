@@ -11,47 +11,49 @@
     <div class="playlist-cover">
       <!-- Special cover for Liked Songs -->
       <div v-if="playlist.id === 'liked' || playlist.is_liked" class="liked-cover">
-        <Heart :size="38" fill="currentColor" />
+        <Heart :size="40" fill="currentColor" />
       </div>
-      <div class="cover-grid" :class="{ 'single-cover': playlist.covers?.length === 1 }" v-else-if="playlist.covers?.length">
+      <div
+        v-else-if="playlist.covers?.length"
+        class="cover-grid"
+        :class="{ 'single-cover': playlist.covers.length === 1 }"
+      >
         <img
           v-for="(cover, i) in playlist.covers.slice(0, 4)"
           :key="`${i}-${cover}`"
-          :src="getCoverUrl(cover, playlist.covers?.length === 1 ? CoverSize.MEDIUM : CoverSize.SMALL)"
+          :src="getCoverUrl(cover, playlist.covers.length === 1 ? CoverSize.MEDIUM : CoverSize.SMALL)"
           loading="lazy"
           alt=""
         />
       </div>
-      <div v-else class="cover-placeholder"><Music :size="24" /></div>
-      
-      <!-- Play button -->
-      <button 
-        class="play-btn" 
+      <div v-else class="cover-placeholder">
+        <Music :size="30" :stroke-width="1.6" />
+      </div>
+
+      <!-- Floating Play/Pause button -->
+      <button
+        type="button"
+        class="play-btn"
         :class="{ 'is-playing': isPlaying }"
         @click.stop="handlePlay"
         :title="isPlaying ? 'Пауза' : 'Слушать'"
+        :aria-label="isPlaying ? 'Пауза' : 'Слушать'"
       >
-        <Pause v-if="isPlaying" :size="20" fill="currentColor" />
-        <Play v-else :size="20" fill="currentColor" />
+        <Pause v-if="isPlaying" :size="18" fill="currentColor" />
+        <Play v-else :size="18" fill="currentColor" />
       </button>
-      
-      <!-- Owner badge for created playlists -->
-      <div v-if="playlist.is_owner" class="owner-badge creator-badge">
-        <Crown :size="12" /> Ваш
-      </div>
-      
-      <!-- Subscribed badge for added playlists -->
-      <div v-else-if="playlist.is_subscribed" class="owner-badge subscribed-badge">
-        <UserPlus :size="12" /> {{ playlist.owner_name || 'Добавлен' }}
-      </div>
     </div>
-    
+
     <div class="playlist-info">
-      <div class="playlist-name">{{ playlist.name }}</div>
+      <div class="playlist-name" :title="playlist.name">{{ playlist.name }}</div>
       <div class="playlist-meta">
-        {{ playlist.track_count }} треков
-        <span v-if="playlist.is_public" class="public-badge">
-          <Globe :size="12" />
+        <span class="playlist-count">{{ formattedTrackCount }}</span>
+        <template v-if="subtitleAuthor">
+          <span class="meta-dot">·</span>
+          <span class="playlist-author">{{ subtitleAuthor }}</span>
+        </template>
+        <span v-if="playlist.is_public" class="public-badge" title="Публичный плейлист">
+          <Globe :size="11" />
         </span>
       </div>
     </div>
@@ -59,8 +61,8 @@
 </template>
 
 <script setup>
-import { Music, Globe, Crown, UserPlus, Play, Pause, Heart } from 'lucide-vue-next'
-import { getCoverUrl, CoverSize, triggerHaptic, suppressNextClick, suppressNextContextMenu } from '@/utils'
+import { Music, Globe, Play, Pause, Heart } from 'lucide-vue-next'
+import { getCoverUrl, CoverSize, formatTrackCount, triggerHaptic, suppressNextClick, suppressNextContextMenu } from '@/utils'
 import { usePlayerStore } from '@/stores/player'
 import { computed } from 'vue'
 
@@ -74,6 +76,19 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['click', 'play', 'contextmenu'])
+
+const formattedTrackCount = computed(() => formatTrackCount(props.playlist?.track_count || 0))
+
+const subtitleAuthor = computed(() => {
+  if (props.playlist?.is_liked || props.playlist?.id === 'liked') return ''
+  if (!props.playlist?.is_owner && props.playlist?.owner_name) {
+    return props.playlist.owner_name
+  }
+  if (props.playlist?.is_subscribed) {
+    return 'Добавлен'
+  }
+  return ''
+})
 
 const isPlaying = computed(() => {
   if (!playerStore.isPlaying) return false
@@ -149,40 +164,44 @@ const handleClick = (e) => {
 
 <style scoped>
 .playlist-card {
+  box-sizing: border-box;
   cursor: pointer;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px;
-  border-radius: var(--r-lg);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid transparent;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--c-bg-1, #121513);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease;
+  user-select: none;
 }
 
 .playlist-card:hover {
-  background: var(--c-bg-2);
-  border: var(--border-neu);
-  box-shadow: 
-    4px 4px 12px var(--sh-dark),
-    -2px -2px 6px var(--sh-light);
+  background: var(--c-bg-2, #181C19);
+  border-color: rgba(34, 197, 94, 0.35);
 }
 
 .playlist-card:active {
-  transform: translateY(0) scale(0.98);
+  transform: scale(0.985);
 }
 
-.playlist-cover {
+.playlist-card .playlist-cover {
+  box-sizing: border-box;
   width: 100%;
-  aspect-ratio: 1;
-  background: var(--c-bg-3);
-  border-radius: var(--r-md);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  background: var(--c-bg-0, #0B0D0C);
+  border-radius: 8px;
   overflow: hidden;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   position: relative;
-  box-shadow: 
-    4px 4px 10px var(--sh-dark),
-    -2px -2px 5px var(--sh-light);
-  border: var(--border-neu);
+  flex-shrink: 0;
+  box-shadow: none;
+  border: none;
 }
 
 .cover-grid {
@@ -198,8 +217,11 @@ const handleClick = (e) => {
 }
 
 .cover-grid img {
+  display: block;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: cover;
 }
 
@@ -209,7 +231,8 @@ const handleClick = (e) => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: var(--c-text-2);
+  background: linear-gradient(145deg, #1B201D 0%, #111412 100%);
+  color: rgba(134, 168, 146, 0.45);
 }
 
 .playlist-info {
@@ -224,123 +247,114 @@ const handleClick = (e) => {
   overflow: hidden;
   text-overflow: ellipsis;
   margin-bottom: 4px;
-  color: var(--c-text-1);
+  color: var(--c-text-1, #F3F5F4);
 }
 
 .playlist-meta {
   font-size: 12px;
-  line-height: 15px;
-  color: var(--c-text-2);
+  line-height: 16px;
+  color: var(--c-text-2, #A3ACA7);
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+
+.playlist-count {
+  flex-shrink: 0;
+}
+
+.meta-dot {
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.playlist-author {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .public-badge {
-  display: flex;
-  color: var(--c-text-2);
-}
-
-.owner-badge {
-  position: absolute;
-  bottom: 0px;
-  right: 0px;
-  background: rgba(0,0,0,0.75);
-  color: white;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-top-left-radius: 6px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
-  backdrop-filter: blur(4px);
-}
-
-.creator-badge {
-  background: rgba(255, 215, 0, 0.9);
-  color: #000;
-}
-
-.subscribed-badge {
-  background: rgba(59, 130, 246, 0.9);
-  color: #fff;
+  color: var(--c-text-3, #6E7872);
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .play-btn {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: 8px;
+  bottom: 8px;
   width: 40px;
   height: 40px;
-  border-radius: var(--r-full);
-  background: linear-gradient(145deg, var(--c-accent-light), var(--c-accent-dark));
+  border-radius: var(--r-full, 9999px);
+  background: var(--c-accent, #22C55E);
   border: none;
-  color: #000;
-  font-size: 14px;
+  color: var(--c-accent-text, #041208);
   cursor: pointer;
   opacity: 0;
-  transform: translateY(8px);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateY(6px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
-  box-shadow: 
-    3px 3px 8px rgba(0, 0, 0, 0.6),
-    0 0 12px var(--c-accent-glow);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
 }
 
 .playlist-card:hover .play-btn,
+.playlist-card:focus-within .play-btn,
 .play-btn.is-playing {
   opacity: 1;
   transform: translateY(0);
 }
 
 .play-btn:hover {
-  transform: translateY(0) scale(1.08);
-  box-shadow: 
-    4px 4px 12px rgba(0, 0, 0, 0.7),
-    0 0 18px var(--c-accent-glow);
+  background: var(--c-accent-light, #00E676);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
 }
 
 .play-btn:active {
-  transform: translateY(0) scale(0.95);
-  box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.6);
+  transform: scale(0.94);
+  background: var(--c-accent-dark, #16A34A);
 }
 
 .play-btn svg.lucide-play {
   margin-left: 2px;
 }
 
-/* Hide play button on mobile devices */
+/* Hide non-playing play button on mobile touch devices */
 @media (max-width: 768px) {
-  .play-btn {
+  .play-btn:not(.is-playing) {
     display: none;
   }
 }
 
 /* Liked songs cover styling */
-.liked-cover {
+.playlist-card .liked-cover {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #450af5 0%, #7c3aed 50%, #c084fc 100%);
+  border-radius: 0;
+  background: linear-gradient(135deg, #166534 0%, #064E3B 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.18);
-  transition: filter 0.25s cubic-bezier(0.2, 0, 0, 1);
-}
-
-.liked-cover svg {
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+  box-shadow: none;
+  transition: filter 0.2s ease;
 }
 
 .playlist-card:hover .liked-cover {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
 }
 </style>

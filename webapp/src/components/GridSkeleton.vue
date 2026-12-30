@@ -106,24 +106,39 @@ defineProps({
   animation-delay: 0.3s;
 }
 
-/* Playlist: exactly 37px content + 8px gap = 45px */
+/* Playlist: Clean Dark Utility card skeleton matching PlaylistGridCard */
+.grid-skeleton.type-playlist {
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--c-bg-1, #121513);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  gap: 10px;
+}
+
+.grid-skeleton.type-playlist .skeleton-image {
+  border-radius: 8px;
+  box-shadow: none;
+  background: var(--c-bg-2, #181C19);
+}
+
 .grid-skeleton.type-playlist .skeleton-content {
   gap: 4px;
 }
 
 .grid-skeleton.type-playlist .skeleton-title {
   height: 18px;
-  width: 80%;
-  background: var(--c-bg-3, #242424);
+  width: 78%;
+  background: var(--c-bg-2, #181C19);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.1s;
 }
 
 .grid-skeleton.type-playlist .skeleton-subtitle {
-  height: 15px;
+  height: 16px;
   width: 45%;
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-2, #181C19);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.2s;

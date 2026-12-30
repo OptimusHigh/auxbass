@@ -2,13 +2,19 @@
   <div class="sort-chips">
     <div class="sort-buttons">
       <button 
+        type="button"
         class="sort-btn mode-btn"
+        :title="`Сортировка: ${currentOption.label}`"
+        :aria-label="`Сортировка: ${currentOption.label}`"
         @click="onChipClick"
       >
         <component :is="iconComponent" :size="16" class="chip-icon" />
       </button>
       <button 
+        type="button"
         class="sort-btn order-btn"
+        :title="sortOrder === 'desc' ? 'По убыванию' : 'По возрастанию'"
+        :aria-label="sortOrder === 'desc' ? 'По убыванию' : 'По возрастанию'"
         @click="toggleOrder"
       >
         <ArrowDown v-if="sortOrder === 'desc'" :size="16" />

@@ -8,12 +8,13 @@
       description="Все плейлисты, доступные в системе"
     />
 
-    <!-- Action Bar: Sort & Create Controls + Expandable Search -->
-    <div v-if="!hideToolbar" class="library-toolbar" :class="{ 'search-active': isSearchOpen }">
-      <!-- Back button + section title -->
+    <!-- Action Bar: Left (Back + Title + Green Count) | Right (Search + Sort + Create) -->
+    <div v-if="!hideToolbar" class="library-toolbar">
+      <!-- Back button + section title + count pill -->
       <div v-if="showBack || title" class="toolbar-title">
         <button
           v-if="showBack"
+          type="button"
           class="toolbar-back-btn"
           @click="emit('back')"
           title="Назад в медиатеку"
@@ -22,48 +23,76 @@
           <ChevronLeft :size="18" />
         </button>
         <h1 v-if="title" class="toolbar-heading">{{ title }}</h1>
+        <span v-if="title && playlistsTotal > 0" class="toolbar-count">
+          {{ Number(playlistsTotal).toLocaleString('ru-RU') }}
+        </span>
       </div>
 
-      <!-- Sort & Action controls (hidden when search is open) -->
-      <div v-if="!isSearchOpen" class="toolbar-controls">
+      <!-- Right actions: Permanent compact search + Sort + Create button -->
+      <div class="toolbar-actions-right">
+        <div class="toolbar-search-box" :class="{ focused: isSearchFocused }">
+          <Search :size="15" class="toolbar-search-icon" />
+          <input
+            v-model="localQuery"
+            type="text"
+            class="toolbar-search-input"
+            placeholder="Поиск"
+            aria-label="Поиск плейлистов"
+            @input="onSearchInput"
+            @focus="isSearchFocused = true"
+            @blur="isSearchFocused = false"
+            @keydown.esc.prevent="onSearchClear"
+          />
+          <button
+            v-if="localQuery"
+            type="button"
+            class="toolbar-search-clear"
+            @click="onSearchClear"
+            title="Очистить"
+            aria-label="Очистить поиск"
+          >
+            <X :size="14" />
+          </button>
+        </div>
+
         <SortChips
           :currentOption="currentOption"
           :sortOrder="sortOrder"
           @next="onNextSort"
           @toggle-order="onToggleOrder"
         />
-        <button v-if="scope === 'global'" class="btn-pill-primary" @click="showManageModal = true">
+
+        <button
+          v-if="scope === 'global'"
+          type="button"
+          class="btn-pill-primary toolbar-create-btn"
+          @click="showManageModal = true"
+        >
           <Plus :size="16" /> <span>Добавить</span>
         </button>
-        <button v-else class="btn-pill-primary" @click="handleCreatePlaylist">
+        <button
+          v-else
+          type="button"
+          class="btn-pill-primary toolbar-create-btn"
+          @click="handleCreatePlaylist"
+        >
           <Plus :size="16" /> <span>Создать</span>
         </button>
-        <div class="stats" v-if="virtualGridRef?.total">
-          {{ virtualGridRef?.total }}
-        </div>
       </div>
-
-      <!-- Expandable Search -->
-      <ExpandableSearch
-        v-model="localQuery"
-        v-model:open="isSearchOpen"
-        placeholder="Поиск плейлистов..."
-        title="Поиск плейлистов"
-        @input="onSearchInput"
-        @clear="onSearchClear"
-      />
     </div>
 
-    <!-- Spotify-style virtual grid -->
+    <!-- Clean Dark Utility virtual grid -->
     <VirtualGrid
       ref="virtualGridRef"
       type="playlist"
       :fetchFn="fetchPlaylists"
       :pageSize="30"
       :skeletonCount="12"
+      :gap="16"
       @click="goToPlaylist"
       @play="shufflePlaylist"
       @contextmenu="handleContextMenu"
+      @update:total="playlistsTotal = $event"
     >
       <template #empty>
         <span class="empty-icon"><FileText :size="48" /></span>
@@ -133,7 +162,7 @@
               </div>
               <div class="playlist-manage-text">
                 <div class="playlist-manage-name">{{ playlist.name }}</div>
-                <div class="playlist-manage-count">{{ playlist.track_count }} треков</div>
+                <div class="playlist-manage-count">{{ formatTrackCount(playlist.track_count) }}</div>
               </div>
             </div>
             <label class="checkbox-label compact">
@@ -164,12 +193,11 @@ import { useUIStore } from '@/stores/ui'
 import { useSort } from '@/composables'
 import { useContextMenu } from '@/composables/useContextMenu'
 import SortChips from '@/components/SortChips.vue'
-import ExpandableSearch from '@/components/ui/ExpandableSearch.vue'
 import VirtualGrid from '@/components/VirtualGrid.vue'
 import InfoBanner from '@/components/InfoBanner.vue'
 import api from '@/api/client'
-import { Plus, FileText, Music, Search, ChevronLeft } from 'lucide-vue-next'
-import { getCoverUrl, CoverSize } from '@/utils'
+import { Plus, FileText, Music, Search, ChevronLeft, X } from 'lucide-vue-next'
+import { getCoverUrl, CoverSize, formatTrackCount } from '@/utils'
 
 // Universal context menu
 const { openMenu } = useContextMenu()
@@ -202,7 +230,7 @@ const emit = defineEmits(['back', 'update:searchQuery'])
 
 // localQuery controls the raw input value
 const localQuery = ref(props.searchQuery || '')
-const isSearchOpen = ref(Boolean(props.searchQuery?.trim()))
+const isSearchFocused = ref(false)
 
 // effectiveSearchQuery is the debounced query that drives search results
 const effectiveSearchQuery = ref(props.searchQuery || '')
@@ -234,9 +262,6 @@ watch(() => props.searchQuery, (newVal) => {
   if (val !== localQuery.value && val.trim() !== effectiveSearchQuery.value) {
     localQuery.value = val
     effectiveSearchQuery.value = val.trim()
-    if (val.trim()) {
-      isSearchOpen.value = true
-    }
   }
 })
 
@@ -253,6 +278,7 @@ const authStore = useAuthStore()
 const playerStore = usePlayerStore()
 const uiStore = useUIStore()
 const virtualGridRef = ref(null)
+const playlistsTotal = ref(0)
 
 // Sort state (persisted to localStorage) - separate key per scope
 const sortStorageKey = computed(() => 
@@ -528,14 +554,14 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 12px 16px;
   margin-inline: -16px;
   margin-bottom: 14px;
-  background: rgba(14, 16, 16, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(11, 13, 12, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 @media (min-width: 768px) {
@@ -545,20 +571,12 @@ defineExpose({
   }
 }
 
-.library-toolbar.search-active {
-  justify-content: stretch;
-}
-
 .toolbar-title {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
   min-width: 0;
-}
-
-.library-toolbar.search-active .toolbar-title {
-  max-width: 40%;
 }
 
 @media (max-width: 767px) {
@@ -571,44 +589,33 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--c-bg-2, #1a1a1a);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  box-shadow:
-    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.5)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.04));
-  color: var(--c-text-1, #fff);
+  border-radius: var(--r-sm);
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
+  color: var(--c-text-2);
   cursor: pointer;
-  transition:
-    background-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    border-color var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    transform var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   user-select: none;
 }
 
 .toolbar-back-btn:hover {
-  background: var(--c-bg-3, #222);
-  border-color: rgba(255, 255, 255, 0.12);
-  transform: scale(1.05);
+  background: var(--c-bg-3);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--c-text-1);
 }
 
 .toolbar-back-btn:active {
-  transform: scale(0.94);
-  background: var(--c-bg-4, #2a2a2a);
-  box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.6)),
-    inset -1px -1px 3px var(--sh-inset-light, rgba(255, 255, 255, 0.04));
+  transform: scale(0.95);
 }
 
 .toolbar-heading {
   font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  color: var(--c-text-1, #fff);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c-text-1);
   margin: 0;
   line-height: 1.2;
   white-space: nowrap;
@@ -616,32 +623,115 @@ defineExpose({
   text-overflow: ellipsis;
 }
 
+.toolbar-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  color: var(--c-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (min-width: 1024px) {
   .toolbar-heading {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 
-.toolbar-controls {
+.toolbar-actions-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.toolbar-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  width: 240px;
+  max-width: 100%;
+  padding: 0 10px;
+  background: var(--c-bg-1);
+  border: var(--border-subtle);
+  border-radius: var(--r-sm);
+  transition: border-color 0.14s ease, background-color 0.14s ease, width 0.18s ease;
+}
+
+.toolbar-search-box.focused {
+  background: var(--c-bg-0);
+  border-color: rgba(34, 197, 94, 0.5);
+  width: 280px;
+}
+
+.toolbar-search-icon {
+  color: var(--c-text-3);
   flex-shrink: 0;
 }
 
-.stats {
-  color: var(--c-text-2);
+.toolbar-search-box.focused .toolbar-search-icon {
+  color: var(--c-accent);
+}
+
+.toolbar-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--c-text-1);
   font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  height: 100%;
+}
+
+.toolbar-search-input::placeholder {
+  color: var(--c-text-3);
+}
+
+.toolbar-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: var(--c-text-2);
+  cursor: pointer;
   flex-shrink: 0;
 }
 
-@media (max-width: 480px) {
-  .stats {
-    display: none;
+.toolbar-search-clear:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--c-text-1);
+}
+
+.toolbar-create-btn {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+@media (max-width: 767px) {
+  .toolbar-actions-right {
+    width: 100%;
+  }
+  .toolbar-search-box {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .toolbar-search-box.focused {
+    width: auto;
   }
 }
 
