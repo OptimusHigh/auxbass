@@ -1,143 +1,40 @@
 <template>
-  <div class="community-view">
+  <div class="user-profile-view">
     <!-- Loading -->
-    <div v-if="loading" class="comm-loading">
+    <div v-if="loading" class="loading-container">
       <div class="spinner"></div>
     </div>
 
     <!-- Error / Not found -->
-    <div v-else-if="error || !community" class="comm-empty-card neu-card">
-      <Radio :size="48" class="empty-icon" />
+    <div v-else-if="error || !community" class="empty-state tab-pane-bounded">
+      <div class="empty-icon"><Radio :size="48" /></div>
       <h2>Сообщество не найдено</h2>
       <p>{{ error || 'Возможно, оно было удалено или скрыто администратором.' }}</p>
-      <button class="neu-btn-primary" @click="router.push('/friends?tab=communities')">
+      <button class="btn-pill-secondary" @click="router.push('/friends?tab=communities')">
         К списку пабликов
       </button>
     </div>
 
     <template v-else>
-      <!-- ═══ Hero Card ═══ -->
-      <section class="comm-hero neu-card">
-        <div class="comm-hero-glow"></div>
-
-        <div class="comm-hero-top">
-          <div class="comm-avatar-box">
-            <img
-              v-if="community.avatar_url"
-              :src="getCoverUrl(community.avatar_url, CoverSize.LARGE)"
-              :alt="community.title"
-              class="comm-avatar-img"
-            />
-            <div v-else class="comm-avatar-fallback">
-              {{ community.title?.charAt(0)?.toUpperCase() || '♪' }}
-            </div>
-          </div>
-
-          <div class="comm-hero-info">
-            <div class="comm-badges-row">
-              <span class="comm-kind-badge" :class="community.kind">
-                <Mic2 v-if="community.kind === 'artist'" :size="12" />
-                <Radio v-else :size="12" />
-                <span>{{ community.kind === 'artist' ? 'Артист' : 'Паблик' }}</span>
-              </span>
-              <span v-if="!community.is_public" class="comm-private-badge">
-                <Lock :size="11" />
-                <span>Скрыт</span>
-              </span>
-              <span v-if="community.username" class="comm-username">@{{ community.username }}</span>
-            </div>
-
-            <h1 class="comm-title">{{ community.title }}</h1>
-
-            <p v-if="community.description" class="comm-description">
-              {{ community.description }}
-            </p>
-
-            <div class="comm-stats-row">
-              <div class="comm-stat-pill">
-                <FileText :size="13" />
-                <span>{{ community.posts_count }} постов</span>
-              </div>
-              <div class="comm-stat-pill">
-                <Music :size="13" />
-                <span>{{ community.tracks_count }} треков</span>
-              </div>
-              <div class="comm-stat-pill">
-                <Users :size="13" />
-                <span>{{ community.followers_count }} подписчиков</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="comm-hero-actions">
-          <button
-            class="neu-btn-primary comm-action-main"
-            :class="{ 'is-following': community.is_following }"
-            :disabled="followLoading"
-            @click="toggleFollow"
-          >
-            <Check v-if="community.is_following" :size="16" />
-            <UserPlus v-else :size="16" />
-            <span>{{ community.is_following ? 'Вы подписаны' : 'Подписаться' }}</span>
-          </button>
-
-          <button
-            v-if="community.tracks_count > 0"
-            class="neu-btn-rubber"
-            @click="playAllTracks(false)"
-            title="Слушать все треки паблика"
-          >
-            <Play :size="16" fill="currentColor" />
-            <span>Слушать всё</span>
-          </button>
-
-          <button
-            v-if="community.tracks_count > 1"
-            class="neu-btn-icon"
-            @click="playAllTracks(true)"
-            title="Перемешать все треки"
-            aria-label="Перемешать все треки"
-          >
-            <Shuffle :size="16" />
-          </button>
-
-          <a
-            v-if="community.tg_url"
-            :href="community.tg_url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="neu-btn-icon"
-            title="Открыть канал в Telegram"
-          >
-            <ExternalLink :size="16" />
-          </a>
-
-          <button
-            class="neu-btn-icon"
-            :class="{ active: uiStore.isCommunityPinned(community.id) }"
-            @click="togglePinSidebar"
-            :title="uiStore.isCommunityPinned(community.id) ? 'Открепить из сайдбара' : 'Закрепить в сайдбаре'"
-            aria-label="Закрепить в сайдбаре"
-          >
-            <Pin :size="16" />
-          </button>
-
-          <button
-            v-if="community.is_owner"
-            class="neu-btn-icon"
-            :class="{ active: activeTab === 'manage' }"
-            @click="activeTab = activeTab === 'manage' ? 'wall' : 'manage'"
-            title="Управление пабликом и импорт истории"
-          >
-            <Settings :size="16" />
-          </button>
-        </div>
-      </section>
+      <!-- ═══ 1. Hero Card (Hartracer Profile Architecture) ═══ -->
+      <CommunityHeroCard
+        class="profile-hero-wrapper"
+        :community="community"
+        :activeTab="activeTab"
+        :followLoading="followLoading"
+        :isPinned="uiStore.isCommunityPinned(community.id)"
+        :releasesCount="releases.length"
+        :albumsCount="albums.length"
+        @selectTab="selectTab"
+        @play="playAllTracks(false)"
+        @shuffle="playAllTracks(true)"
+        @follow="toggleFollow"
+        @togglePin="togglePinSidebar"
+        @share="handleShareCommunity"
+      />
 
       <!-- ═══ Live Import Backfill Progress Banner ═══ -->
-      <section v-if="importStatus && importStatus.status === 'running'" class="comm-backfill-banner neu-card-inset">
+      <section v-if="importStatus && importStatus.status === 'running'" class="comm-backfill-banner profile-imports-wrapper">
         <div class="backfill-header">
           <div class="backfill-title">
             <Loader2 :size="16" class="spin" />
@@ -153,38 +50,366 @@
         </div>
       </section>
 
-      <!-- ═══ Navigation Tabs ═══ -->
-      <div class="neu-tab-bar comm-tabs">
-        <button class="neu-tab" :class="{ active: activeTab === 'wall' }" @click="activeTab = 'wall'">
-          <Flame :size="15" />
-          <span class="neu-tab-content" data-text="Стена">Стена</span>
-        </button>
-        <button class="neu-tab" :class="{ active: activeTab === 'tracks' }" @click="switchToTracks">
-          <Music :size="15" />
-          <span class="neu-tab-content" data-text="Музыка">Музыка</span>
-          <span v-if="community.tracks_count" class="tab-badge">{{ community.tracks_count }}</span>
-        </button>
-        <button class="neu-tab" :class="{ active: activeTab === 'albums' }" @click="switchToAlbums">
-          <Disc :size="15" />
-          <span class="neu-tab-content" data-text="Релизы">Релизы</span>
-        </button>
-        <button
-          v-if="community.is_owner"
-          class="neu-tab"
-          :class="{ active: activeTab === 'manage' }"
-          @click="activeTab = 'manage'"
-        >
-          <UploadCloud :size="15" />
-          <span class="neu-tab-content" data-text="Управление">Управление</span>
-        </button>
+      <!-- ═══════════════════════════════════════════
+           TAB 1: OVERVIEW (Дефолтная витрина канала)
+           ═══════════════════════════════════════════ -->
+      <div v-show="activeTab === 'overview'" class="tab-pane tab-pane-overview">
+        <div v-if="loadingOverview" class="overview-loading">
+          <section class="profile-section">
+            <div class="section-header"><div class="skeleton-section-title"></div></div>
+            <div class="horizontal-scroll">
+              <div v-for="i in 5" :key="i" class="feed-card-skeleton">
+                <div class="skeleton-feed-cover"></div>
+                <div class="skeleton-feed-title"></div>
+                <div class="skeleton-feed-sub"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <template v-else>
+          <!-- Pinned Post Spotlight (if exists) -->
+          <section v-if="pinnedPost" class="profile-section pinned-spotlight-section">
+            <div class="pinned-spotlight">
+              <div class="pinned-spotlight-head">
+                <span class="pinned-label">
+                  <Pin :size="12" />
+                  <span>Закреплённый пост</span>
+                </span>
+                <button class="section-link" @click="selectTab('posts')">К ленте</button>
+              </div>
+              <p v-if="pinnedPost.text" class="pinned-spotlight-text">{{ pinnedPost.text }}</p>
+              <div v-if="pinnedPost.tracks?.length" class="pinned-spotlight-actions">
+                <button class="spotlight-play-btn" @click="playPostTracks(pinnedPost)">
+                  <Play :size="14" fill="currentColor" />
+                  <span>Слушать ({{ formatTrackCount(pinnedPost.tracks.length) }})</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Shelf 1: Releases & Compilations (Horizontal Scroll) -->
+          <section v-if="releases.length > 0" class="profile-section">
+            <div class="section-header">
+              <h2 class="section-title clickable" @click="selectTab('albums')">Релизы и подборки</h2>
+              <div class="section-actions">
+                <button class="section-link" @click="selectTab('albums')">Все {{ releases.length }}</button>
+                <button
+                  class="scroll-arrow-btn"
+                  :disabled="!releasesScroll.canScrollLeft.value"
+                  @click="releasesScroll.scroll('left')"
+                  aria-label="Назад"
+                >
+                  <ChevronLeft :size="16" />
+                </button>
+                <button
+                  class="scroll-arrow-btn"
+                  :disabled="!releasesScroll.canScrollRight.value"
+                  @click="releasesScroll.scroll('right')"
+                  aria-label="Вперёд"
+                >
+                  <ChevronRight :size="16" />
+                </button>
+              </div>
+            </div>
+            <div class="horizontal-scroll" :ref="releasesScroll.containerRef">
+              <div
+                v-for="rel in releases.slice(0, 20)"
+                :key="rel.post_id"
+                class="feed-card"
+                @click="playRelease(rel)"
+              >
+                <div class="feed-card-cover">
+                  <img
+                    v-if="rel.cover_url"
+                    :src="getCoverUrl(rel.cover_url, CoverSize.MEDIUM)"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <Disc3 v-else :size="32" />
+                  <button class="play-overlay" @click.stop="playRelease(rel)" title="Слушать релиз">
+                    <Play :size="18" fill="currentColor" />
+                  </button>
+                </div>
+                <div class="feed-card-info">
+                  <div class="feed-card-title">{{ rel.title }}</div>
+                  <div class="feed-card-subtitle">{{ formatTrackCount(rel.track_count) }}</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Shelf 2: Recognized Albums (Horizontal Scroll) -->
+          <section v-if="albums.length > 0" class="profile-section">
+            <div class="section-header">
+              <h2 class="section-title clickable" @click="selectTab('albums')">Альбомы</h2>
+              <div class="section-actions">
+                <button class="section-link" @click="selectTab('albums')">Все {{ albums.length }}</button>
+                <button
+                  class="scroll-arrow-btn"
+                  :disabled="!albumsScroll.canScrollLeft.value"
+                  @click="albumsScroll.scroll('left')"
+                  aria-label="Назад"
+                >
+                  <ChevronLeft :size="16" />
+                </button>
+                <button
+                  class="scroll-arrow-btn"
+                  :disabled="!albumsScroll.canScrollRight.value"
+                  @click="albumsScroll.scroll('right')"
+                  aria-label="Вперёд"
+                >
+                  <ChevronRight :size="16" />
+                </button>
+              </div>
+            </div>
+            <div class="horizontal-scroll" :ref="albumsScroll.containerRef">
+              <div
+                v-for="album in albums.slice(0, 20)"
+                :key="album.id"
+                class="feed-card"
+                @click="router.push(`/album/${album.id}`)"
+              >
+                <div class="feed-card-cover">
+                  <img
+                    v-if="album.cover_url"
+                    :src="getCoverUrl(album.cover_url, CoverSize.MEDIUM)"
+                    alt=""
+                    loading="lazy"
+                  />
+                  <Disc3 v-else :size="32" />
+                  <button class="play-overlay" @click.stop="shuffleAlbum(album)" title="Слушать альбом">
+                    <Play :size="18" fill="currentColor" />
+                  </button>
+                </div>
+                <div class="feed-card-info">
+                  <div class="feed-card-title">{{ album.name }}</div>
+                  <div class="feed-card-subtitle">{{ album.artist || 'Альбом' }}</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Showcase 3: Top / Recent Tracks -->
+          <section v-if="overviewTracks.length > 0" class="profile-section">
+            <div class="section-header">
+              <h2 class="section-title clickable" @click="selectTab('tracks')">Треки</h2>
+              <button class="section-link" @click="selectTab('tracks')">
+                Все {{ community.tracks_count || overviewTracks.length }}
+              </button>
+            </div>
+            <div class="profile-tracks-list">
+              <TrackItem
+                v-for="(track, index) in overviewTracks.slice(0, 5)"
+                :key="track.id"
+                :track="track"
+                :trackNumber="index + 1"
+                :isPlaying="playerStore.currentTrack?.id === track.id && playerStore.isPlaying"
+                :isLiked="!!track.is_liked || libraryStore.isTrackLiked(track.id)"
+                :showAddToLibrary="true"
+                :inLibrary="isTrackInLibrary(track)"
+                @click="playCommunityTrack(track, overviewTracks)"
+                @like="handleLikeTrack(track)"
+                @addToLibrary="toggleAddToLibrary(track)"
+                @download="handleDirectDownload(track)"
+                @hdNotice="handleHdNotice(track)"
+                @menu="(e) => openMenu('track', track, 'community', e)"
+              />
+            </div>
+            <button
+              v-if="(community.tracks_count || overviewTracks.length) > 5"
+              class="profile-view-more-btn"
+              @click="selectTab('tracks')"
+            >
+              <span>Показать все {{ community.tracks_count || overviewTracks.length }} треков</span>
+              <ChevronRight :size="16" />
+            </button>
+          </section>
+
+          <!-- Showcase 4: Recent Posts Preview -->
+          <section v-if="overviewPosts.length > 0" class="profile-section">
+            <div class="section-header">
+              <h2 class="section-title clickable" @click="selectTab('posts')">Свежее в ленте</h2>
+              <button class="section-link" @click="selectTab('posts')">
+                Все посты ({{ community.posts_count }})
+              </button>
+            </div>
+            <div class="comm-posts-list">
+              <CommunityPostCard
+                v-for="post in overviewPosts"
+                :key="`ov-${post.id}`"
+                :post="post"
+                :community="community"
+                :activeHashtag="activeHashtag"
+                :currentTrackId="playerStore.currentTrack?.id"
+                :isPlaying="playerStore.isPlaying"
+                :inLibraryIds="inLibraryIds"
+                @like="togglePostLike"
+                @delete="handleDeletePost"
+                @filterTag="onTagFromOverview"
+                @openPhoto="lightboxUrl = $event"
+                @playTrack="playCommunityTrack"
+                @trackMenu="(track, e) => openMenu('track', track, 'community', e)"
+                @queueTrack="queueSingleTrack"
+                @queuePost="queuePostTracks"
+                @addToLibrary="toggleAddToLibrary"
+                @share="sharePost"
+              />
+            </div>
+          </section>
+
+          <!-- Empty overview -->
+          <div
+            v-if="overviewTracks.length === 0 && releases.length === 0 && albums.length === 0 && overviewPosts.length === 0"
+            class="empty-state"
+          >
+            <div class="empty-icon"><Music :size="48" /></div>
+            <h2>В канале пока пусто</h2>
+            <p v-if="community.is_owner">
+              Новые посты появятся здесь автоматически. Чтобы загрузить старую историю, откройте вкладку «Управление» и загрузите <code>messages.html</code>.
+            </p>
+            <p v-else>Администратор канала ещё не добавил музыку и посты.</p>
+            <button v-if="community.is_owner" class="neu-btn-primary" @click="selectTab('manage')">
+              <UploadCloud :size="16" />
+              <span>Импортировать историю</span>
+            </button>
+          </div>
+        </template>
       </div>
 
       <!-- ═══════════════════════════════════════════
-           TAB 1: WALL (Стена постов)
+           TAB 2: TRACKS (Все треки сообщества)
            ═══════════════════════════════════════════ -->
-      <section v-show="activeTab === 'wall'" class="comm-wall-section">
-        <!-- Filter toolbar -->
+      <div v-show="activeTab === 'tracks'" class="tab-pane tab-pane-bounded">
+        <div class="tracks-toolbar">
+          <div class="neu-search-box">
+            <Search :size="15" class="search-icon" />
+            <input
+              v-model="trackSearch"
+              type="text"
+              placeholder="Поиск трека в канале..."
+              @input="debouncedFetchTracks"
+            />
+            <button v-if="trackSearch" class="clear-btn" @click="trackSearch = ''; fetchTracks(1)">
+              <X :size="14" />
+            </button>
+          </div>
+        </div>
+
+        <div v-if="loadingTracks && tracks.length === 0" class="loading-container">
+          <div class="spinner"></div>
+        </div>
+
+        <div v-else-if="tracks.length === 0" class="empty-state">
+          <div class="empty-icon"><Music :size="44" /></div>
+          <h3>Треки не найдены</h3>
+          <p>Когда в канале появятся аудиозаписи (или завершится импорт истории), они соберутся здесь.</p>
+        </div>
+
+        <div v-else class="profile-tracks-list">
+          <TrackItem
+            v-for="(track, index) in tracks"
+            :key="track.id"
+            :track="track"
+            :trackNumber="index + 1"
+            :isPlaying="playerStore.currentTrack?.id === track.id && playerStore.isPlaying"
+            :isLiked="!!track.is_liked || libraryStore.isTrackLiked(track.id)"
+            :showAddToLibrary="true"
+            :inLibrary="isTrackInLibrary(track)"
+            @click="playCommunityTrack(track, tracks)"
+            @like="handleLikeTrack(track)"
+            @addToLibrary="toggleAddToLibrary(track)"
+            @download="handleDirectDownload(track)"
+            @hdNotice="handleHdNotice(track)"
+            @menu="(e) => openMenu('track', track, 'community', e)"
+          />
+          <div v-if="hasMoreTracks" class="load-more-row">
+            <button class="neu-btn-rubber" :disabled="loadingTracks" @click="fetchTracks(tracksPage + 1, true)">
+              <span>Загрузить ещё</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════════
+           TAB 3: RELEASES & ALBUMS
+           ═══════════════════════════════════════════ -->
+      <div v-show="activeTab === 'albums'" class="tab-pane tab-pane-bounded">
+        <div v-if="loadingAlbums" class="loading-container">
+          <div class="spinner"></div>
+        </div>
+
+        <div v-else-if="releases.length === 0 && albums.length === 0" class="empty-state">
+          <div class="empty-icon"><Disc3 :size="44" /></div>
+          <h3>Релизов и альбомов пока нет</h3>
+          <p>Посты с несколькими треками и распознанные альбомы появятся здесь автоматически.</p>
+        </div>
+
+        <template v-else>
+          <div v-if="releases.length" class="comm-sub-block">
+            <h3 class="sub-block-title">Подборки и релизы</h3>
+            <div class="releases-grid">
+              <div
+                v-for="rel in releases"
+                :key="rel.post_id"
+                class="feed-card release-grid-card"
+                @click="playRelease(rel)"
+              >
+                <div class="feed-card-cover">
+                  <img v-if="rel.cover_url" :src="getCoverUrl(rel.cover_url, CoverSize.MEDIUM)" alt="" loading="lazy" />
+                  <Disc3 v-else :size="36" />
+                  <button class="play-overlay" @click.stop="playRelease(rel)" title="Слушать релиз">
+                    <Play :size="18" fill="currentColor" />
+                  </button>
+                </div>
+                <div class="feed-card-info">
+                  <div class="feed-card-title">{{ rel.title }}</div>
+                  <div class="feed-card-subtitle">{{ formatTrackCount(rel.track_count) }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="albums.length" class="comm-sub-block">
+            <h3 class="sub-block-title">Распознанные альбомы</h3>
+            <div class="releases-grid">
+              <div
+                v-for="alb in albums"
+                :key="alb.id"
+                class="feed-card release-grid-card"
+                @click="router.push(`/album/${alb.id}`)"
+              >
+                <div class="feed-card-cover">
+                  <img v-if="alb.cover_url" :src="getCoverUrl(alb.cover_url, CoverSize.MEDIUM)" alt="" loading="lazy" />
+                  <Disc3 v-else :size="36" />
+                  <button class="play-overlay" @click.stop="shuffleAlbum(alb)" title="Слушать альбом">
+                    <Play :size="18" fill="currentColor" />
+                  </button>
+                </div>
+                <div class="feed-card-info">
+                  <div class="feed-card-title">{{ alb.name }}</div>
+                  <div class="feed-card-subtitle">{{ alb.artist }} • {{ formatTrackCount(alb.track_count) }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- ═══════════════════════════════════════════
+           TAB 4: POSTS / FEED (Лента канала)
+           ═══════════════════════════════════════════ -->
+      <div v-show="activeTab === 'posts'" class="tab-pane tab-pane-bounded">
         <div class="wall-filters-bar">
+          <button
+            class="wall-filter-chip"
+            :class="{ active: !onlyMusicPosts && !activeHashtag }"
+            @click="resetPostFilters"
+          >
+            <Flame :size="14" />
+            <span>Все посты</span>
+          </button>
+
           <button
             class="wall-filter-chip"
             :class="{ active: onlyMusicPosts }"
@@ -204,213 +429,42 @@
           </button>
         </div>
 
-        <!-- Posts loading -->
-        <div v-if="loadingPosts && posts.length === 0" class="comm-posts-skeletons">
-          <div v-for="i in 3" :key="i" class="neu-card comm-post-skeleton">
+        <div v-if="loadingPosts && visiblePosts.length === 0" class="comm-posts-skeletons">
+          <div v-for="i in 3" :key="i" class="comm-post-skeleton">
             <div class="sk-line w-40"></div>
             <div class="sk-line w-85"></div>
             <div class="sk-line w-65"></div>
           </div>
         </div>
 
-        <!-- Empty wall -->
-        <div v-else-if="posts.length === 0" class="comm-empty-card neu-card">
-          <FileText :size="42" class="empty-icon" />
-          <h3>На стене пока пусто</h3>
-          <p v-if="community.is_owner">
-            Новые посты из канала появятся здесь автоматически. Чтобы загрузить прошлую историю, откройте вкладку «Управление» и загрузите <code>messages.html</code>.
-          </p>
-          <p v-else>
-            В этом паблике пока нет записей{{ activeHashtag ? ` с тегом #${activeHashtag}` : '' }}.
-          </p>
-          <button
-            v-if="community.is_owner"
-            class="neu-btn-primary"
-            @click="activeTab = 'manage'"
-          >
-            <UploadCloud :size="16" />
-            <span>Импортировать историю</span>
-          </button>
+        <div v-else-if="visiblePosts.length === 0" class="empty-state">
+          <div class="empty-icon"><FileText :size="42" /></div>
+          <h3>Посты не найдены</h3>
+          <p v-if="onlyMusicPosts">В канале пока нет постов с прикреплёнными аудиофайлами.</p>
+          <p v-else>В этом паблике пока нет записей{{ activeHashtag ? ` с тегом #${activeHashtag}` : '' }}.</p>
         </div>
 
-        <!-- Wall posts list -->
         <div v-else class="comm-posts-list">
-          <article
-            v-for="post in posts"
+          <CommunityPostCard
+            v-for="post in visiblePosts"
             :key="post.id"
-            class="comm-post-card neu-card"
-            :class="{ 'is-pinned': post.is_pinned }"
-          >
-            <!-- Post Header -->
-            <header class="post-header">
-              <div class="post-author">
-                <div class="post-mini-avatar">
-                  <img
-                    v-if="community.avatar_url"
-                    :src="getCoverUrl(community.avatar_url, CoverSize.SMALL)"
-                    alt=""
-                  />
-                  <span v-else>{{ community.title?.charAt(0)?.toUpperCase() || '♪' }}</span>
-                </div>
-                <div class="post-author-meta">
-                  <div class="post-author-name">
-                    <span>{{ community.title }}</span>
-                    <span v-if="post.is_pinned" class="post-pin-badge">
-                      <Pin :size="11" />
-                      <span>Закреплено</span>
-                    </span>
-                  </div>
-                  <time class="post-date">{{ formatPostDate(post.published_at) }}</time>
-                </div>
-              </div>
-
-              <div class="post-header-actions">
-                <a
-                  v-if="post.tg_post_url"
-                  :href="post.tg_post_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="post-icon-btn"
-                  title="Открыть пост в Telegram"
-                >
-                  <ExternalLink :size="14" />
-                </a>
-                <button
-                  v-if="community.is_owner"
-                  class="post-icon-btn danger"
-                  @click="handleDeletePost(post)"
-                  title="Удалить пост со стены AuxBass"
-                >
-                  <Trash2 :size="14" />
-                </button>
-              </div>
-            </header>
-
-            <!-- Post Text -->
-            <div v-if="post.text" class="post-text">{{ post.text }}</div>
-
-            <!-- Hashtags -->
-            <div v-if="post.hashtags?.length" class="post-hashtags">
-              <button
-                v-for="tag in post.hashtags"
-                :key="tag"
-                class="post-tag-pill"
-                :class="{ active: activeHashtag === tag }"
-                @click="filterByHashtag(tag)"
-              >
-                #{{ tag }}
-              </button>
-            </div>
-
-            <!-- Photos Grid -->
-            <div
-              v-if="post.photo_urls?.length"
-              class="post-photos-grid"
-              :class="`cols-${Math.min(post.photo_urls.length, 3)}`"
-            >
-              <button
-                v-for="(pUrl, pIdx) in post.photo_urls"
-                :key="pIdx"
-                type="button"
-                class="post-photo-item"
-                @click="lightboxUrl = getCoverUrl(pUrl, CoverSize.XL)"
-              >
-                <img :src="getCoverUrl(pUrl, CoverSize.LARGE)" alt="" loading="lazy" />
-              </button>
-            </div>
-
-            <!-- External Music Links -->
-            <div v-if="musicLinks(post.links).length" class="post-links-list">
-              <a
-                v-for="lnk in musicLinks(post.links)"
-                :key="lnk.url"
-                :href="lnk.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="post-link-card"
-              >
-                <span class="link-platform-dot" :class="lnk.platform"></span>
-                <span class="link-platform-label">{{ formatPlatform(lnk.platform) }}</span>
-                <span class="link-text">{{ lnk.text || lnk.url }}</span>
-                <ExternalLink :size="13" class="link-ext-icon" />
-              </a>
-            </div>
-
-            <!-- Embedded Audio Tracks -->
-            <div v-if="post.tracks?.length" class="post-tracks-box">
-              <div v-if="post.tracks.length > 1" class="post-tracks-header">
-                <span>Аудиозаписи ({{ post.tracks.length }})</span>
-                <button class="post-play-all-btn" @click="playPostTracks(post)">
-                  <Play :size="12" fill="currentColor" />
-                  <span>Слушать пост</span>
-                </button>
-              </div>
-
-              <div class="post-tracks-list">
-                <div
-                  v-for="track in post.tracks"
-                  :key="track.id"
-                  class="post-track-row"
-                  :class="{ playing: isTrackPlaying(track.id) }"
-                  @click="playCommunityTrack(track, post.tracks)"
-                  @contextmenu.prevent="openMenu('track', track, 'community', $event)"
-                >
-                  <div class="pt-cover">
-                    <img
-                      v-if="track.cover_url"
-                      :src="getCoverUrl(track.cover_url, CoverSize.SMALL)"
-                      alt=""
-                      loading="lazy"
-                    />
-                    <Music v-else :size="16" class="pt-cover-icon" />
-                    <div class="pt-play-overlay">
-                      <Pause v-if="isTrackPlaying(track.id) && playerStore.isPlaying" :size="14" fill="currentColor" />
-                      <Play v-else :size="14" fill="currentColor" />
-                    </div>
-                  </div>
-
-                  <div class="pt-info">
-                    <div class="pt-title">{{ track.title || 'Без названия' }}</div>
-                    <div class="pt-artist">{{ track.artist || 'Неизвестен' }}</div>
-                  </div>
-
-                  <div class="pt-meta">
-                    <span v-if="track.duration" class="pt-duration">{{ formatDuration(track.duration) }}</span>
-                    <button
-                      class="pt-add-btn"
-                      :class="{ added: isTrackInLibrary(track) }"
-                      @click.stop="toggleAddToLibrary(track)"
-                      :title="isTrackInLibrary(track) ? 'В вашей медиатеке' : 'Добавить в мою медиатеку'"
-                    >
-                      <Check v-if="isTrackInLibrary(track)" :size="14" />
-                      <Plus v-else :size="14" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Pending media placeholders (during backfill) -->
-            <div v-else-if="post.has_pending_audio || post.has_pending_photo" class="post-pending-hint">
-              <Loader2 v-if="importStatus?.status === 'running'" :size="14" class="spin" />
-              <Clock v-else :size="14" />
-              <span>
-                {{ post.has_pending_audio ? 'Аудио из этого поста ожидает синхронизации из канала' : 'Медиа из канала синхронизируется' }}
-              </span>
-            </div>
-
-            <!-- Post Footer -->
-            <footer class="post-footer">
-              <button
-                class="post-like-btn"
-                :class="{ liked: post.is_liked }"
-                @click="togglePostLike(post)"
-              >
-                <Heart :size="15" :fill="post.is_liked ? 'currentColor' : 'none'" />
-                <span>{{ post.likes_count || 0 }}</span>
-              </button>
-            </footer>
-          </article>
+            :post="post"
+            :community="community"
+            :activeHashtag="activeHashtag"
+            :currentTrackId="playerStore.currentTrack?.id"
+            :isPlaying="playerStore.isPlaying"
+            :inLibraryIds="inLibraryIds"
+            @like="togglePostLike"
+            @delete="handleDeletePost"
+            @filterTag="filterByHashtag"
+            @openPhoto="lightboxUrl = $event"
+            @playTrack="playCommunityTrack"
+            @trackMenu="(track, e) => openMenu('track', track, 'community', e)"
+            @queueTrack="queueSingleTrack"
+            @queuePost="queuePostTracks"
+            @addToLibrary="toggleAddToLibrary"
+            @share="sharePost"
+          />
 
           <div v-if="hasMorePosts" class="load-more-row">
             <button class="neu-btn-rubber" :disabled="loadingMorePosts" @click="loadMorePosts">
@@ -419,225 +473,114 @@
             </button>
           </div>
         </div>
-      </section>
+      </div>
 
       <!-- ═══════════════════════════════════════════
-           TAB 2: MUSIC (Все треки паблика)
+           TAB 5: MANAGE & IMPORT (Owner only)
            ═══════════════════════════════════════════ -->
-      <section v-show="activeTab === 'tracks'" class="comm-tracks-section">
-        <div class="tracks-toolbar">
-          <div class="neu-search-box">
-            <Search :size="15" class="search-icon" />
-            <input
-              v-model="trackSearch"
-              type="text"
-              placeholder="Поиск трека в паблике..."
-              @input="debouncedFetchTracks"
-            />
-            <button v-if="trackSearch" class="clear-btn" @click="trackSearch = ''; fetchTracks(1)">
-              <X :size="14" />
-            </button>
-          </div>
-        </div>
+      <div v-if="community.is_owner" v-show="activeTab === 'manage'" class="tab-pane tab-pane-bounded">
+        <div class="comm-manage-section">
+          <div class="manage-card neu-card">
+            <div class="manage-card-head">
+              <UploadCloud :size="20" class="accent-icon" />
+              <div>
+                <h3>Импорт истории из Telegram Desktop</h3>
+                <p>
+                  В Telegram Desktop откройте канал → <b>⋮ → Экспорт истории чата</b> → выберите формат
+                  <b>HTML</b> (файл <code>messages.html</code>) или <b>JSON</b> (<code>result.json</code>).
+                </p>
+              </div>
+            </div>
 
-        <div v-if="loadingTracks && tracks.length === 0" class="comm-loading">
-          <div class="spinner"></div>
-        </div>
+            <div class="import-note-box neu-card-inset">
+              <Sparkles :size="15" />
+              <span>
+                Стена с текстами и ссылками появится <b>мгновенно</b>, а бот тихо подтянет <code>file_id</code>
+                только для постов с музыкой и картинками — без спама в канал.
+              </span>
+            </div>
 
-        <div v-else-if="tracks.length === 0" class="comm-empty-card neu-card">
-          <Music :size="40" class="empty-icon" />
-          <h3>Треки не найдены</h3>
-          <p>Когда в канале появятся аудиозаписи (или завершится импорт истории), они соберутся здесь.</p>
-        </div>
+            <div class="import-upload-row">
+              <label class="file-picker-btn neu-btn-rubber">
+                <FileUp :size="16" />
+                <span>{{ selectedFiles.length ? `Выбрано файлов: ${selectedFiles.length}` : 'Выбрать messages.html / result.json' }}</span>
+                <input
+                  type="file"
+                  accept=".html,.htm,.json"
+                  multiple
+                  class="hidden-file-input"
+                  @change="onExportFilesSelected"
+                />
+              </label>
 
-        <div v-else class="comm-tracks-list">
-          <TrackItem
-            v-for="track in tracks"
-            :key="track.id"
-            :track="track"
-            :isPlaying="playerStore.currentTrack?.id === track.id && playerStore.isPlaying"
-            :isLiked="!!track.is_liked"
-            :showAddToLibrary="true"
-            :inLibrary="isTrackInLibrary(track)"
-            @click="playCommunityTrack(track, tracks)"
-            @like="handleLikeTrack(track)"
-            @addToLibrary="toggleAddToLibrary(track)"
-            @download="handleDirectDownload(track)"
-            @hdNotice="handleHdNotice(track)"
-            @menu="(e) => openMenu('track', track, 'community', e)"
-          />
-          <div v-if="hasMoreTracks" class="load-more-row">
-            <button class="neu-btn-rubber" :disabled="loadingTracks" @click="fetchTracks(tracksPage + 1, true)">
-              <span>Загрузить ещё</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════
-           TAB 3: RELEASES & ALBUMS
-           ═══════════════════════════════════════════ -->
-      <section v-show="activeTab === 'albums'" class="comm-albums-section">
-        <div v-if="loadingAlbums" class="comm-loading">
-          <div class="spinner"></div>
-        </div>
-
-        <div v-else-if="releases.length === 0 && albums.length === 0" class="comm-empty-card neu-card">
-          <Disc :size="40" class="empty-icon" />
-          <h3>Релизов и альбомов пока нет</h3>
-          <p>Посты с несколькими треками и распознанные альбомы появятся здесь автоматически.</p>
-        </div>
-
-        <template v-else>
-          <div v-if="releases.length" class="comm-sub-block">
-            <h3 class="sub-block-title">Подборки и релизы со стены</h3>
-            <div class="releases-grid">
-              <div
-                v-for="rel in releases"
-                :key="rel.post_id"
-                class="release-card neu-card"
-                @click="playRelease(rel)"
+              <button
+                class="neu-btn-primary"
+                :disabled="!selectedFiles.length || importingExport"
+                @click="uploadExportFiles"
               >
-                <div class="release-cover">
-                  <img v-if="rel.cover_url" :src="getCoverUrl(rel.cover_url, CoverSize.MEDIUM)" alt="" />
-                  <Disc v-else :size="36" class="release-cover-fallback" />
-                  <button class="play-overlay" title="Слушать релиз">
-                    <Play :size="18" fill="currentColor" />
-                  </button>
-                </div>
-                <div class="release-title">{{ rel.title }}</div>
-                <div class="release-meta">{{ formatTrackCount(rel.track_count) }}</div>
+                <Loader2 v-if="importingExport" :size="15" class="spin" />
+                <span>{{ importingExport ? 'Загрузка…' : 'Запустить импорт' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="manage-card neu-card">
+            <div class="manage-card-head">
+              <Settings :size="20" class="accent-icon" />
+              <div>
+                <h3>Настройки страницы канала</h3>
+                <p>Настройте отображение, тип страницы и видимость в каталоге.</p>
               </div>
             </div>
-          </div>
 
-          <div v-if="albums.length" class="comm-sub-block">
-            <h3 class="sub-block-title">Распознанные альбомы</h3>
-            <div class="releases-grid">
-              <div
-                v-for="alb in albums"
-                :key="alb.id"
-                class="release-card neu-card"
-                @click="router.push(`/album/${alb.id}`)"
-              >
-                <div class="release-cover">
-                  <img v-if="alb.cover_url" :src="getCoverUrl(alb.cover_url, CoverSize.MEDIUM)" alt="" />
-                  <Disc v-else :size="36" class="release-cover-fallback" />
-                </div>
-                <div class="release-title">{{ alb.name }}</div>
-                <div class="release-meta">{{ alb.artist }} • {{ alb.track_count }} треков</div>
-              </div>
-            </div>
-          </div>
-        </template>
-      </section>
-
-      <!-- ═══════════════════════════════════════════
-           TAB 4: MANAGE & EXPORT IMPORT (Owner only)
-           ═══════════════════════════════════════════ -->
-      <section v-if="community.is_owner" v-show="activeTab === 'manage'" class="comm-manage-section">
-        <!-- Import HTML / JSON export -->
-        <div class="manage-card neu-card">
-          <div class="manage-card-head">
-            <UploadCloud :size="20" class="accent-icon" />
-            <div>
-              <h3>Импорт истории из Telegram Desktop</h3>
-              <p>
-                В Telegram Desktop откройте канал → <b>⋮ → Экспорт истории чата</b> → выберите формат
-                <b>HTML</b> (файл <code>messages.html</code>) или <b>JSON</b> (<code>result.json</code>).
-              </p>
-            </div>
-          </div>
-
-          <div class="import-note-box neu-card-inset">
-            <Sparkles :size="15" />
-            <span>
-              Стена с текстами и ссылками появится <b>мгновенно</b>, а бот тихо подтянет <code>file_id</code>
-              только для постов с музыкой и картинками — без спама в канал.
-            </span>
-          </div>
-
-          <div class="import-upload-row">
-            <label class="file-picker-btn neu-btn-rubber">
-              <FileUp :size="16" />
-              <span>{{ selectedFiles.length ? `Выбрано файлов: ${selectedFiles.length}` : 'Выбрать messages.html / result.json' }}</span>
-              <input
-                type="file"
-                accept=".html,.htm,.json"
-                multiple
-                class="hidden-file-input"
-                @change="onExportFilesSelected"
-              />
-            </label>
-
-            <button
-              class="neu-btn-primary"
-              :disabled="!selectedFiles.length || importingExport"
-              @click="uploadExportFiles"
-            >
-              <Loader2 v-if="importingExport" :size="15" class="spin" />
-              <span>{{ importingExport ? 'Загрузка…' : 'Запустить импорт' }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Edit Community Info -->
-        <div class="manage-card neu-card">
-          <div class="manage-card-head">
-            <Settings :size="20" class="accent-icon" />
-            <div>
-              <h3>Настройки страницы паблика</h3>
-              <p>Настройте отображение, тип страницы и видимость в каталоге.</p>
-            </div>
-          </div>
-
-          <div class="manage-form">
-            <label class="form-field">
-              <span>Название</span>
-              <input v-model="editForm.title" type="text" class="neu-input" />
-            </label>
-
-            <label class="form-field">
-              <span>Короткая ссылка (slug)</span>
-              <div class="slug-input-wrap">
-                <span class="slug-prefix">/c/</span>
-                <input v-model="editForm.slug" type="text" class="neu-input" />
-              </div>
-            </label>
-
-            <label class="form-field">
-              <span>Описание</span>
-              <textarea v-model="editForm.description" rows="3" class="neu-input"></textarea>
-            </label>
-
-            <div class="form-row-2">
+            <div class="manage-form">
               <label class="form-field">
-                <span>Тип сообщества</span>
-                <select v-model="editForm.kind" class="neu-input">
-                  <option value="public">Тематический паблик</option>
-                  <option value="artist">Страница артиста</option>
-                </select>
+                <span>Название</span>
+                <input v-model="editForm.title" type="text" class="neu-input" />
               </label>
 
-              <label class="form-checkbox">
-                <input v-model="editForm.is_public" type="checkbox" />
-                <span>Показывать в общем каталоге пабликов</span>
+              <label class="form-field">
+                <span>Короткая ссылка (slug)</span>
+                <div class="slug-input-wrap">
+                  <span class="slug-prefix">/c/</span>
+                  <input v-model="editForm.slug" type="text" class="neu-input" />
+                </div>
               </label>
-            </div>
 
-            <div class="manage-form-actions">
-              <button class="neu-btn-primary" :disabled="savingEdit" @click="saveCommunitySettings">
-                <Check :size="15" />
-                <span>{{ savingEdit ? 'Сохранение…' : 'Сохранить изменения' }}</span>
-              </button>
-              <button class="neu-btn-rubber" :disabled="refreshingTg" @click="refreshFromTelegram">
-                <RefreshCw :size="15" :class="{ spin: refreshingTg }" />
-                <span>Обновить аватар и данные из Telegram</span>
-              </button>
+              <label class="form-field">
+                <span>Описание</span>
+                <textarea v-model="editForm.description" rows="3" class="neu-input"></textarea>
+              </label>
+
+              <div class="form-row-2">
+                <label class="form-field">
+                  <span>Тип сообщества</span>
+                  <select v-model="editForm.kind" class="neu-input">
+                    <option value="artist">Канал артиста</option>
+                    <option value="public">Тематический паблик</option>
+                  </select>
+                </label>
+
+                <label class="form-checkbox">
+                  <input v-model="editForm.is_public" type="checkbox" />
+                  <span>Показывать в общем каталоге пабликов</span>
+                </label>
+              </div>
+
+              <div class="manage-form-actions">
+                <button class="neu-btn-primary" :disabled="savingEdit" @click="saveCommunitySettings">
+                  <Check :size="15" />
+                  <span>{{ savingEdit ? 'Сохранение…' : 'Сохранить изменения' }}</span>
+                </button>
+                <button class="neu-btn-rubber" :disabled="refreshingTg" @click="refreshFromTelegram">
+                  <RefreshCw :size="15" :class="{ spin: refreshingTg }" />
+                  <span>Обновить аватар и данные из Telegram</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </section>
+      </div>
     </template>
 
     <!-- Photo Lightbox -->
@@ -653,36 +596,27 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Check,
-  Clock,
-  Disc,
-  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Disc3,
   FileText,
   FileUp,
   Flame,
   Headphones,
-  Heart,
   Loader2,
-  Lock,
-  Mic2,
   Music,
-  Pause,
   Pin,
   Play,
-  Plus,
   Radio,
   RefreshCw,
   Search,
   Settings,
-  Shuffle,
   Sparkles,
-  Trash2,
   UploadCloud,
-  UserPlus,
-  Users,
   X,
 } from 'lucide-vue-next'
 import { communitiesApi, tracksApi } from '@/api'
@@ -691,8 +625,12 @@ import { useLibraryStore } from '@/stores/library'
 import { useUIStore } from '@/stores/ui'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useTrackActions } from '@/composables/useTrackActions'
-import { CoverSize, formatDuration, formatTrackCount, getCoverUrl } from '@/utils'
+import { useHorizontalScroll } from '@/composables/useHorizontalScroll'
+import { useShare } from '@/composables/useShare'
+import { CoverSize, formatTrackCount, getCoverUrl } from '@/utils'
 import TrackItem from '@/components/TrackItem.vue'
+import CommunityHeroCard from '@/views/community/CommunityHeroCard.vue'
+import CommunityPostCard from '@/views/community/CommunityPostCard.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -701,14 +639,22 @@ const libraryStore = useLibraryStore()
 const uiStore = useUIStore()
 const { openMenu } = useContextMenu()
 const { handleLikeTrack, handleDirectDownload, handleHdNotice } = useTrackActions()
+const { copyLink } = useShare()
 
 const loading = ref(true)
 const error = ref(null)
 const community = ref(null)
-const activeTab = ref('wall')
+const activeTab = ref('overview')
 const followLoading = ref(false)
 
-// Wall state
+// Overview state
+const loadingOverview = ref(false)
+const overviewTracks = ref([])
+const overviewPosts = ref([])
+const releasesScroll = useHorizontalScroll()
+const albumsScroll = useHorizontalScroll()
+
+// Posts tab state
 const posts = ref([])
 const loadingPosts = ref(false)
 const loadingMorePosts = ref(false)
@@ -718,7 +664,7 @@ const onlyMusicPosts = ref(false)
 const activeHashtag = ref(null)
 const lightboxUrl = ref(null)
 
-// Tracks state
+// Tracks tab state
 const tracks = ref([])
 const loadingTracks = ref(false)
 const tracksPage = ref(1)
@@ -726,7 +672,7 @@ const hasMoreTracks = ref(false)
 const trackSearch = ref('')
 let searchTimer = null
 
-// Albums state
+// Releases & Albums state
 const releases = ref([])
 const albums = ref([])
 const loadingAlbums = ref(false)
@@ -748,10 +694,34 @@ const editForm = ref({
 const savingEdit = ref(false)
 const refreshingTg = ref(false)
 
+const inLibraryIds = computed(() => new Set((libraryStore.tracks || []).map((t) => t.id)))
+
+const pinnedPost = computed(() => {
+  const fromList = posts.value.find((p) => p.is_pinned) || overviewPosts.value.find((p) => p.is_pinned)
+  return fromList || null
+})
+
+// Strictly prevent empty text-only cards when "Только с музыкой" is active
+const visiblePosts = computed(() => {
+  if (!onlyMusicPosts.value) return posts.value
+  return posts.value.filter((p) => Array.isArray(p.tracks) && p.tracks.length > 0)
+})
+
 const backfillPercent = computed(() => {
   if (!importStatus.value || !importStatus.value.media_total) return 0
   return Math.min(100, Math.round((importStatus.value.media_done / importStatus.value.media_total) * 100))
 })
+
+watch(
+  () => [releases.value, albums.value],
+  () => {
+    nextTick(() => {
+      releasesScroll.updateScrollState()
+      albumsScroll.updateScrollState()
+    })
+  },
+  { deep: true }
+)
 
 const syncEditForm = (comm) => {
   if (!comm) return
@@ -761,6 +731,31 @@ const syncEditForm = (comm) => {
     description: comm.description || '',
     kind: comm.kind || 'public',
     is_public: comm.is_public !== false,
+  }
+}
+
+const loadOverviewData = async (slug) => {
+  loadingOverview.value = true
+  try {
+    const [trRes, albRes, postRes] = await Promise.all([
+      communitiesApi.getTracks(slug, { page: 1, per_page: 10 }),
+      communitiesApi.getAlbums(slug),
+      communitiesApi.getPosts(slug, { page: 1, per_page: 6 }),
+    ])
+    overviewTracks.value = trRes.data?.items || []
+    releases.value = albRes.data?.releases || []
+    albums.value = albRes.data?.albums || []
+    albumsLoaded.value = true
+    const fetchedPosts = postRes.data?.items || []
+    overviewPosts.value = fetchedPosts.slice(0, 2)
+    if (posts.value.length === 0) {
+      posts.value = fetchedPosts
+      hasMorePosts.value = !!postRes.data?.has_more
+    }
+  } catch (e) {
+    console.error('Failed to load community overview:', e)
+  } finally {
+    loadingOverview.value = false
   }
 }
 
@@ -774,14 +769,26 @@ const fetchCommunity = async () => {
     community.value = res.data
     importStatus.value = res.data.import_status || null
     syncEditForm(res.data)
+    window.dispatchEvent(new CustomEvent('community:changed'))
     if (importStatus.value?.status === 'running') {
       startImportPolling()
     }
-    await fetchPosts(1, false)
+    await loadOverviewData(res.data.slug)
   } catch (e) {
     error.value = e.response?.data?.detail || 'Не удалось загрузить паблик'
   } finally {
     loading.value = false
+  }
+}
+
+const selectTab = (tab) => {
+  activeTab.value = tab
+  if (tab === 'tracks' && tracks.value.length === 0) {
+    fetchTracks(1, false)
+  } else if (tab === 'albums' && !albumsLoaded.value) {
+    loadAlbumsTab()
+  } else if (tab === 'posts' && posts.value.length === 0) {
+    fetchPosts(1, false)
   }
 }
 
@@ -811,6 +818,12 @@ const fetchPosts = async (page = 1, append = false) => {
 
 const loadMorePosts = () => fetchPosts(postsPage.value + 1, true)
 
+const resetPostFilters = () => {
+  onlyMusicPosts.value = false
+  activeHashtag.value = null
+  fetchPosts(1, false)
+}
+
 const toggleOnlyMusic = () => {
   onlyMusicPosts.value = !onlyMusicPosts.value
   fetchPosts(1, false)
@@ -821,14 +834,15 @@ const filterByHashtag = (tag) => {
   fetchPosts(1, false)
 }
 
-const clearHashtagFilter = () => {
-  activeHashtag.value = null
+const onTagFromOverview = (tag) => {
+  activeHashtag.value = tag
+  activeTab.value = 'posts'
   fetchPosts(1, false)
 }
 
-const switchToTracks = () => {
-  activeTab.value = 'tracks'
-  if (tracks.value.length === 0) fetchTracks(1, false)
+const clearHashtagFilter = () => {
+  activeHashtag.value = null
+  fetchPosts(1, false)
 }
 
 const fetchTracks = async (page = 1, append = false) => {
@@ -854,9 +868,8 @@ const debouncedFetchTracks = () => {
   searchTimer = setTimeout(() => fetchTracks(1, false), 300)
 }
 
-const switchToAlbums = async () => {
-  activeTab.value = 'albums'
-  if (albumsLoaded.value || !community.value) return
+const loadAlbumsTab = async () => {
+  if (!community.value) return
   loadingAlbums.value = true
   try {
     const res = await communitiesApi.getAlbums(community.value.slug)
@@ -901,6 +914,15 @@ const togglePinSidebar = () => {
   }
 }
 
+const handleShareCommunity = () => {
+  if (!community.value) return
+  copyLink({
+    type: 'community',
+    id: community.value.slug,
+    title: community.value.title,
+  })
+}
+
 const playCommunityTrack = (track, list) => {
   if (!track || !community.value) return
   playerStore.playTrack(track, list, {
@@ -916,11 +938,16 @@ const playAllTracks = async (shuffle = false) => {
     if (shuffle) {
       await playerStore.playShuffleAll('community', community.value.slug, community.value.title)
     } else {
-      if (tracks.value.length === 0) await fetchTracks(1, false)
-      if (tracks.value.length > 0) {
-        await playCommunityTrack(tracks.value[0], tracks.value)
+      const sourceList = tracks.value.length ? tracks.value : overviewTracks.value
+      if (sourceList.length > 0) {
+        await playCommunityTrack(sourceList[0], sourceList)
       } else {
-        uiStore.toast.info('Нет треков', 'В паблике пока нет доступных для воспроизведения треков')
+        await fetchTracks(1, false)
+        if (tracks.value.length > 0) {
+          await playCommunityTrack(tracks.value[0], tracks.value)
+        } else {
+          uiStore.toast.info('Нет треков', 'В канале пока нет доступных для воспроизведения треков')
+        }
       }
     }
   } catch (e) {
@@ -941,18 +968,38 @@ const playRelease = async (rel) => {
     )
     const list = resolved.filter(Boolean)
     if (list.length > 0) {
-      await playerStore.playTrack(list[0], list)
+      await playCommunityTrack(list[0], list)
     }
   } catch (e) {
     uiStore.toast.error('Ошибка воспроизведения', e.message)
   }
 }
 
-const isTrackPlaying = (trackId) => playerStore.currentTrack?.id === trackId
+const shuffleAlbum = async (album) => {
+  try {
+    await playerStore.playShuffleAll('album', album.id, album.name)
+  } catch (e) {
+    uiStore.toast.error('Ошибка воспроизведения', e.message)
+  }
+}
+
+const queueSingleTrack = (track) => {
+  if (!track) return
+  playerStore.addToQueue(track)
+  uiStore.toast.success('Добавлено в очередь', track.title || 'Трек')
+}
+
+const queuePostTracks = (post) => {
+  if (!post?.tracks?.length) return
+  for (const tr of post.tracks) {
+    playerStore.addToQueue(tr)
+  }
+  uiStore.toast.success('Добавлено в очередь', formatTrackCount(post.tracks.length))
+}
 
 const isTrackInLibrary = (track) => {
   if (track.in_library) return true
-  return libraryStore.tracks?.some((t) => t.id === track.id)
+  return inLibraryIds.value.has(track.id)
 }
 
 const toggleAddToLibrary = async (track) => {
@@ -972,7 +1019,7 @@ const togglePostLike = async (post) => {
     const res = await communitiesApi.togglePostLike(post.id)
     post.is_liked = res.data.liked
     post.likes_count = res.data.likes_count
-  } catch (e) {
+  } catch {
     uiStore.toast.error('Ошибка', 'Не удалось поставить лайк')
   }
 }
@@ -981,38 +1028,23 @@ const handleDeletePost = async (post) => {
   try {
     await communitiesApi.deletePost(post.id)
     posts.value = posts.value.filter((p) => p.id !== post.id)
+    overviewPosts.value = overviewPosts.value.filter((p) => p.id !== post.id)
     if (community.value) community.value.posts_count = Math.max(0, community.value.posts_count - 1)
+    window.dispatchEvent(new CustomEvent('community:changed'))
     uiStore.toast.success('Пост удалён со стены')
   } catch (e) {
     uiStore.toast.error('Ошибка', e.response?.data?.detail || 'Не удалось удалить пост')
   }
 }
 
-const musicLinks = (links) => {
-  if (!Array.isArray(links)) return []
-  return links.filter((l) => l && l.platform && l.platform !== 'telegram')
-}
-
-const formatPlatform = (platform) => {
-  const map = {
-    soundcloud: 'SoundCloud',
-    spotify: 'Spotify',
-    youtube: 'YouTube',
-    yandex: 'Яндекс Музыка',
-    bandcamp: 'Bandcamp',
-    other: 'Ссылка',
+const sharePost = (post) => {
+  if (post?.tg_post_url && navigator.clipboard) {
+    navigator.clipboard.writeText(post.tg_post_url).then(() => {
+      uiStore.toast.success('Ссылка на пост скопирована')
+    }).catch(() => handleShareCommunity())
+    return
   }
-  return map[platform] || 'Ссылка'
-}
-
-const formatPostDate = (iso) => {
-  if (!iso) return ''
-  try {
-    const d = new Date(iso.endsWith('Z') ? iso : `${iso}Z`)
-    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  } catch {
-    return ''
-  }
+  handleShareCommunity()
 }
 
 // Manage & Import handlers
@@ -1031,6 +1063,7 @@ const startImportPolling = () => {
         stopImportPolling()
         await fetchCommunity()
         if (activeTab.value === 'tracks') fetchTracks(1, false)
+        window.dispatchEvent(new CustomEvent('community:changed'))
         uiStore.toast.success(
           'Синхронизация завершена',
           `Треков: ${res.data.audio_linked}, фото: ${res.data.photos_linked}`
@@ -1057,11 +1090,11 @@ const uploadExportFiles = async () => {
     importStatus.value = res.data.job
     selectedFiles.value = []
     uiStore.toast.success(
-      'Стена загружена',
+      'История загружена',
       `Постов: ${res.data.posts_created + res.data.posts_updated}. Медиа в очереди: ${res.data.media_queued}`
     )
-    activeTab.value = 'wall'
-    await fetchPosts(1, false)
+    activeTab.value = 'overview'
+    await fetchCommunity()
     window.dispatchEvent(new CustomEvent('community:changed'))
     if (res.data.job?.status === 'running') {
       startImportPolling()
@@ -1100,6 +1133,7 @@ const refreshFromTelegram = async () => {
     const res = await communitiesApi.refreshInfo(community.value.slug)
     community.value = res.data
     syncEditForm(res.data)
+    window.dispatchEvent(new CustomEvent('community:changed'))
     uiStore.toast.success('Данные обновлены из Telegram')
   } catch (e) {
     uiStore.toast.error('Ошибка', e.response?.data?.detail || 'Не удалось обновить данные')
@@ -1108,28 +1142,32 @@ const refreshFromTelegram = async () => {
   }
 }
 
-watch(() => route.params.slug, (newSlug, oldSlug) => {
-  if (!newSlug || newSlug === oldSlug) return
-  // Skip redundant reload if slug was just renamed in saveCommunitySettings
-  if (community.value?.slug === newSlug) return
-  stopImportPolling()
-  activeTab.value = 'wall'
-  posts.value = []
-  postsPage.value = 1
-  hasMorePosts.value = false
-  onlyMusicPosts.value = false
-  activeHashtag.value = null
-  tracks.value = []
-  tracksPage.value = 1
-  hasMoreTracks.value = false
-  trackSearch.value = ''
-  releases.value = []
-  albums.value = []
-  albumsLoaded.value = false
-  importStatus.value = null
-  selectedFiles.value = []
-  fetchCommunity()
-})
+watch(
+  () => route.params.slug,
+  (newSlug, oldSlug) => {
+    if (!newSlug || newSlug === oldSlug) return
+    if (community.value?.slug === newSlug) return
+    stopImportPolling()
+    activeTab.value = 'overview'
+    overviewTracks.value = []
+    overviewPosts.value = []
+    posts.value = []
+    postsPage.value = 1
+    hasMorePosts.value = false
+    onlyMusicPosts.value = false
+    activeHashtag.value = null
+    tracks.value = []
+    tracksPage.value = 1
+    hasMoreTracks.value = false
+    trackSearch.value = ''
+    releases.value = []
+    albums.value = []
+    albumsLoaded.value = false
+    importStatus.value = null
+    selectedFiles.value = []
+    fetchCommunity()
+  }
+)
 
 onMounted(() => {
   fetchCommunity()
@@ -1142,267 +1180,221 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.community-view {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 16px 16px calc(var(--player-height, 64px) + 32px);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* ─── Container architecture matching UserProfileView ─── */
+.user-profile-view {
+  padding: 24px 0 48px var(--content-padding, 24px);
+  width: 100%;
+  max-width: 100%;
+  min-height: calc(100vh - 120px);
+  box-sizing: border-box;
+  container-type: inline-size;
+  container-name: userprofile;
 }
 
-.comm-loading {
+@media (min-width: 1024px) {
+  .user-profile-view {
+    padding: 24px 0 48px var(--content-padding, 32px);
+  }
+}
+
+.profile-hero-wrapper,
+.profile-imports-wrapper,
+.tab-pane-bounded {
+  max-width: var(--content-max-width, 1400px);
+  margin-right: var(--content-padding, 24px);
+  box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+  .profile-hero-wrapper,
+  .profile-imports-wrapper,
+  .tab-pane-bounded {
+    margin-right: var(--content-padding, 32px);
+  }
+}
+
+.loading-container {
   display: flex;
   justify-content: center;
   padding: 64px 0;
 }
 
-.neu-card {
-  background: var(--c-bg-2);
-  border-radius: var(--r-lg);
-  border: var(--border-neu);
-  box-shadow: 6px 6px 14px var(--sh-dark), -4px -4px 10px var(--sh-light);
+/* ─── Overview Section Layout (mirrors ProfileTabsOverview) ─── */
+.profile-section {
+  margin-bottom: 28px;
 }
 
-.neu-card-inset {
-  background: var(--c-bg-1);
-  border-radius: var(--r-md);
-  border: var(--border-neu-inset);
-  box-shadow: inset 3px 3px 7px var(--sh-inset-dark), inset -2px -2px 5px var(--sh-inset-light);
+.profile-section .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-right: var(--content-padding, 24px);
+  max-width: var(--content-max-width, 1400px);
 }
 
-/* ─── Hero Card ─── */
-.comm-hero {
-  position: relative;
-  overflow: hidden;
-  padding: 20px;
+.profile-tracks-list,
+.profile-view-more-btn,
+.pinned-spotlight {
+  max-width: var(--content-max-width, 1400px);
+  margin-right: var(--content-padding, 24px);
+}
+
+.comm-posts-list {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
+  max-width: var(--content-max-width, 1400px);
 }
 
-.comm-hero-glow {
-  position: absolute;
-  top: -60px;
-  left: -40px;
-  width: 240px;
-  height: 240px;
-  background: radial-gradient(circle, rgba(29, 185, 84, 0.16) 0%, transparent 70%);
-  pointer-events: none;
+.tab-pane-overview .comm-posts-list {
+  margin-right: var(--content-padding, 24px);
 }
 
-.comm-hero-top {
-  display: flex;
-  gap: 18px;
-  align-items: flex-start;
-  position: relative;
-  z-index: 1;
+@media (min-width: 1024px) {
+  .profile-section .section-header {
+    padding-right: var(--content-padding, 32px);
+  }
+  .profile-tracks-list,
+  .profile-view-more-btn,
+  .pinned-spotlight,
+  .tab-pane-overview .comm-posts-list {
+    margin-right: var(--content-padding, 32px);
+  }
 }
 
-.comm-avatar-box {
-  width: 92px;
-  height: 92px;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  flex-shrink: 0;
-  background: var(--c-bg-3);
-  box-shadow: 4px 4px 10px var(--sh-dark), -2px -2px 6px var(--sh-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.comm-avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.comm-avatar-fallback {
-  font-size: 36px;
-  font-weight: 800;
-  color: var(--c-accent);
-}
-
-.comm-hero-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.comm-badges-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.comm-kind-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: var(--r-full);
-  font-size: 11px;
+.section-title {
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  background: rgba(29, 185, 84, 0.14);
-  color: var(--c-accent-light);
-  border: 1px solid rgba(29, 185, 84, 0.25);
-}
-
-.comm-kind-badge.artist {
-  background: rgba(0, 188, 212, 0.14);
-  color: var(--c-secondary);
-  border-color: rgba(0, 188, 212, 0.28);
-}
-
-.comm-private-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--r-full);
-  font-size: 11px;
-  background: var(--c-bg-3);
-  color: var(--c-text-2);
-}
-
-.comm-username {
-  font-size: 12px;
-  color: var(--c-text-3);
-}
-
-.comm-title {
+  color: var(--c-text-1, #fff);
   margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--c-text-1);
-  line-height: 1.2;
 }
 
-.comm-description {
-  margin: 0;
-  font-size: 13px;
-  color: var(--c-text-2);
-  line-height: 1.45;
-  white-space: pre-line;
+.section-title.clickable {
+  cursor: pointer;
+  transition: color 0.15s;
 }
 
-.comm-stats-row {
+.section-title.clickable:hover {
+  color: var(--c-accent, #1db954);
+}
+
+.section-actions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin-top: 2px;
 }
 
-.comm-stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--r-full);
-  background: var(--c-bg-3);
-  color: var(--c-text-2);
-  font-size: 12px;
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark), inset -1px -1px 3px var(--sh-inset-light);
-}
-
-.comm-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.neu-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 10px 18px;
-  border-radius: var(--r-full);
+.section-link {
+  background: none;
   border: none;
-  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
-  color: var(--c-accent-text);
-  font-weight: 700;
+  color: var(--c-text-2, #b3b3b3);
   font-size: 13px;
-  cursor: pointer;
-  box-shadow: 0 4px 14px var(--c-accent-glow);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.neu-btn-primary:active {
-  transform: scale(0.96);
-}
-
-.neu-btn-primary.is-following {
-  background: var(--c-bg-3);
-  color: var(--c-accent-light);
-  border: 1px solid rgba(29, 185, 84, 0.35);
-  box-shadow: inset 2px 2px 5px var(--sh-inset-dark), 0 0 10px rgba(29, 185, 84, 0.2);
-}
-
-.neu-btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.neu-btn-rubber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 10px 16px;
-  border-radius: var(--r-full);
-  border: var(--border-neu);
-  background: var(--c-bg-2);
-  color: var(--c-text-1);
   font-weight: 600;
-  font-size: 13px;
   cursor: pointer;
-  box-shadow: 4px 4px 8px var(--sh-dark), -2px -2px 6px var(--sh-light);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  padding: 4px 8px;
+  border-radius: 6px;
 }
 
-.neu-btn-rubber:active {
-  transform: scale(0.96);
-  box-shadow: inset 3px 3px 6px var(--sh-inset-dark), inset -2px -2px 4px var(--sh-inset-light);
+.section-link:hover {
+  color: var(--c-text-1, #fff);
 }
 
-.neu-btn-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: var(--border-neu);
-  background: var(--c-bg-2);
-  color: var(--c-text-2);
-  display: inline-flex;
+.profile-tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-view-more-btn {
+  display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  width: calc(100% - var(--content-padding, 24px));
+  margin-top: 10px;
+  padding: 10px 16px;
+  border-radius: var(--r-md, 12px);
+  background: var(--c-bg-2, #1a1a1a);
+  border: var(--border-neu);
+  color: var(--c-text-2);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  text-decoration: none;
-  box-shadow: 4px 4px 8px var(--sh-dark), -2px -2px 6px var(--sh-light);
   transition: all 0.15s ease;
 }
 
-.neu-btn-icon:hover {
-  color: var(--c-text-1);
+@media (min-width: 1024px) {
+  .profile-view-more-btn {
+    width: calc(100% - var(--content-padding, 32px));
+  }
 }
 
-.neu-btn-icon.active,
-.neu-btn-icon:active {
-  color: var(--c-accent);
-  box-shadow: inset 3px 3px 6px var(--sh-inset-dark), 0 0 10px var(--c-accent-glow);
+.profile-view-more-btn:hover {
+  color: var(--c-text-1);
+  background: var(--c-bg-3);
+}
+
+/* Pinned Spotlight */
+.pinned-spotlight {
+  padding: 14px 16px;
+  border-radius: var(--r-lg, 16px);
+  background: linear-gradient(135deg, rgba(29, 185, 84, 0.08), rgba(26, 26, 26, 0.95));
+  border: 1px solid rgba(29, 185, 84, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pinned-spotlight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pinned-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--c-accent-light);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pinned-spotlight-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--c-text-1);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.spotlight-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--r-full);
+  border: none;
+  background: var(--c-accent);
+  color: var(--c-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* ─── Backfill Banner ─── */
 .comm-backfill-banner {
+  margin-bottom: 18px;
   padding: 12px 16px;
+  border-radius: var(--r-lg, 16px);
+  background: var(--c-bg-1);
+  border: var(--border-neu-inset);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1442,35 +1434,12 @@ onUnmounted(() => {
   transition: width 0.3s ease;
 }
 
-/* ─── Tabs & Wall Filters ─── */
-.comm-tabs {
-  margin-bottom: 2px;
-}
-
-.tab-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--r-full);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--c-text-2);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.neu-tab.active .tab-badge {
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--c-accent-text);
-}
-
+/* ─── Posts Filter Bar & Releases Grid ─── */
 .wall-filters-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .wall-filter-chip {
@@ -1495,465 +1464,15 @@ onUnmounted(() => {
   border-color: rgba(29, 185, 84, 0.35);
 }
 
-/* ─── Wall Posts ─── */
-.comm-posts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.comm-post-card {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.comm-post-card.is-pinned {
-  border-color: rgba(29, 185, 84, 0.3);
-}
-
-.post-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.post-author {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.post-mini-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--c-bg-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c-accent);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.post-mini-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.post-author-meta {
-  min-width: 0;
-}
-
-.post-author-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--c-text-1);
-}
-
-.post-pin-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: var(--r-full);
-  font-size: 10px;
-  font-weight: 700;
-  background: rgba(29, 185, 84, 0.16);
-  color: var(--c-accent-light);
-}
-
-.post-date {
-  font-size: 11px;
-  color: var(--c-text-3);
-}
-
-.post-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.post-icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: var(--border-neu);
-  background: var(--c-bg-3);
-  color: var(--c-text-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  text-decoration: none;
-  box-shadow: 3px 3px 6px var(--sh-dark), -2px -2px 4px var(--sh-light);
-  transition: transform 0.12s ease, box-shadow 0.15s ease, color 0.15s ease;
-}
-
-.post-icon-btn:active {
-  transform: scale(0.95);
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark), inset -1px -1px 3px var(--sh-inset-light);
-}
-
-.post-icon-btn:hover {
-  color: var(--c-text-1);
-}
-
-.post-icon-btn.danger:hover {
-  color: var(--c-error);
-}
-
-.post-text {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--c-text-1);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.post-hashtags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.post-tag-pill {
-  padding: 4px 10px;
-  border-radius: var(--r-full);
-  border: var(--border-neu);
-  background: var(--c-bg-3);
-  color: var(--c-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 2px 2px 5px var(--sh-dark), -1px -1px 3px var(--sh-light);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
-}
-
-.post-tag-pill:active {
-  transform: scale(0.95);
-}
-
-.post-tag-pill.active {
-  background: rgba(0, 188, 212, 0.2);
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark), 0 0 8px var(--c-secondary-glow);
-}
-
-.post-photos-grid {
-  display: grid;
-  gap: 8px;
-}
-
-.post-photos-grid.cols-1 {
-  grid-template-columns: 1fr;
-}
-
-.post-photos-grid.cols-2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.post-photos-grid.cols-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.post-photo-item {
-  border: none;
-  padding: 0;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--c-bg-1);
-  cursor: pointer;
-  max-height: 360px;
-}
-
-.post-photo-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* External music links */
-.post-links-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.post-link-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: var(--r-md);
-  background: var(--c-bg-1);
-  border: var(--border-neu-inset);
-  box-shadow: inset 2px 2px 5px var(--sh-inset-dark);
-  text-decoration: none;
-  color: var(--c-text-1);
-  font-size: 12px;
-}
-
-.link-platform-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c-text-3);
-  flex-shrink: 0;
-}
-
-.link-platform-dot.soundcloud { background: #ff5500; }
-.link-platform-dot.spotify { background: #1db954; }
-.link-platform-dot.youtube { background: #ff0000; }
-.link-platform-dot.yandex { background: #ffcc00; }
-
-.link-platform-label {
-  font-weight: 700;
-  color: var(--c-text-2);
-  flex-shrink: 0;
-}
-
-.link-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--c-text-1);
-}
-
-.link-ext-icon {
-  color: var(--c-text-3);
-  flex-shrink: 0;
-}
-
-/* Embedded tracks in post */
-.post-tracks-box {
-  background: var(--c-bg-1);
-  border-radius: var(--r-md);
-  padding: 10px;
-  border: var(--border-neu-inset);
-  box-shadow: inset 2px 2px 6px var(--sh-inset-dark);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.post-tracks-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  color: var(--c-text-2);
-  padding: 0 4px;
-}
-
-.post-play-all-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--r-full);
-  border: none;
-  background: rgba(29, 185, 84, 0.18);
-  color: var(--c-accent-light);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.post-tracks-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.post-track-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 8px;
-  border-radius: var(--r-sm);
-  background: var(--c-bg-2);
-  cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease;
-}
-
-.post-track-row:hover {
-  background: var(--c-bg-3);
-}
-
-.post-track-row.playing {
-  background: rgba(29, 185, 84, 0.12);
-  box-shadow: inset 2px 2px 5px var(--sh-inset-dark), 0 0 10px rgba(29, 185, 84, 0.18);
-}
-
-.pt-cover {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  background: var(--c-bg-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.pt-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.pt-cover-icon {
-  color: var(--c-text-3);
-}
-
-.pt-play-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.post-track-row:hover .pt-play-overlay,
-.post-track-row.playing .pt-play-overlay {
-  opacity: 1;
-}
-
-.pt-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.pt-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-text-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.post-track-row.playing .pt-title {
-  color: var(--c-accent-light);
-}
-
-.pt-artist {
-  font-size: 12px;
-  color: var(--c-text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pt-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pt-duration {
-  font-size: 11px;
-  color: var(--c-text-3);
-}
-
-.pt-add-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: var(--border-neu);
-  background: var(--c-bg-3);
-  color: var(--c-text-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 2px 2px 5px var(--sh-dark), -1px -1px 3px var(--sh-light);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
-}
-
-.pt-add-btn:active {
-  transform: scale(0.95);
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark);
-}
-
-.pt-add-btn.added {
-  color: var(--c-accent-light);
-  background: rgba(29, 185, 84, 0.16);
-  box-shadow: inset 2px 2px 4px var(--sh-inset-dark), 0 0 8px rgba(29, 185, 84, 0.25);
-}
-
-.post-pending-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
-  border-radius: var(--r-md);
-  background: var(--c-bg-1);
-  color: var(--c-text-2);
-  font-size: 12px;
-}
-
-.post-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 4px;
-}
-
-.post-like-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--r-full);
-  border: var(--border-neu);
-  background: var(--c-bg-3);
-  color: var(--c-text-2);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 3px 3px 6px var(--sh-dark), -2px -2px 4px var(--sh-light);
-}
-
-.post-like-btn.liked {
-  color: #ff5c7c;
-  box-shadow: inset 2px 2px 5px var(--sh-inset-dark), 0 0 10px rgba(255, 92, 124, 0.22);
-}
-
-.load-more-row {
-  display: flex;
-  justify-content: center;
-  padding: 12px 0;
-}
-
-/* ─── Tracks & Releases ─── */
 .tracks-toolbar {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .neu-search-box {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 9px 14px;
   border-radius: var(--r-full);
   background: var(--c-bg-1);
   border: var(--border-neu-inset);
@@ -1978,18 +1497,12 @@ onUnmounted(() => {
   display: flex;
 }
 
-.comm-tracks-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .comm-sub-block {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .sub-block-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--c-text-1);
   margin: 0 0 12px;
@@ -1997,87 +1510,40 @@ onUnmounted(() => {
 
 .releases-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 14px;
 }
 
-.release-card {
-  padding: 10px;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.release-card:hover {
-  transform: translateY(-2px);
-}
-
-.release-cover {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--c-bg-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-
-.release-cover img {
+.release-grid-card {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  min-width: 0;
 }
 
-.release-cover-fallback {
-  color: var(--c-text-3);
-}
-
-.release-cover .play-overlay {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: none;
-  background: var(--c-accent);
-  color: var(--c-accent-text);
+.load-more-row {
   display: flex;
-  align-items: center;
   justify-content: center;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(4px);
-  box-shadow: 0 4px 12px var(--c-accent-glow);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  padding: 14px 0;
 }
 
-.release-card:hover .play-overlay {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.release-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--c-text-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.release-meta {
-  font-size: 12px;
-  color: var(--c-text-2);
-  margin-top: 2px;
-}
-
-/* ─── Manage / Import Tab ─── */
+/* ─── Manage Section ─── */
 .comm-manage-section {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.neu-card {
+  background: var(--c-bg-2);
+  border-radius: var(--r-lg);
+  border: var(--border-neu);
+  box-shadow: 6px 6px 14px var(--sh-dark), -4px -4px 10px var(--sh-light);
+}
+
+.neu-card-inset {
+  background: var(--c-bg-1);
+  border-radius: var(--r-md);
+  border: var(--border-neu-inset);
+  box-shadow: inset 3px 3px 7px var(--sh-inset-dark), inset -2px -2px 5px var(--sh-inset-light);
 }
 
 .manage-card {
@@ -2209,9 +1675,46 @@ onUnmounted(() => {
   margin-top: 4px;
 }
 
+.neu-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: var(--r-full);
+  border: none;
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
+  color: var(--c-accent-text);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px var(--c-accent-glow);
+}
+
+.neu-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.neu-btn-rubber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: var(--r-full);
+  border: var(--border-neu);
+  background: var(--c-bg-2);
+  color: var(--c-text-1);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 4px 4px 8px var(--sh-dark), -2px -2px 6px var(--sh-light);
+}
+
 /* ─── Empty & Skeletons ─── */
-.comm-empty-card {
-  padding: 36px 20px;
+.empty-state {
+  padding: 48px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -2219,13 +1722,13 @@ onUnmounted(() => {
   gap: 10px;
 }
 
-.comm-empty-card h2,
-.comm-empty-card h3 {
+.empty-state h2,
+.empty-state h3 {
   margin: 0;
   color: var(--c-text-1);
 }
 
-.comm-empty-card p {
+.empty-state p {
   margin: 0;
   font-size: 13px;
   color: var(--c-text-2);
@@ -2244,6 +1747,8 @@ onUnmounted(() => {
 
 .comm-post-skeleton {
   padding: 18px;
+  border-radius: var(--r-lg);
+  background: var(--c-bg-2);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2293,7 +1798,6 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 4px 4px 10px var(--sh-dark);
 }
 
 .spin {
@@ -2303,16 +1807,5 @@ onUnmounted(() => {
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
-}
-
-@media (max-width: 600px) {
-  .comm-hero-top {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .comm-avatar-box {
-    width: 74px;
-    height: 74px;
-  }
 }
 </style>

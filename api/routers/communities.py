@@ -118,11 +118,59 @@ async def _get_community_stats(db: AsyncSession, community_id: int) -> Dict[str,
         select(func.max(CommunityPost.published_at)).where(CommunityPost.community_id == community_id)
     )
 
-    tracks_count = await db.scalar(
-        select(func.count(func.distinct(CommunityPostTrack.track_id)))
+    track_stats_row = (
+        await db.execute(
+            select(
+                func.count(func.distinct(Track.id)),
+                func.coalesce(func.sum(Track.duration), 0),
+            )
+            .select_from(CommunityPostTrack)
+            .join(CommunityPost, CommunityPost.id == CommunityPostTrack.post_id)
+            .join(Track, Track.id == CommunityPostTrack.track_id)
+            .where(
+                CommunityPost.community_id == community_id,
+                streamable_track_filter(),
+            )
+        )
+    ).first()
+    tracks_count = int(track_stats_row[0] or 0) if track_stats_row else 0
+
+    # Total duration across distinct community tracks
+    distinct_track_ids_sq = (
+        select(func.distinct(CommunityPostTrack.track_id).label("tid"))
         .join(CommunityPost, CommunityPost.id == CommunityPostTrack.post_id)
         .where(CommunityPost.community_id == community_id)
+        .subquery()
+    )
+    total_duration = await db.scalar(
+        select(func.coalesce(func.sum(Track.duration), 0))
+        .join(distinct_track_ids_sq, distinct_track_ids_sq.c.tid == Track.id)
+        .where(streamable_track_filter())
     ) or 0
+
+    # Count multi-track release posts (>= 2 tracks)
+    rel_posts_sq = (
+        select(CommunityPost.id)
+        .join(CommunityPostTrack, CommunityPostTrack.post_id == CommunityPost.id)
+        .where(CommunityPost.community_id == community_id)
+        .group_by(CommunityPost.id)
+        .having(func.count(CommunityPostTrack.id) >= 2)
+        .subquery()
+    )
+    releases_count = await db.scalar(select(func.count()).select_from(rel_posts_sq)) or 0
+
+    # Count enriched albums (>= 2 community tracks)
+    alb_sq = (
+        select(Album.id)
+        .join(AlbumTrack, AlbumTrack.album_id == Album.id)
+        .join(CommunityPostTrack, CommunityPostTrack.track_id == AlbumTrack.track_id)
+        .join(CommunityPost, CommunityPost.id == CommunityPostTrack.post_id)
+        .where(CommunityPost.community_id == community_id)
+        .group_by(Album.id)
+        .having(func.count(func.distinct(AlbumTrack.track_id)) >= 2)
+        .subquery()
+    )
+    albums_count = await db.scalar(select(func.count()).select_from(alb_sq)) or 0
 
     followers_count = await db.scalar(
         select(func.count(CommunityFollow.id)).where(CommunityFollow.community_id == community_id)
@@ -131,6 +179,9 @@ async def _get_community_stats(db: AsyncSession, community_id: int) -> Dict[str,
     return {
         "posts_count": posts_count,
         "tracks_count": tracks_count,
+        "total_duration": int(total_duration),
+        "releases_count": int(releases_count),
+        "albums_count": int(albums_count),
         "followers_count": followers_count,
         "last_post_at": last_post_at.isoformat() if last_post_at else None,
     }
@@ -587,10 +638,7 @@ async def get_community_posts(
 
     if only_music:
         stmt = stmt.where(
-            or_(
-                CommunityPost.id.in_(select(CommunityPostTrack.post_id)),
-                CommunityPost.has_pending_audio == True,
-            )
+            CommunityPost.id.in_(select(CommunityPostTrack.post_id))
         )
 
     if hashtag and hashtag.strip():
