@@ -141,16 +141,24 @@
           </button>
         </div>
 
-        <!-- Follow button -->
+        <!-- Subscribe / Unsubscribe button -->
         <button
-          class="hero-pill-btn follow-btn"
+          class="comm-subscribe-btn"
           :class="{ 'is-following': community.is_following }"
           :disabled="followLoading"
           @click="$emit('follow')"
-          :title="community.is_following ? 'Отписаться от канала' : 'Подписаться на канал'"
+          :title="community.is_following ? 'Нажмите, чтобы отписаться' : 'Подписаться на обновления канала'"
         >
-          <Check v-if="community.is_following" :size="18" />
-          <UserPlus v-else :size="18" />
+          <template v-if="community.is_following">
+            <UserCheck :size="15" class="sub-icon-default" />
+            <UserMinus :size="15" class="sub-icon-hover" />
+            <span class="sub-label-default">Вы подписаны</span>
+            <span class="sub-label-hover">Отписаться</span>
+          </template>
+          <template v-else>
+            <UserPlus :size="15" />
+            <span>Подписаться</span>
+          </template>
         </button>
 
         <!-- Pin to left sidebar -->
@@ -235,7 +243,6 @@ import { computed } from 'vue'
 import { CoverSize, getCoverUrl } from '@/utils'
 import { getTracksWord } from '@/views/profile/profileUtils'
 import {
-  Check,
   Disc3,
   ExternalLink,
   Flame,
@@ -248,6 +255,8 @@ import {
   Share2,
   Shuffle,
   Sparkles,
+  UserCheck,
+  UserMinus,
   UserPlus,
 } from 'lucide-vue-next'
 
@@ -648,7 +657,6 @@ const cleanBio = computed(() => {
 
 .hero-ext-badge:hover {
   background: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
   border-color: rgba(255, 255, 255, 0.25);
 }
 
@@ -716,19 +724,80 @@ const cleanBio = computed(() => {
 .hero-pill-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.24);
-  transform: scale(1.06);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .hero-pill-btn:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
-.hero-pill-btn.follow-btn.is-following,
 .hero-pill-btn.is-pinned,
 .hero-pill-btn.is-active {
   background: rgba(29, 185, 84, 0.16);
   color: var(--c-accent, #1db954);
   border-color: rgba(29, 185, 84, 0.4);
+}
+
+.comm-subscribe-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-full, 9999px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--c-accent, #1db954);
+  color: var(--c-accent-text, #000);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 3px 3px 8px var(--sh-dark, rgba(0, 0, 0, 0.6)), 0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.35));
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.comm-subscribe-btn:hover:not(:disabled) {
+  background: var(--c-accent-light, #1ed760);
+  box-shadow: 3px 3px 10px var(--sh-dark, rgba(0, 0, 0, 0.7)), 0 0 16px var(--c-accent-glow, rgba(29, 185, 84, 0.5));
+}
+
+.comm-subscribe-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.comm-subscribe-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.comm-subscribe-btn.is-following {
+  background: rgba(16, 16, 20, 0.85);
+  color: var(--c-accent-light, #1ed760);
+  border-color: rgba(29, 185, 84, 0.45);
+  box-shadow: inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.75)), 0 0 10px rgba(29, 185, 84, 0.2);
+}
+
+.comm-subscribe-btn .sub-icon-hover,
+.comm-subscribe-btn .sub-label-hover {
+  display: none;
+}
+
+.comm-subscribe-btn.is-following:hover:not(:disabled) {
+  background: rgba(244, 67, 54, 0.14);
+  color: #ff8a80;
+  border-color: rgba(244, 67, 54, 0.45);
+  box-shadow: inset 2px 2px 5px var(--sh-inset-dark, rgba(0, 0, 0, 0.75)), 0 0 10px rgba(244, 67, 54, 0.22);
+}
+
+.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-icon-default,
+.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-label-default {
+  display: none;
+}
+
+.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-icon-hover,
+.comm-subscribe-btn.is-following:hover:not(:disabled) .sub-label-hover {
+  display: inline-flex;
 }
 
 /* 3. RIGHT COLUMN: Summary Panel */
@@ -793,7 +862,6 @@ const cleanBio = computed(() => {
 .panel-stat-cell:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
 }
 
 .panel-stat-cell.active-metric {
