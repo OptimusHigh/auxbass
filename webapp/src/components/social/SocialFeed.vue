@@ -158,7 +158,6 @@
             <button 
               v-if="drop.tracks.length > 3" 
               class="btn-expand-drop"
-              v-smooth-size
               @click="toggleDropExpand(drop)"
             >
               <ChevronDown 

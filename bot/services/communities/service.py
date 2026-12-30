@@ -165,6 +165,14 @@ class CommunityService:
         self._backfill_jobs: Dict[int, BackfillJobStatus] = {}
         self._backfill_tasks: Dict[int, asyncio.Task] = {}
 
+    async def cancel_all_backfill_tasks(self):
+        tasks = [t for t in self._backfill_tasks.values() if not t.done()]
+        if not tasks:
+            return
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
     async def refresh_chat_cache(self) -> Set[int]:
         async with get_session() as session:
             rows = await session.execute(
@@ -255,6 +263,9 @@ class CommunityService:
                 select(Community).where(Community.tg_chat_id == channel_id)
             )
             if existing:
+                # Prevent co-admins from hijacking ownership unless they are the channel creator
+                if existing.owner_id != user_id and user_member.status != "creator":
+                    return None, "Этот канал уже подключён другим администратором. Сменить владельца может только создатель канала."
                 existing.title = title
                 existing.username = username
                 if description and not existing.description:
@@ -262,7 +273,8 @@ class CommunityService:
                 if avatar_file_id:
                     existing.avatar_file_id = avatar_file_id
                 existing.is_active = True
-                existing.owner_id = user_id
+                if user_member.status == "creator":
+                    existing.owner_id = user_id
                 existing.updated_at = utcnow()
                 community = existing
             else:

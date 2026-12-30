@@ -209,7 +209,7 @@
                 Отмена
               </button>
               <button type="submit" class="btn-primary" v-smooth-size :disabled="saving">
-                {{ saving ? 'Сохранение...' : 'Сохранить' }}
+                <span>{{ saving ? 'Сохранение...' : 'Сохранить' }}</span>
               </button>
             </div>
           </form>

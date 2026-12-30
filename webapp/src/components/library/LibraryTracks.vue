@@ -125,7 +125,7 @@
           </div>
 
           <!-- Load more my tracks button -->
-          <button v-if="hasMore" class="load-more-btn" v-smooth-size :disabled="loadingMore" @click="loadMore">
+          <button v-if="hasMore" class="load-more-btn" :disabled="loadingMore" @click="loadMore">
             <template v-if="loadingMore">
               <div class="spinner small"></div>
               <span>Загрузка...</span>

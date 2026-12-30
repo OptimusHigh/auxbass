@@ -203,6 +203,7 @@ class SoundCloudProvider(BaseMusicProvider):
         if is_playlist:
             raw_entries = info.get("entries") or []
             entries = list(raw_entries)
+            info["entries"] = entries
             title = info.get("title") or "SoundCloud Playlist"
             author = info.get("uploader") or info.get("channel") or "SoundCloud"
             cover = _extract_sc_thumbnail(info, info.get("thumbnail"))
@@ -329,6 +330,8 @@ class SoundCloudProvider(BaseMusicProvider):
                 logger.warning(f"[SoundCloud] fetch_playlist_tracks fallback in fetch_tracklist: {pl_err}")
 
         entries = raw.get("entries")
+        if not isinstance(entries, list):
+            entries = None
 
         # If flat entries don't have full info, or if entries are missing, re-extract
         if not entries:

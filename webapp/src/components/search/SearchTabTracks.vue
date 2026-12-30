@@ -42,7 +42,6 @@
         <button 
           v-if="hasMoreLibrary" 
           class="load-more-btn" 
-          v-smooth-size
           :disabled="isLibraryLoadingMore" 
           @click="$emit('loadMoreLibrary')"
         >
@@ -81,7 +80,6 @@
         <button 
           v-if="hasMoreFriends" 
           class="load-more-btn" 
-          v-smooth-size
           :disabled="isFriendsLoadingMore" 
           @click="$emit('loadMoreFriends')"
         >
@@ -126,7 +124,6 @@
         <button 
           v-if="hasMoreGlobal" 
           class="load-more-btn" 
-          v-smooth-size
           :disabled="isGlobalLoadingMore" 
           @click="$emit('loadMoreGlobal')"
         >

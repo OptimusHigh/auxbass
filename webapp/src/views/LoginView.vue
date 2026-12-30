@@ -169,7 +169,6 @@
           <button
             type="button"
             class="submit-code-btn neu-btn-primary"
-            v-smooth-size
             @click="verifyCode"
             :disabled="loading || code.length !== 8"
           >

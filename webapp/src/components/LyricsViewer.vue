@@ -191,7 +191,7 @@
             <div class="modal-footer">
               <button type="button" class="btn-cancel" @click="showEditModal = false">Отмена</button>
               <button type="button" class="btn-save" v-smooth-size :disabled="saving" @click="saveLyrics">
-                {{ saving ? 'Сохранение...' : 'Сохранить' }}
+                <span>{{ saving ? 'Сохранение...' : 'Сохранить' }}</span>
               </button>
             </div>
           </div>

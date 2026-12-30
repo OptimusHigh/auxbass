@@ -105,9 +105,19 @@ async def test_job_manager_flow():
     job.status = JobStatus.COMPLETED
     assert job.progress_percent == 100
 
-    # Cancellation
-    mgr.cancel_job(job.id)
-    assert job.status == JobStatus.CANCELLED
+    # Completed jobs must NOT be overwritten to CANCELLED; pending/in-progress jobs cancel cleanly
+    assert mgr.cancel_job(job.id) is False
+    assert job.status == JobStatus.COMPLETED
+
+    pending_job = await mgr.create_job(
+        user_id=12345,
+        url="https://soundcloud.com/test/track2",
+        provider_name="soundcloud",
+        entity_type="track",
+        title="Test Track 2",
+    )
+    assert mgr.cancel_job(pending_job.id) is True
+    assert pending_job.status == JobStatus.CANCELLED
 
 
 @pytest.mark.asyncio

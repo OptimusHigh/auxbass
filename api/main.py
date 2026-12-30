@@ -213,6 +213,16 @@ async def lifespan(app: FastAPI):
     
     # Cleanup
     stop_minecraft_pack_scheduler()
+    try:
+        from bot.services.ingestion.job_manager import job_manager
+        await job_manager.cancel_all_active_tasks()
+    except Exception as e:
+        logger.debug(f"Error stopping active ingestion tasks: {e}")
+    try:
+        from bot.services.communities.service import community_service
+        await community_service.cancel_all_backfill_tasks()
+    except Exception as e:
+        logger.debug(f"Error stopping community backfill tasks: {e}")
     await stop_channel_service()
     if api_bot:
         await api_bot.session.close()

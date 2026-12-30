@@ -89,23 +89,42 @@ class AlbumService:
                     )
                     return candidate.id
             
-            # Create new album
-            album = Album(
-                name=album_name,
-                artist=artist_name,
-                normalized_name=normalized_album,
-                normalized_artist=normalized_artist,
-                cover_url=cover_url,
-                release_date=release_date,
-                deezer_album_id=deezer_album_id,
-                total_tracks=total_tracks,
-                full_tracklist=json.dumps(full_tracklist) if full_tracklist else None,
-            )
-            session.add(album)
-            await session.flush()
-            
-            logger.info(f"Created album: {album_name} by {artist_name} (ID: {album.id})")
-            return album.id
+        # Create new album (handle concurrent insert race gracefully)
+        from sqlalchemy.exc import IntegrityError
+        try:
+            async with get_session() as create_sess:
+                album = Album(
+                    name=album_name,
+                    artist=artist_name,
+                    normalized_name=normalized_album,
+                    normalized_artist=normalized_artist,
+                    cover_url=cover_url,
+                    release_date=release_date,
+                    deezer_album_id=deezer_album_id,
+                    total_tracks=total_tracks,
+                    full_tracklist=json.dumps(full_tracklist) if full_tracklist else None,
+                )
+                create_sess.add(album)
+                await create_sess.flush()
+                logger.info(f"Created album: {album_name} by {artist_name} (ID: {album.id})")
+                return album.id
+        except IntegrityError:
+            async with get_session() as retry_sess:
+                if deezer_album_id:
+                    existing = await retry_sess.scalar(
+                        select(Album).where(Album.deezer_album_id == deezer_album_id)
+                    )
+                    if existing:
+                        return existing.id
+                existing = await retry_sess.scalar(
+                    select(Album).where(
+                        Album.normalized_name == normalized_album,
+                        Album.normalized_artist == normalized_artist,
+                    )
+                )
+                if existing:
+                    return existing.id
+            raise
     
     async def _update_album_if_needed(
         self,

@@ -13,7 +13,8 @@ from typing import Any, Dict, List, Optional
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import String, desc, func, or_, select
+from sqlalchemy import String, desc, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -56,19 +57,20 @@ class CommunityUpdateRequest(BaseModel):
 # ============== Helpers ==============
 
 async def _resolve_community(db: AsyncSession, slug_or_id: str) -> Community:
-    comm: Optional[Community] = None
-    if slug_or_id.isdigit():
+    # Check slug first so numeric slugs never collide with primary-key IDs
+    comm = await db.scalar(
+        select(Community).where(Community.slug == slug_or_id.lower())
+    )
+    if not comm and slug_or_id.isdigit():
         comm = await db.get(Community, int(slug_or_id))
-    if not comm:
-        comm = await db.scalar(
-            select(Community).where(Community.slug == slug_or_id.lower())
-        )
     if not comm:
         raise HTTPException(status_code=404, detail="Сообщество не найдено")
     return comm
 
 
 def _check_community_access(comm: Community, user_id: int) -> None:
+    if not comm.is_active and comm.owner_id != user_id:
+        raise HTTPException(status_code=404, detail="Сообщество отключено")
     if not comm.is_public and comm.owner_id != user_id:
         raise HTTPException(status_code=403, detail="Это приватное сообщество")
 
@@ -509,12 +511,28 @@ async def update_community(
         comm.description = payload.description.strip() or None
     if payload.kind is not None:
         comm.kind = payload.kind
-    if payload.is_public is not None:
+    if payload.is_public is not None and payload.is_public != comm.is_public:
         comm.is_public = payload.is_public
+        # Sync visibility of tracks originally uploaded exclusively by this community
+        comm_track_ids_sq = (
+            select(CommunityPostTrack.track_id)
+            .join(CommunityPost, CommunityPost.id == CommunityPostTrack.post_id)
+            .where(CommunityPost.community_id == comm.id)
+        )
+        await db.execute(
+            update(Track)
+            .where(
+                Track.id.in_(comm_track_ids_sq),
+                Track.forward_source_id == comm.tg_chat_id,
+            )
+            .values(is_public=payload.is_public)
+        )
     if payload.external_links is not None:
         comm.external_links = _sanitize_external_links(payload.external_links)
     if payload.slug is not None:
         clean_slug = slugify_community(payload.slug)
+        if clean_slug.isdigit():
+            raise HTTPException(status_code=400, detail="URL не может состоять только из цифр")
         if clean_slug in _RESERVED_SLUGS:
             raise HTTPException(status_code=400, detail="Этот URL зарезервирован системой")
         conflict = await db.scalar(
@@ -588,8 +606,11 @@ async def follow_community(
         )
     )
     if not existing:
-        db.add(CommunityFollow(user_id=user.id, community_id=comm.id))
-        await db.commit()
+        try:
+            db.add(CommunityFollow(user_id=user.id, community_id=comm.id))
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
 
     followers_count = await db.scalar(
         select(func.count(CommunityFollow.id)).where(CommunityFollow.community_id == comm.id)
@@ -698,12 +719,15 @@ async def toggle_post_like(
     )
     if existing:
         await db.delete(existing)
+        await db.commit()
         liked = False
     else:
-        db.add(CommunityPostLike(post_id=post_id, user_id=user.id))
+        try:
+            db.add(CommunityPostLike(post_id=post_id, user_id=user.id))
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
         liked = True
-
-    await db.commit()
 
     likes_count = await db.scalar(
         select(func.count(CommunityPostLike.id)).where(CommunityPostLike.post_id == post_id)

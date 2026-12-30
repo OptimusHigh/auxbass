@@ -245,7 +245,7 @@ class YouTubeMusicProvider(BaseMusicProvider):
                 logger.warning(f"[YouTube] Truncating playlist '{info.get('title')}' from {len(entries)} to {max_tracks} tracks")
                 info["_truncated_from"] = len(entries)
                 entries = entries[:max_tracks]
-                info["entries"] = entries
+            info["entries"] = entries
             title = info.get("title") or "YouTube Playlist"
             author = info.get("uploader") or info.get("channel") or "YouTube"
             if author.lower().endswith(" - topic"):
@@ -318,6 +318,8 @@ class YouTubeMusicProvider(BaseMusicProvider):
         # Playlist / Album
         raw = entity.raw_data or {}
         entries = raw.get("entries")
+        if not isinstance(entries, list):
+            entries = None
 
         if not entries:
             def _extract_full():

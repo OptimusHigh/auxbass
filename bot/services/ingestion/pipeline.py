@@ -329,6 +329,9 @@ class IngestionPipeline:
         progress_callback: Optional[Callable[[IngestionJob], Any]] = None,
     ):
         """Run the full ingestion pipeline for a given job."""
+        if job.status == JobStatus.CANCELLED:
+            return
+
         job.status = JobStatus.IN_PROGRESS
         job.updated_at = datetime.now(timezone.utc)
         await job_manager.persist_job(job)
@@ -362,6 +365,19 @@ class IngestionPipeline:
                 raw_data=getattr(job, "raw_data", None),
             )
 
+            # Load Yandex Music auth_token early so fetch_tracklist can access private playlists
+            ym_auth_token = None
+            if job.provider_name == "yandex":
+                async with get_session() as session:
+                    ym_account = await session.scalar(
+                        select(UserExternalAccount).where(
+                            UserExternalAccount.user_id == job.user_id,
+                            UserExternalAccount.provider == "yandex",
+                        )
+                    )
+                    if ym_account and ym_account.auth_token:
+                        ym_auth_token = ym_account.auth_token
+
             # 1. Fetch full tracklist (or use pre-parsed custom tracks from Exportify CSV or Likes batch)
             if getattr(job, "custom_tracks", None):
                 tracks_meta = []
@@ -392,6 +408,11 @@ class IngestionPipeline:
                         )
                     )
             else:
+                if ym_auth_token:
+                    if entity.raw_data is None:
+                        entity.raw_data = {}
+                    if isinstance(entity.raw_data, dict):
+                        entity.raw_data.setdefault("auth_token", ym_auth_token)
                 tracks_meta = await provider.fetch_tracklist(entity)
                 # If multiple individual track URLs were selected, resolve the others if not in tracklist
                 if job.selected_urls and len(job.selected_urls) > len(tracks_meta):
@@ -426,6 +447,21 @@ class IngestionPipeline:
                         tracks_meta = filtered
 
             job.total_tracks = len(tracks_meta)
+            # Snapshot custom_tracks so live-URL resumes keep identical track order without re-scraping
+            if not getattr(job, "custom_tracks", None) and len(tracks_meta) > 1:
+                job.custom_tracks = [
+                    {
+                        "url": tm.url,
+                        "title": tm.title,
+                        "artist": tm.artist,
+                        "album": tm.album,
+                        "duration": tm.duration,
+                        "cover_url": tm.cover_url,
+                        "external_id": tm.external_id,
+                        "extra": tm.extra or {},
+                    }
+                    for tm in tracks_meta
+                ]
             job.updated_at = datetime.now(timezone.utc)
             await job_manager.persist_job(job)
             if progress_callback:
@@ -480,6 +516,10 @@ class IngestionPipeline:
                     await session.refresh(playlist)
                     job.playlist_id = playlist.id
 
+            # Persist album_id / playlist_id immediately before cover upload so crash never spawns duplicate playlists
+            if job.album_id or job.playlist_id:
+                await job_manager.persist_job(job)
+
             # Upload playlist cover to user's Telegram channel if available
             if job.playlist_id:
                 async with get_session() as session:
@@ -520,19 +560,11 @@ class IngestionPipeline:
             target_chat_id = settings.scanner_buffer_chat_id or job.user_id
 
             # Inject Yandex Music auth_token once before track loop if user connected Yandex account
-            if job.provider_name == "yandex":
-                async with get_session() as session:
-                    ym_account = await session.scalar(
-                        select(UserExternalAccount).where(
-                            UserExternalAccount.user_id == job.user_id,
-                            UserExternalAccount.provider == "yandex",
-                        )
-                    )
-                    if ym_account and ym_account.auth_token:
-                        for tm in tracks_meta:
-                            if tm.extra is None:
-                                tm.extra = {}
-                            tm.extra.setdefault("auth_token", ym_account.auth_token)
+            if ym_auth_token:
+                for tm in tracks_meta:
+                    if tm.extra is None:
+                        tm.extra = {}
+                    tm.extra.setdefault("auth_token", ym_auth_token)
 
             # 4. Ingest each track (skipping already-processed tracks when resuming)
             resume_skip_count = max(0, int(job.processed_tracks or 0))

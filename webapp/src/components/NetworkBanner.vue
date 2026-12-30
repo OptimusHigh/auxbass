@@ -70,7 +70,6 @@
             <button 
               v-if="isBackendDown" 
               class="banner-action-btn check-btn"
-              v-smooth-size
               :disabled="checkingNow"
               @click="handleCheckNow"
               title="Проверить доступность сервера"

@@ -331,6 +331,15 @@ export const useTasksStore = defineStore('tasks', () => {
           const nextJobs = new Map(jobs.value)
           nextJobs.delete(jobId)
           jobs.value = nextJobs
+          const nextMetas = new Map(jobMetas.value)
+          nextMetas.delete(jobId)
+          jobMetas.value = nextMetas
+          if (currentExportifyJob.value?.id === jobId) {
+            currentExportifyJob.value = null
+          }
+          if (currentImportJob.value?.id === jobId) {
+            currentImportJob.value = null
+          }
           return
         }
         console.error(`[TasksStore] Polling error for job ${jobId}:`, err)
@@ -573,30 +582,37 @@ export const useTasksStore = defineStore('tasks', () => {
   })
 
   /**
-   * Check for any active import jobs on the server
+   * Check for any active import jobs on the server (deduplicated)
    */
+  let _recentCheckPromise = null
   const checkRecentJobs = async () => {
     if (!authStore.isAuthenticated) return
-    try {
-      const res = await ingestionApi.getRecent()
-      const recentList = res.data || []
-      for (const job of recentList) {
-        if (job.status === 'in_progress' || job.status === 'pending') {
-          if (!jobs.value.has(job.id) || !pollTimers.has(job.id)) {
-            registerJob(job, {
-              type: job.provider_name === 'spotify' ? 'exportify' : 'import',
-              title: job.title || 'Импорт музыки',
-            })
-          } else {
-            const nextJobs = new Map(jobs.value)
-            nextJobs.set(job.id, job)
-            jobs.value = nextJobs
+    if (_recentCheckPromise) return _recentCheckPromise
+    _recentCheckPromise = (async () => {
+      try {
+        const res = await ingestionApi.getRecent()
+        const recentList = res.data || []
+        for (const job of recentList) {
+          if (job.status === 'in_progress' || job.status === 'pending') {
+            if (!jobs.value.has(job.id) || !pollTimers.has(job.id)) {
+              registerJob(job, {
+                type: job.provider_name === 'spotify' ? 'exportify' : 'import',
+                title: job.title || 'Импорт музыки',
+              })
+            } else {
+              const nextJobs = new Map(jobs.value)
+              nextJobs.set(job.id, job)
+              jobs.value = nextJobs
+            }
           }
         }
+      } catch (e) {
+        // Ignore network errors
+      } finally {
+        _recentCheckPromise = null
       }
-    } catch (e) {
-      // Ignore network errors
-    }
+    })()
+    return _recentCheckPromise
   }
 
   return {

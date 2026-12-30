@@ -577,12 +577,13 @@ const statusDescription = computed(() => {
 const handleMinimize = () => {
   if (activeJob.value) {
     tasksStore.minimizeJob(activeJob.value.id)
+    return
   }
   emit('close')
 }
 
 const handleClose = () => {
-  if (activeJob.value && activeJob.value.status === 'in_progress') {
+  if (activeJob.value && (activeJob.value.status === 'in_progress' || activeJob.value.status === 'pending')) {
     handleMinimize()
     return
   }
@@ -596,6 +597,9 @@ watch(
   (job) => {
     if (job) {
       activeJob.value = job
+    } else if (activeJob.value && !['completed', 'failed', 'cancelled'].includes(activeJob.value.status)) {
+      stopPolling()
+      activeJob.value = null
     }
   },
   { immediate: true }
@@ -608,7 +612,7 @@ watch(
       handleReset()
       if (tasksStore.currentImportJob) {
         activeJob.value = tasksStore.currentImportJob
-        if (activeJob.value.status === 'in_progress') {
+        if (activeJob.value.status === 'in_progress' || activeJob.value.status === 'pending') {
           startPolling(activeJob.value.id)
         }
       }
@@ -737,6 +741,11 @@ const startPolling = (jobId) => {
       }
     } catch (err) {
       console.warn('Job poll error:', err)
+      const st = err?.response?.status
+      if (st === 404 || st === 403) {
+        stopPolling()
+        activeJob.value = null
+      }
     }
   }, 1500)
 }

@@ -430,7 +430,7 @@ async def handle_duplicate_choice(callback: CallbackQuery):
         return
 
     if action == "cancel":
-        job_manager.cancel_job(job.id)
+        await job_manager.cancel_job_async(job.id)
         await callback.answer("Отменено")
         try:
             await callback.message.edit_text("⏭ Импорт отменён.", parse_mode="HTML")
