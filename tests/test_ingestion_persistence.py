@@ -108,3 +108,61 @@ async def test_job_manager_persists_and_resumes_interrupted_jobs(tmp_path, monke
     assert final_rec.processed_tracks == 3
 
     await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_verify_or_refresh_existing_track_marks_dead_and_refreshes(monkeypatch):
+    from contextlib import asynccontextmanager
+    from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+    from shared.models import Base, Track, User
+    import bot.services.ingestion.pipeline as pl_mod
+    import api.routers.player as player_mod
+
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    async_session = async_sessionmaker(engine, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def _fake_get_session():
+        async with async_session() as s:
+            yield s
+
+    monkeypatch.setattr(pl_mod, "get_session", _fake_get_session)
+
+    async with async_session() as s:
+        s.add(User(id=101, username="tester"))
+        s.add(Track(id=1, file_id="alive_fid", file_unique_id="u1", title="Alive", artist="A", uploader_id=101, is_unavailable=False))
+        s.add(Track(id=2, file_id="dead_fid", file_unique_id="u2", title="Dead", artist="B", uploader_id=101, is_unavailable=False))
+        s.add(Track(id=3, file_id="stale_fid", file_unique_id="u3", title="Stale", artist="C", uploader_id=101, is_unavailable=False))
+        await s.commit()
+        t_alive = await s.get(Track, 1)
+        t_dead = await s.get(Track, 2)
+        t_stale = await s.get(Track, 3)
+
+    async def _fake_get_file_path(fid):
+        if fid == "alive_fid":
+            return "music/alive.mp3"
+        return None
+
+    async def _fake_refresh(track_id, db):
+        if track_id == 3:
+            rec = await db.get(Track, 3)
+            rec.file_id = "refreshed_fid"
+            await db.commit()
+            return "refreshed_fid", None, "Chan"
+        return None, None, None
+
+    monkeypatch.setattr(player_mod, "get_telegram_file_path", _fake_get_file_path)
+    monkeypatch.setattr(player_mod, "refresh_file_id_from_channel", _fake_refresh)
+
+    assert await pl_mod._verify_or_refresh_existing_track(t_alive) is True
+    assert await pl_mod._verify_or_refresh_existing_track(t_dead) is False
+    assert await pl_mod._verify_or_refresh_existing_track(t_stale) is True
+    assert t_stale.file_id == "refreshed_fid"
+
+    async with async_session() as s:
+        db_dead = await s.get(Track, 2)
+        assert db_dead.is_unavailable is True
+
+    await engine.dispose()

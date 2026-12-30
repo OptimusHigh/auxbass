@@ -221,22 +221,21 @@ async def _find_existing_track(
             result2 = await s.execute(query2)
             candidates = result2.scalars().all()
 
-        if not candidates:
-            return None
+        if candidates:
+            # Sort matching candidates descending by score and return the best viable one
+            scored_candidates = []
+            for t in candidates:
+                score = _score_candidate(
+                    t, clean_title, clean_artist, norm_title, norm_artist, robust_title, duration,
+                    allow_chunk=allow_chunk, require_streamable=require_streamable,
+                )
+                if score > -1:
+                    scored_candidates.append((score, t))
 
-        best_candidate = None
-        best_score = -1
-
-        for t in candidates:
-            score = _score_candidate(
-                t, clean_title, clean_artist, norm_title, norm_artist, robust_title, duration,
-                allow_chunk=allow_chunk, require_streamable=require_streamable,
-            )
-            if score > best_score:
-                best_score = score
-                best_candidate = t
-
-        return best_candidate
+            if scored_candidates:
+                scored_candidates.sort(key=lambda pair: pair[0], reverse=True)
+                return scored_candidates[0][1]
+        return None
 
     if session:
         return await _execute_lookup(session)
@@ -315,6 +314,64 @@ async def _find_existing_tracks_batch(
         return await _execute_batch(session)
     async with get_session() as new_session:
         return await _execute_batch(new_session)
+
+
+async def _verify_or_refresh_existing_track(
+    existing: Track,
+    *,
+    verify_telegram: bool = True,
+) -> bool:
+    """
+    Verify that an existing Track's Telegram file_id is actually usable for streaming/forwarding.
+    If invalid/foreign, tries refresh_file_id_from_channel; if still dead, marks Track.is_unavailable = True
+    in DB and returns False so callers fall back to downloading a fresh stream.
+    """
+    if not existing or not existing.file_id:
+        return False
+    if not verify_telegram:
+        return not bool(existing.is_unavailable)
+
+    fid = existing.file_id
+    if not (fid.startswith("lazy:") or fid.startswith("pending:")):
+        try:
+            from api.routers.player import get_telegram_file_path, TelegramConnectionError
+            try:
+                file_path = await get_telegram_file_path(fid)
+                if file_path:
+                    return True
+            except TelegramConnectionError:
+                # Telegram server transiently unavailable — don't falsely mark dead
+                return True
+        except Exception as e:
+            logger.debug(f"[Ingestion] Telegram file_id pre-check error for track {existing.id}: {e}")
+            return True
+
+    # get_telegram_file_path returned None (400 / bad file_id) or lazy placeholder: try refresh from channel
+    try:
+        from api.routers.player import refresh_file_id_from_channel
+        async with get_session() as session:
+            new_fid, err_code, _ = await refresh_file_id_from_channel(existing.id, session)
+            if new_fid:
+                existing.file_id = new_fid
+                existing.is_unavailable = False
+                return True
+            if err_code == "network_error":
+                return True
+
+            # Confirmed stale/unrecoverable file_id -> mark unavailable so future lookups skip it
+            db_track = await session.get(Track, existing.id)
+            if db_track and not db_track.is_unavailable:
+                db_track.is_unavailable = True
+                await session.commit()
+            existing.is_unavailable = True
+            logger.warning(
+                f"[Ingestion] Marked existing track {existing.id} ({existing.artist} - {existing.title}) "
+                f"as unavailable (invalid file_id, refresh_err={err_code}); will re-download fresh stream"
+            )
+            return False
+    except Exception as e:
+        logger.debug(f"[Ingestion] Track {existing.id} refresh check failed: {e}")
+        return False
 
 
 class IngestionPipeline:
@@ -602,6 +659,21 @@ class IngestionPipeline:
                     )
 
                     duplicate_action = getattr(job, "duplicate_action", "reuse") or "reuse"
+
+                    # Verify that existing track's Telegram file_id actually works before reusing/skipping.
+                    # If Telegram rejects it (e.g., foreign bot file_id) and channel refresh fails,
+                    # _verify_or_refresh_existing_track marks it unavailable and we try finding another copy or re-downloading.
+                    if existing and not await _verify_or_refresh_existing_track(existing):
+                        existing = await _find_existing_track(
+                            track_meta.title,
+                            track_meta.artist,
+                            track_meta.duration,
+                            allow_chunk=False,
+                            url=track_meta.url,
+                            require_streamable=True,
+                        )
+                        if existing and not await _verify_or_refresh_existing_track(existing):
+                            existing = None
 
                     if existing and duplicate_action == "skip":
                         logger.info(f"[Ingestion] Skipping existing track {existing.id} ({existing.artist} - {existing.title}) by user choice")

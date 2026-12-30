@@ -373,19 +373,27 @@ class ChannelService:
             if not channel:
                 return {"total_tracks": 0, "already_synced": 0, "to_sync": 0, "error": "No channel"}
             
-            # Count total tracks in library
+            # Count total deliverable tracks in library (exclude known unavailable tracks)
             from shared.models import UserLibrary
             total = await session.scalar(
-                select(func.count(UserLibrary.id)).where(
-                    UserLibrary.user_id == user_id
+                select(func.count(UserLibrary.id))
+                .join(Track, UserLibrary.track_id == Track.id)
+                .where(
+                    UserLibrary.user_id == user_id,
+                    Track.is_unavailable == False,
                 )
             ) or 0
             
-            # Count already synced (only SENT status = confirmed in channel)
+            # Count already synced (only SENT status for tracks still in library & available)
             already_synced = await session.scalar(
-                select(func.count(ChannelMessage.id)).where(
+                select(func.count(ChannelMessage.id))
+                .join(UserLibrary, UserLibrary.track_id == ChannelMessage.track_id)
+                .join(Track, Track.id == ChannelMessage.track_id)
+                .where(
+                    UserLibrary.user_id == user_id,
                     ChannelMessage.channel_id == channel.id,
                     ChannelMessage.status == ChannelMessageStatus.SENT,
+                    Track.is_unavailable == False,
                 )
             ) or 0
             
@@ -507,6 +515,64 @@ class ChannelService:
         self.queue_track_for_forward(user_id, track_id)
         return True
     
+    async def _try_refresh_and_resend(
+        self,
+        use_bot: Bot,
+        chat_id: int,
+        track: Track,
+        caption: Optional[str],
+        session,
+    ) -> tuple[Optional[Message], Optional[str]]:
+        """
+        Try to refresh a stale/invalid file_id from another channel/community post
+        and re-send the track to `chat_id`.
+
+        Returns:
+            (sent_message, refresh_err_code)
+        """
+        try:
+            from api.routers.player import refresh_file_id_from_channel
+            new_file_id, err_code, _ = await refresh_file_id_from_channel(track.id, session)
+        except Exception as ref_err:
+            logger.debug(f"[ChannelForward] refresh_file_id_from_channel error for track {track.id}: {ref_err}")
+            return None, "refresh_exception"
+
+        if not new_file_id:
+            return None, err_code
+
+        track.file_id = new_file_id
+        track.is_unavailable = False
+        track.updated_at = utcnow()
+        await session.commit()
+
+        try:
+            msg = await use_bot.send_audio(
+                chat_id=chat_id,
+                audio=new_file_id,
+                caption=caption,
+                parse_mode="HTML",
+            )
+            return msg, None
+        except TelegramBadRequest as e:
+            err_str = str(e).lower()
+            if "can't use file" in err_str or "wrong file identifier" in err_str:
+                msg = await use_bot.send_document(
+                    chat_id=chat_id,
+                    document=new_file_id,
+                    caption=caption,
+                    parse_mode="HTML",
+                )
+                return msg, None
+            if "can't parse entities" in err_str:
+                msg = await use_bot.send_audio(
+                    chat_id=chat_id,
+                    audio=new_file_id,
+                    caption=caption,
+                    parse_mode=None,
+                )
+                return msg, None
+            raise
+
     async def _forward_track_immediately(
         self,
         user_id: int,
@@ -624,9 +690,19 @@ class ChannelService:
                     )
                 
                 caption = build_track_caption(track, hashtags)
+
+                # Resolve lazy/pending file_id on demand before sending
+                if track.file_id and (track.file_id.startswith("lazy:") or track.file_id.startswith("pending:")):
+                    from api.routers.player import refresh_file_id_from_channel
+                    fresh_fid, _err, _ = await refresh_file_id_from_channel(track.id, session)
+                    if fresh_fid:
+                        track.file_id = fresh_fid
+                        track.is_unavailable = False
+                        await session.commit()
                 
-                # Send to Telegram (with fallback for document audio or formatting errors)
+                # Send to Telegram (with fallback for document audio, stale file_id refresh, or formatting errors)
                 sent_message = None
+                refresh_err_code = None
                 try:
                     sent_message = await use_bot.send_audio(
                         chat_id=channel.channel_id,
@@ -636,14 +712,50 @@ class ChannelService:
                     )
                 except TelegramBadRequest as e:
                     err_str = str(e).lower()
-                    if "wrong file identifier" in err_str or "can't use file" in err_str:
-                        # File was uploaded as document/file, retry with send_document
-                        sent_message = await use_bot.send_document(
+                    is_bad_fid = any(k in err_str for k in (
+                        "wrong file identifier",
+                        "wrong remote file identifier",
+                        "wrong file_id",
+                        "temporarily unavailable",
+                    ))
+                    if "can't use file" in err_str or "wrong file identifier" in err_str:
+                        # File may have been uploaded as document/file, retry with send_document
+                        try:
+                            sent_message = await use_bot.send_document(
+                                chat_id=channel.channel_id,
+                                document=track.file_id,
+                                caption=caption,
+                                parse_mode="HTML",
+                            )
+                        except TelegramBadRequest as doc_err:
+                            doc_err_str = str(doc_err).lower()
+                            if any(k in doc_err_str for k in (
+                                "wrong file identifier",
+                                "wrong remote file identifier",
+                                "wrong file_id",
+                                "temporarily unavailable",
+                            )):
+                                sent_message, refresh_err_code = await self._try_refresh_and_resend(
+                                    use_bot=use_bot,
+                                    chat_id=channel.channel_id,
+                                    track=track,
+                                    caption=caption,
+                                    session=session,
+                                )
+                                if sent_message is None:
+                                    raise doc_err
+                            else:
+                                raise
+                    elif is_bad_fid:
+                        sent_message, refresh_err_code = await self._try_refresh_and_resend(
+                            use_bot=use_bot,
                             chat_id=channel.channel_id,
-                            document=track.file_id,
+                            track=track,
                             caption=caption,
-                            parse_mode="HTML",
+                            session=session,
                         )
+                        if sent_message is None:
+                            raise
                     elif "can't parse entities" in err_str:
                         # HTML entity issue, retry without parse_mode
                         sent_message = await use_bot.send_audio(
@@ -692,6 +804,20 @@ class ChannelService:
                 
             except TelegramBadRequest as e:
                 logger.error(f"Failed to forward to channel: {e}")
+                err_lower = str(e).lower()
+                if (
+                    any(k in err_lower for k in (
+                        "wrong file identifier",
+                        "wrong remote file identifier",
+                        "wrong file_id",
+                        "temporarily unavailable",
+                    ))
+                    and refresh_err_code != "network_error"
+                    and not track.is_unavailable
+                ):
+                    logger.warning(f"Marking track {track_id} unavailable after failed channel forward & refresh")
+                    track.is_unavailable = True
+                    track.updated_at = utcnow()
                 channel_message.status = ChannelMessageStatus.FAILED
                 channel_message.retry_count += 1
                 channel_message.last_error = str(e)[:500]
@@ -1087,6 +1213,9 @@ class ChannelService:
             #   - ChannelMessage with status DELETED (re-send)
             tracks_to_send = []
             for track in tracks:
+                if track.is_unavailable:
+                    stats["skipped"] += 1
+                    continue
                 msg = messages_by_track.get(track.id)
                 if msg is None:
                     tracks_to_send.append(track)

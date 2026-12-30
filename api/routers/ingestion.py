@@ -526,20 +526,32 @@ async def quick_import_track(
     """
     await _ensure_user_in_db(user)
 
-    # 1. Deduplication check
+    # 1. Deduplication check (verifying that candidate's Telegram file_id is actually alive)
     existing_full = None
     existing_chunk = None
 
     if req.title and req.artist:
+        from bot.services.ingestion.pipeline import _verify_or_refresh_existing_track
+
         # Check if streamable full track already exists
         existing_full = await _find_existing_track(
             req.title, req.artist, req.duration, session=db, allow_chunk=False, url=req.url, require_streamable=True
         )
+        if existing_full and not req.preview_only:
+            if not await _verify_or_refresh_existing_track(existing_full):
+                existing_full = await _find_existing_track(
+                    req.title, req.artist, req.duration, session=db, allow_chunk=False, url=req.url, require_streamable=True
+                )
+                if existing_full and not await _verify_or_refresh_existing_track(existing_full):
+                    existing_full = None
+
         if not existing_full:
             # Check if 30s preview chunk already exists
             existing_chunk = await _find_existing_track(
                 req.title, req.artist, req.duration, session=db, allow_chunk=True, url=req.url, require_streamable=True
             )
+            if existing_chunk and not await _verify_or_refresh_existing_track(existing_chunk):
+                existing_chunk = None
 
     # Case A: If user requested preview_only and we already have full track or chunk in DB -> instant response!
     if req.preview_only and (existing_full or existing_chunk):

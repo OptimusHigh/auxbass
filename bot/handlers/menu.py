@@ -7,6 +7,7 @@ Handles:
   • Backup Channel management (/channel)
   • Library stats (/stats)
 """
+import html
 import logging
 from typing import Optional
 
@@ -511,11 +512,22 @@ async def cb_channel_auto_connect(callback: CallbackQuery, state: FSMContext):
             # Also reconcile tracks
             restored = await channel_service.reconcile_channel_tracks(callback.from_user.id)
             restored_str = f"\n\n♻️ Восстановлен доступ к <b>{restored}</b> трекам." if restored > 0 else ""
+            sync_stats = await channel_service.get_sync_stats(callback.from_user.id)
+            to_sync = int(sync_stats.get("to_sync") or 0)
+            sync_str = (
+                f"\n\n💡 В вашей библиотеке уже есть <b>{to_sync}</b> треков, которых ещё нет в этом канале — вы можете сразу отправить их туда."
+                if to_sync > 0
+                else ""
+            )
+            kb_rows = []
+            if to_sync > 0:
+                kb_rows.append([InlineKeyboardButton(text=f"📤 Загрузить {to_sync} треков в канал", callback_data="ch:restore")])
+            kb_rows.append([InlineKeyboardButton(text="◀️ Мой канал", callback_data="menu:channel")])
             await callback.message.edit_text(
                 f"✅ <b>Канал подключён!</b>\n\n"
                 f"📢 <b>{channel_obj.channel_title or 'Резервный канал'}</b>\n\n"
-                f"Все новые аудиофайлы будут автоматически пересылаться в этот канал.{restored_str}",
-                reply_markup=get_channel_back_keyboard(),
+                f"Все новые аудиофайлы будут автоматически пересылаться в этот канал.{restored_str}{sync_str}",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows),
             )
         else:
             await callback.message.edit_text(
@@ -566,11 +578,22 @@ async def fsm_channel_forward(message: Message, state: FSMContext):
         )
         if channel_obj:
             await state.clear()
+            sync_stats = await channel_service.get_sync_stats(message.from_user.id)
+            to_sync = int(sync_stats.get("to_sync") or 0)
+            sync_str = (
+                f"\n\n💡 В вашей библиотеке уже есть <b>{to_sync}</b> треков, которых ещё нет в этом канале — вы можете сразу отправить их туда."
+                if to_sync > 0
+                else ""
+            )
+            kb_rows = []
+            if to_sync > 0:
+                kb_rows.append([InlineKeyboardButton(text=f"📤 Загрузить {to_sync} треков в канал", callback_data="ch:restore")])
+            kb_rows.append([InlineKeyboardButton(text="◀️ Мой канал", callback_data="menu:channel")])
             await message.answer(
                 f"✅ <b>Канал подключён!</b>\n\n"
-                f"📢 <b>{chat.title}</b>\n\n"
-                "Все новые аудиофайлы будут автоматически пересылаться в этот канал.",
-                reply_markup=get_channel_back_keyboard(),
+                f"📢 <b>{html.escape(chat.title or 'Резервный канал')}</b>\n\n"
+                f"Все новые аудиофайлы будут автоматически пересылаться в этот канал.{sync_str}",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows),
             )
         else:
             await message.answer(
