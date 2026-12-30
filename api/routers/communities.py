@@ -109,10 +109,14 @@ def _sanitize_external_links(links: Optional[List[Dict[str, str]]]) -> Optional[
     return sanitized
 
 
-async def _get_community_stats(db: AsyncSession, community_id: int) -> Dict[str, int]:
+async def _get_community_stats(db: AsyncSession, community_id: int) -> Dict[str, Any]:
     posts_count = await db.scalar(
         select(func.count(CommunityPost.id)).where(CommunityPost.community_id == community_id)
     ) or 0
+
+    last_post_at = await db.scalar(
+        select(func.max(CommunityPost.published_at)).where(CommunityPost.community_id == community_id)
+    )
 
     tracks_count = await db.scalar(
         select(func.count(func.distinct(CommunityPostTrack.track_id)))
@@ -128,6 +132,7 @@ async def _get_community_stats(db: AsyncSession, community_id: int) -> Dict[str,
         "posts_count": posts_count,
         "tracks_count": tracks_count,
         "followers_count": followers_count,
+        "last_post_at": last_post_at.isoformat() if last_post_at else None,
     }
 
 
@@ -297,8 +302,24 @@ async def list_communities(
     total = await db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     offset = (page - 1) * per_page
 
+    last_activity_sq = (
+        select(
+            CommunityPost.community_id.label("community_id"),
+            func.max(CommunityPost.published_at).label("last_post_at"),
+        )
+        .group_by(CommunityPost.community_id)
+        .subquery()
+    )
+
     rows = await db.execute(
-        stmt.order_by(Community.created_at.desc()).offset(offset).limit(per_page)
+        stmt
+        .outerjoin(last_activity_sq, last_activity_sq.c.community_id == Community.id)
+        .order_by(
+            desc(func.coalesce(last_activity_sq.c.last_post_at, Community.created_at)),
+            desc(Community.created_at),
+        )
+        .offset(offset)
+        .limit(per_page)
     )
     communities = rows.scalars().all()
 

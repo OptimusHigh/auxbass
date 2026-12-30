@@ -357,3 +357,55 @@ async def test_targeted_backfill_sqlite_no_lock(tmp_path, monkeypatch):
     assert status["photos_linked"] == 1
 
     await engine.dispose()
+
+
+def test_parse_html_export_without_downloaded_media():
+    html_no_media = b"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"/></head><body>
+<div class="page_wrap">
+  <div class="page_header"><div class="content"><div class="text bold">GM2</div></div></div>
+  <div class="history">
+    <div class="message default clearfix" id="message39">
+      <div class="body">
+        <div class="pull_right date details" title="13.11.2025 08:21:01 UTC+03:00">08:21</div>
+        <div class="media_wrap clearfix">
+          <div class="media clearfix pull_left media_photo">
+            <div class="body"><div class="title bold">Photo</div><div class="description">Not included</div></div>
+          </div>
+        </div>
+        <div class="text">Release cover</div>
+      </div>
+    </div>
+    <div class="message default clearfix joined" id="message43">
+      <div class="body">
+        <div class="pull_right date details" title="13.11.2025 08:21:36 UTC+03:00">08:21</div>
+        <div class="reply_to details">In reply to <a href="#go_to_message39">this message</a></div>
+        <div class="media_wrap clearfix">
+          <div class="media clearfix pull_left media_audio_file">
+            <div class="body"><div class="title bold">Dubsidia - Pasta Gangsta</div><div class="status details">05:21</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="message default clearfix" id="message99">
+      <div class="body">
+        <div class="pull_right date details" title="14.11.2025 09:00:00 UTC+03:00">09:00</div>
+        <div class="media_wrap clearfix">
+          <div class="media clearfix pull_left media_file">
+            <div class="body"><div class="title bold">track.wav</div><div class="status details">41.0 MB</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
+"""
+    title, posts = parse_community_export([("messages.html", html_no_media)])
+    assert title == "GM2"
+    assert len(posts) == 2
+    assert posts[0].photo_msg_ids == [39]
+    assert posts[0].audio_msg_ids == [43]
+    assert posts[1].audio_msg_ids == [99]
+    assert posts[1].media_hints[0]["title"] == "track.wav"
+

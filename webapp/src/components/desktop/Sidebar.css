@@ -601,13 +601,9 @@
   filter: drop-shadow(0 0 4px var(--c-accent-glow));
 }
 
-.sub-count {
+.nav-item .neu-count,
+.nav-subitem .neu-count {
   margin-left: auto;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.08);
-  padding: 1px 6px;
-  border-radius: 8px;
 }
 
 .import-file-subitem {
@@ -728,21 +724,11 @@
   opacity: 0.8;
 }
 
-.nav-item > span:not(.nav-count) {
+.nav-item > span:not(.neu-count) {
   flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.nav-count {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.1);
-  padding: 2px 8px;
-  border-radius: 10px;
 }
 
 .sidebar-section {
@@ -905,12 +891,6 @@
 .playlist-subtitle.playing-text {
   color: var(--c-accent, #1db954);
   font-weight: 500;
-}
-
-.section-count {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.3);
-  font-weight: normal;
 }
 
 .show-more-btn {
@@ -1132,4 +1112,82 @@
 .footer-btn.active .footer-badge {
   background: var(--c-accent, #1db954);
   color: #000;
+}
+
+/* ─── Communities Section (5 slots) ─── */
+.communities-section {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 6px;
+}
+
+.communities-list {
+  padding-bottom: 4px;
+}
+
+.community-sidebar-item {
+  position: relative;
+}
+
+.community-sidebar-avatar {
+  border-radius: 50%;
+}
+
+.comm-initial-fallback,
+.rail-comm-initial {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--c-accent, #1db954);
+}
+
+.rail-community-thumb {
+  border-radius: 50%;
+}
+
+.comm-sidebar-pin-btn {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--c-text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.community-sidebar-item:hover .comm-sidebar-pin-btn,
+.comm-sidebar-pin-btn.pinned {
+  opacity: 1;
+}
+
+.comm-sidebar-pin-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--c-text-1);
+}
+
+.comm-sidebar-pin-btn.pinned {
+  color: var(--c-accent, #1db954);
+}
+
+.sidebar-empty-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin: 0 8px;
+  border-radius: var(--r-md);
+  color: var(--c-text-3);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-empty-hint:hover {
+  color: var(--c-text-1);
+  background: rgba(255, 255, 255, 0.05);
 }

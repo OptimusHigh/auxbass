@@ -115,6 +115,16 @@
           </a>
 
           <button
+            class="neu-btn-icon"
+            :class="{ active: uiStore.isCommunityPinned(community.id) }"
+            @click="togglePinSidebar"
+            :title="uiStore.isCommunityPinned(community.id) ? 'Открепить из сайдбара' : 'Закрепить в сайдбаре'"
+            aria-label="Закрепить в сайдбаре"
+          >
+            <Pin :size="16" />
+          </button>
+
+          <button
             v-if="community.is_owner"
             class="neu-btn-icon"
             :class="{ active: activeTab === 'manage' }"
@@ -873,10 +883,21 @@ const toggleFollow = async () => {
       community.value.is_following = true
       community.value.followers_count = res.data.followers_count
     }
+    window.dispatchEvent(new CustomEvent('community:changed'))
   } catch (e) {
     uiStore.toast.error('Ошибка', e.response?.data?.detail || 'Не удалось обновить подписку')
   } finally {
     followLoading.value = false
+  }
+}
+
+const togglePinSidebar = () => {
+  if (!community.value) return
+  const pinned = uiStore.togglePinCommunity(community.value.id)
+  if (pinned) {
+    uiStore.toast.success('Закреплено в сайдбаре', community.value.title)
+  } else {
+    uiStore.toast.info('Откреплено из сайдбара', community.value.title)
   }
 }
 
@@ -1041,6 +1062,7 @@ const uploadExportFiles = async () => {
     )
     activeTab.value = 'wall'
     await fetchPosts(1, false)
+    window.dispatchEvent(new CustomEvent('community:changed'))
     if (res.data.job?.status === 'running') {
       startImportPolling()
     }
@@ -1059,6 +1081,7 @@ const saveCommunitySettings = async () => {
     const oldSlug = community.value.slug
     community.value = res.data
     syncEditForm(res.data)
+    window.dispatchEvent(new CustomEvent('community:changed'))
     uiStore.toast.success('Настройки сохранены')
     if (res.data.slug !== oldSlug) {
       router.replace(`/c/${res.data.slug}`)

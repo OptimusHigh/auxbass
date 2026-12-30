@@ -126,6 +126,27 @@
       <!-- Divider -->
       <div class="rail-divider"></div>
 
+      <!-- Communities Mini Section (5 slots) -->
+      <div v-if="displayedCommunities.length > 0" class="rail-playlists rail-communities">
+        <div
+          v-for="comm in displayedCommunities"
+          :key="`rail-comm-${comm.id}`"
+          class="rail-playlist-thumb rail-community-thumb"
+          :class="{
+            active: $route.name === 'community-detail' && $route.params.slug === comm.slug,
+            'is-pinned': comm.isPinned
+          }"
+          @click="$router.push(`/c/${comm.slug}`)"
+          :title="comm.title + (comm.isPinned ? ' (Закреплено)' : '')"
+        >
+          <img v-if="comm.avatar_url" :src="getCoverUrl(comm.avatar_url, CoverSize.SMALL)" alt="" />
+          <span v-else class="rail-comm-initial">{{ comm.title?.charAt(0)?.toUpperCase() || '♪' }}</span>
+          <div v-if="comm.isPinned" class="rail-pin-dot" title="Закреплено"></div>
+        </div>
+      </div>
+
+      <div v-if="displayedCommunities.length > 0 && displayedPlaylists.length > 0" class="rail-divider"></div>
+
       <!-- Playlists Mini Section -->
       <div v-if="displayedPlaylists.length > 0" class="rail-playlists">
         <div 
@@ -269,7 +290,7 @@
           >
             <Music :size="15" />
             <span>Все треки</span>
-            <span v-if="libraryStore.total || libraryStore.tracks?.length" class="sub-count">{{ libraryStore.total || libraryStore.tracks.length }}</span>
+            <span v-if="libraryStore.total || libraryStore.tracks?.length" class="neu-count">{{ libraryStore.total || libraryStore.tracks.length }}</span>
           </div>
 
           <div
@@ -312,7 +333,7 @@
         >
           <Heart :size="20" :fill="isActive('/liked') ? 'currentColor' : 'none'" />
           <span>Любимые треки</span>
-          <span v-if="likedCount > 0" class="nav-count">{{ likedCount }}</span>
+          <span v-if="likedCount > 0" class="neu-count">{{ likedCount }}</span>
         </router-link>
 
         <router-link to="/friends" class="nav-item" :class="{ active: isActive('/friends') }">
@@ -346,8 +367,8 @@
           >
             <Radio :size="15" />
             <span>SoundCloud</span>
-            <span v-if="externalAccountsStore.scAccount?.likes_count" class="sub-count" title="Количество лайков">
-              {{ formatRailCount(externalAccountsStore.scAccount.likes_count) }}
+            <span v-if="externalAccountsStore.scAccount?.likes_count" class="neu-count" title="Количество лайков">
+              {{ externalAccountsStore.scAccount.likes_count }}
             </span>
           </div>
 
@@ -361,8 +382,8 @@
           >
             <Music :size="15" />
             <span>Яндекс Музыка</span>
-            <span v-if="externalAccountsStore.ymAccount?.likes_count" class="sub-count" title="Количество лайков">
-              {{ formatRailCount(externalAccountsStore.ymAccount.likes_count) }}
+            <span v-if="externalAccountsStore.ymAccount?.likes_count" class="neu-count" title="Количество лайков">
+              {{ externalAccountsStore.ymAccount.likes_count }}
             </span>
           </div>
 
@@ -377,7 +398,7 @@
           >
             <FileSpreadsheet :size="15" class="subitem-icon" />
             <span class="file-name-subitem">{{ formatImportFilename(file.filename) }}</span>
-            <span v-if="file.total_tracks" class="sub-count" title="Количество треков">{{ file.total_tracks }}</span>
+            <span v-if="file.total_tracks" class="neu-count" title="Количество треков">{{ file.total_tracks }}</span>
             <button 
               class="subitem-delete-btn"
               @click.stop="promptDeleteImportFile(file)"
@@ -390,11 +411,58 @@
         </div>
       </nav>
 
+      <!-- Communities Section (5 slots: pinned or recent by activity) -->
+      <div class="sidebar-section communities-section">
+        <div class="section-header clickable" @click="goToCommunities">
+          <span>Сообщества</span>
+          <span v-if="communitiesList.length" class="neu-count">{{ communitiesList.length }}</span>
+        </div>
+
+        <div v-if="displayedCommunities.length > 0" class="playlists-list communities-list">
+          <div
+            v-for="comm in displayedCommunities"
+            :key="`comm-${comm.id}`"
+            class="nav-item playlist-item community-sidebar-item"
+            :class="{
+              active: $route.name === 'community-detail' && $route.params.slug === comm.slug,
+              'is-pinned': comm.isPinned
+            }"
+            @click="$router.push(`/c/${comm.slug}`)"
+          >
+            <div class="playlist-cover community-sidebar-avatar">
+              <img v-if="comm.avatar_url" :src="getCoverUrl(comm.avatar_url, CoverSize.SMALL)" alt="" />
+              <span v-else class="comm-initial-fallback">{{ comm.title?.charAt(0)?.toUpperCase() || '♪' }}</span>
+            </div>
+            <div class="playlist-info">
+              <div class="playlist-name-row">
+                <span class="playlist-name" :title="comm.title">{{ comm.title }}</span>
+                <Pin v-if="comm.isPinned" class="playlist-pin-icon" :size="11" />
+              </div>
+              <span class="playlist-subtitle">
+                {{ getCommunitySubtitle(comm) }}
+              </span>
+            </div>
+            <button
+              class="comm-sidebar-pin-btn"
+              :class="{ pinned: comm.isPinned }"
+              @click.stop="handleTogglePinCommunity(comm)"
+              :title="comm.isPinned ? 'Открепить' : 'Закрепить в сайдбаре'"
+            >
+              <Pin :size="12" />
+            </button>
+          </div>
+        </div>
+        <div v-else class="sidebar-empty-hint" @click="goToCommunities">
+          <Radio :size="14" />
+          <span>Найти или подключить паблик</span>
+        </div>
+      </div>
+
       <!-- Playlists Section -->
       <div v-if="displayedPlaylists.length > 0" class="sidebar-section playlists-section">
         <div class="section-header clickable" @click="goToPersonalPlaylists">
           <span>Плейлисты</span>
-          <span class="section-count">{{ userPlaylists.length }}</span>
+          <span class="neu-count">{{ userPlaylists.length }}</span>
         </div>
 
         <div class="playlists-list">
@@ -504,6 +572,7 @@ import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
 import { useTasksStore } from '@/stores/tasks'
 import { useContextMenu } from '@/composables/useContextMenu'
+import { communitiesApi } from '@/api'
 import { getCoverUrl, CoverSize, getPlaylistCoverStyle } from '@/utils'
 import {
   FolderDown,
@@ -722,26 +791,20 @@ const isSettingsActive = computed(() => {
 const handleImportClick = (e) => {
   if (route.path === '/settings') {
     e.preventDefault()
-    const el = document.getElementById('import') || document.querySelector('.settings-view')
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
     if (route.hash !== '#import') {
       router.replace({ path: '/settings', hash: '#import' })
     }
+    window.dispatchEvent(new CustomEvent('settings:open-section', { detail: { target: 'import' } }))
   }
 }
 
 const handleSettingsClick = (e) => {
   if (route.path === '/settings') {
     e.preventDefault()
-    const el = document.getElementById('profile')
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
     if (route.hash !== '#profile') {
       router.replace({ path: '/settings', hash: '#profile' })
     }
+    window.dispatchEvent(new CustomEvent('settings:open-section', { detail: { target: 'profile' } }))
   }
 }
 
@@ -811,10 +874,90 @@ const openLastSpotifyImport = () => {
   tasksStore.openExportifyModal({ loadLastSaved: true })
 }
 
+// ─── Communities Sidebar Section (5 slots: pinned first, then latest by activity) ───
+const communitiesList = ref([])
+const COMMUNITY_SLOT_LIMIT = 5
+
+const loadSidebarCommunities = async () => {
+  try {
+    const res = await communitiesApi.list({ filter: 'all', per_page: 30 })
+    communitiesList.value = res.data?.items || []
+  } catch (_) {}
+}
+
+const displayedCommunities = computed(() => {
+  const all = communitiesList.value || []
+  if (!all.length) return []
+
+  const byId = new Map(all.map(c => [Number(c.id), c]))
+  const result = []
+  const seenIds = new Set()
+
+  // 1. Pinned communities (up to 5 slots)
+  const pinnedIds = uiStore.pinnedCommunityIds || []
+  for (const cid of pinnedIds) {
+    const numId = Number(cid)
+    const c = byId.get(numId)
+    if (c && !seenIds.has(numId)) {
+      result.push({ ...c, isPinned: true })
+      seenIds.add(numId)
+    }
+    if (result.length >= COMMUNITY_SLOT_LIMIT) break
+  }
+
+  // 2. Fill remaining slots with most recently active communities
+  if (result.length < COMMUNITY_SLOT_LIMIT) {
+    const remaining = all.filter(c => !seenIds.has(Number(c.id)))
+    remaining.sort((a, b) => {
+      const tsA = new Date(a.last_post_at || a.created_at || 0).getTime()
+      const tsB = new Date(b.last_post_at || b.created_at || 0).getTime()
+      return tsB - tsA
+    })
+    for (const c of remaining) {
+      result.push({ ...c, isPinned: false })
+      if (result.length >= COMMUNITY_SLOT_LIMIT) break
+    }
+  }
+
+  return result
+})
+
+const getCommunitySubtitle = (comm) => {
+  const countStr = comm.tracks_count > 0
+    ? formatTrackCount(comm.tracks_count)
+    : `${comm.posts_count || 0} постов`
+  if (comm.isPinned) {
+    return `Закреплено • ${countStr}`
+  }
+  if (comm.last_post_at) {
+    const d = new Date(comm.last_post_at.endsWith('Z') ? comm.last_post_at : `${comm.last_post_at}Z`)
+    const ts = d.getTime()
+    if (!Number.isNaN(ts)) {
+      return `${formatTimeAgo(ts)} • ${countStr}`
+    }
+  }
+  return countStr
+}
+
+const handleTogglePinCommunity = (comm) => {
+  const pinned = uiStore.togglePinCommunity(comm.id)
+  if (pinned) {
+    uiStore.toast?.success('Закреплено', `«${comm.title}» добавлен в сайдбар`)
+  } else {
+    uiStore.toast?.info('Откреплено', `«${comm.title}» откреплён`)
+  }
+}
+
+const goToCommunities = () => {
+  router.push('/friends?tab=communities')
+}
+
 onMounted(() => {
   window.addEventListener('playlist:changed', onPlaylistChanged)
+  window.addEventListener('community:changed', loadSidebarCommunities)
   window.addEventListener('cache-updated', updateCachedStats)
   updateCachedStats()
+  loadSidebarCommunities()
   if (!libraryStore.likedTracks?.length) {
     libraryStore.fetchLikedTracks()
   }
@@ -825,6 +968,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('playlist:changed', onPlaylistChanged)
+  window.removeEventListener('community:changed', loadSidebarCommunities)
   window.removeEventListener('cache-updated', updateCachedStats)
 })
 </script>

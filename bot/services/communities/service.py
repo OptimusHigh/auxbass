@@ -899,7 +899,7 @@ class CommunityService:
 
                                 await write_session.commit()
 
-                    if len(pending_delete_ids) >= 30:
+                    if len(pending_delete_ids) >= 10:
                         try:
                             await bot.delete_messages(
                                 chat_id=buffer_chat_id,

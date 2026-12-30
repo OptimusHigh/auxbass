@@ -257,6 +257,57 @@ export const useUIStore = defineStore('ui', () => {
     }
   }
 
+  // Pinned Communities (max 5 slots in left sidebar)
+  const PINNED_COMMUNITIES_KEY = 'tg_player_pinned_communities'
+  const loadPinnedCommunities = () => {
+    try {
+      const saved = localStorage.getItem(PINNED_COMMUNITIES_KEY)
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  }
+  const pinnedCommunityIds = ref(loadPinnedCommunities())
+
+  const savePinnedCommunities = () => {
+    try {
+      localStorage.setItem(PINNED_COMMUNITIES_KEY, JSON.stringify(pinnedCommunityIds.value))
+    } catch (_) {}
+  }
+
+  const isCommunityPinned = (communityId) => {
+    if (!communityId) return false
+    return pinnedCommunityIds.value.includes(Number(communityId))
+  }
+
+  const pinCommunity = (communityId) => {
+    const numId = Number(communityId)
+    if (!numId) return
+    if (!pinnedCommunityIds.value.includes(numId)) {
+      pinnedCommunityIds.value = [numId, ...pinnedCommunityIds.value].slice(0, 5)
+      savePinnedCommunities()
+    }
+  }
+
+  const unpinCommunity = (communityId) => {
+    const numId = Number(communityId)
+    if (!numId) return
+    pinnedCommunityIds.value = pinnedCommunityIds.value.filter(id => id !== numId)
+    savePinnedCommunities()
+  }
+
+  const togglePinCommunity = (communityId) => {
+    const numId = Number(communityId)
+    if (!numId) return false
+    if (isCommunityPinned(numId)) {
+      unpinCommunity(numId)
+      return false
+    } else {
+      pinCommunity(numId)
+      return true
+    }
+  }
+
   return {
     libraryTab,
     setLibraryTab,
@@ -269,6 +320,12 @@ export const useUIStore = defineStore('ui', () => {
     pinPlaylist,
     unpinPlaylist,
     togglePinPlaylist,
+    // Pinned Communities
+    pinnedCommunityIds,
+    isCommunityPinned,
+    pinCommunity,
+    unpinCommunity,
+    togglePinCommunity,
     // Left Sidebar state
     isSidebarCollapsed,
     isAutoCollapsed,

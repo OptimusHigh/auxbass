@@ -143,6 +143,8 @@ class _TelegramHtmlExportParser(HTMLParser):
 
         self._in_reply = False
         self._in_audio_block = False
+        self._audio_block_is_generic_file = False
+        self._audio_root_tag = "a"
         self._audio_depth = 0
         self._in_audio_title = False
         self._in_audio_status = False
@@ -206,27 +208,40 @@ class _TelegramHtmlExportParser(HTMLParser):
             if rm:
                 self._msg["reply_to_msg_id"] = int(rm.group(1) or rm.group(2))
 
-        if tag == "a":
-            href = attr_map.get("href", "")
-            if "photo_wrap" in cls_set:
+        started_audio_here = False
+        if tag in ("a", "div"):
+            href = attr_map.get("href", "") if tag == "a" else ""
+            if "photo_wrap" in cls_set or "media_photo" in cls_set:
                 self._msg["has_photo"] = True
             elif "video_file_wrap" in cls_set or "media_video" in cls_set:
                 self._msg["has_video"] = True
             elif "media_voice_message" in cls_set:
                 self._msg["has_voice"] = True
             elif "media_audio_file" in cls_set or (
-                "block_link" in cls_set and href.lower().endswith(_AUDIO_EXTS)
+                tag == "a" and "block_link" in cls_set and href.lower().endswith(_AUDIO_EXTS)
             ):
                 self._msg["has_audio"] = True
                 self._in_audio_block = True
+                self._audio_block_is_generic_file = False
+                self._audio_root_tag = tag
                 self._audio_depth = 1
                 self._audio_title_parts = []
                 self._audio_status_parts = []
+                started_audio_here = True
                 # Fallback title from filename
                 if "/" in href:
                     self._msg["audio_title"] = href.rsplit("/", 1)[-1]
+            elif "media_file" in cls_set and not self._in_audio_block:
+                # Document block: check if its title ends with an audio extension (.wav, .mp3, .flac, etc.)
+                self._in_audio_block = True
+                self._audio_block_is_generic_file = True
+                self._audio_root_tag = tag
+                self._audio_depth = 1
+                self._audio_title_parts = []
+                self._audio_status_parts = []
+                started_audio_here = True
 
-        if self._in_audio_block:
+        if self._in_audio_block and not started_audio_here:
             if tag == "div":
                 self._audio_depth += 1
                 if "title" in cls_set:
@@ -287,17 +302,24 @@ class _TelegramHtmlExportParser(HTMLParser):
                     self._in_audio_title = False
                     t = "".join(self._audio_title_parts).strip()
                     if t:
-                        self._msg["audio_title"] = t
+                        if self._audio_block_is_generic_file:
+                            if t.lower().endswith(_AUDIO_EXTS):
+                                self._msg["has_audio"] = True
+                                self._msg["audio_title"] = t
+                        else:
+                            self._msg["audio_title"] = t
                 elif self._in_audio_status:
                     self._in_audio_status = False
                     s = "".join(self._audio_status_parts).strip()
-                    if s:
+                    if s and (not self._audio_block_is_generic_file or self._msg["has_audio"]):
                         self._msg["audio_duration"] = s
                 self._audio_depth -= 1
                 if self._audio_depth <= 0:
                     self._in_audio_block = False
-            elif tag == "a":
+                    self._audio_block_is_generic_file = False
+            elif tag == "a" and self._audio_root_tag == "a":
                 self._in_audio_block = False
+                self._audio_block_is_generic_file = False
 
         if tag == "div":
             if self._in_reply:
