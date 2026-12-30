@@ -1951,6 +1951,13 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
+/* Hide cassette bay when deck switches to full-width narrow footer mode */
+@media (max-width: 1120px) {
+  .vfd-cassette-bay {
+    display: none;
+  }
+}
+
 /* ─── Container-Aware Responsive Breakpoints ─── */
 @container deck (max-width: 1080px) {
   .desktop-player {
@@ -1996,6 +2003,12 @@ onUnmounted(() => {
 
   .hw-matrix-btn {
     width: 42px;
+  }
+}
+
+@container deck (max-width: 920px) {
+  .vfd-cassette-bay {
+    display: none;
   }
 }
 
