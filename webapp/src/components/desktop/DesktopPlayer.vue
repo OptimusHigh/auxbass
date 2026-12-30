@@ -151,78 +151,82 @@
         </div>
       </div>
 
-      <!-- Full-Width Tactile Hardware Button Strip -->
-      <div class="deck-keys-grid" ref="eqGroupRef">
-        <button
-          class="hw-btn"
-          :class="{ active: shuffle }"
-          @click="playerStore.toggleShuffle()"
-          :title="shuffle ? 'Перемешивание: ВКЛ' : 'Перемешивание: ВЫКЛ'"
-          aria-label="Перемешать"
-        >
-          <Shuffle :size="14" />
-        </button>
+      <!-- Grouped Tactile Hardware Button Strip -->
+      <div class="deck-keys-row" ref="eqGroupRef">
+        <div class="transport-group">
+          <button
+            class="hw-btn hw-key"
+            :class="{ active: shuffle }"
+            @click="playerStore.toggleShuffle()"
+            :title="shuffle ? 'Перемешивание: ВКЛ' : 'Перемешивание: ВЫКЛ'"
+            aria-label="Перемешать"
+          >
+            <Shuffle :size="14" />
+          </button>
 
-        <button
-          class="hw-btn"
-          @click="playerStore.prev()"
-          title="Предыдущий трек"
-          aria-label="Предыдущий трек"
-        >
-          <SkipBack :size="15" fill="currentColor" />
-        </button>
+          <button
+            class="hw-btn hw-key"
+            @click="playerStore.prev()"
+            title="Предыдущий трек"
+            aria-label="Предыдущий трек"
+          >
+            <SkipBack :size="15" fill="currentColor" />
+          </button>
 
-        <button
-          class="hw-btn hw-play-btn"
-          :class="{ active: isPlaying }"
-          @click="playerStore.togglePlay()"
-          :title="isPlaying ? 'Пауза (Space)' : 'Воспроизведение (Space)'"
-          aria-label="Воспроизведение / Пауза"
-        >
-          <Pause v-if="isPlaying" :size="16" fill="currentColor" />
-          <Play v-else :size="16" fill="currentColor" class="play-offset" />
-        </button>
+          <button
+            class="hw-btn hw-play-btn"
+            :class="{ active: isPlaying }"
+            @click="playerStore.togglePlay()"
+            :title="isPlaying ? 'Пауза (Space)' : 'Воспроизведение (Space)'"
+            aria-label="Воспроизведение / Пауза"
+          >
+            <Pause v-if="isPlaying" :size="16" fill="currentColor" />
+            <Play v-else :size="16" fill="currentColor" class="play-offset" />
+          </button>
 
-        <button
-          class="hw-btn"
-          @click="playerStore.next()"
-          title="Следующий трек"
-          aria-label="Следующий трек"
-        >
-          <SkipForward :size="15" fill="currentColor" />
-        </button>
+          <button
+            class="hw-btn hw-key"
+            @click="playerStore.next()"
+            title="Следующий трек"
+            aria-label="Следующий трек"
+          >
+            <SkipForward :size="15" fill="currentColor" />
+          </button>
 
-        <button
-          class="hw-btn"
-          :class="{ active: repeat !== 'none' }"
-          @click="playerStore.toggleRepeat()"
-          :title="repeatTitle"
-          aria-label="Повтор"
-        >
-          <Repeat1 v-if="repeat === 'one'" :size="14" />
-          <Repeat v-else :size="14" />
-        </button>
+          <button
+            class="hw-btn hw-key"
+            :class="{ active: repeat !== 'none' }"
+            @click="playerStore.toggleRepeat()"
+            :title="repeatTitle"
+            aria-label="Повтор"
+          >
+            <Repeat1 v-if="repeat === 'one'" :size="14" />
+            <Repeat v-else :size="14" />
+          </button>
+        </div>
 
-        <button
-          class="hw-btn hw-labeled-btn"
-          :class="{ active: playerStore.enhancerEnabled }"
-          @click="toggleEnhancer"
-          @contextmenu.prevent.stop="showEqPopover = !showEqPopover"
-          :title="`Эквалайзер (ЛКМ: ${playerStore.enhancerEnabled ? 'выкл' : 'вкл'}, ПКМ: Bass/Treble)`"
-        >
-          <span class="hw-led-bar" :class="{ on: playerStore.enhancerEnabled }"></span>
-          <span>EQ</span>
-        </button>
+        <div class="dsp-group">
+          <button
+            class="hw-btn hw-labeled-btn"
+            :class="{ active: playerStore.enhancerEnabled }"
+            @click="toggleEnhancer"
+            @contextmenu.prevent.stop="showEqPopover = !showEqPopover"
+            :title="`Эквалайзер (ЛКМ: ${playerStore.enhancerEnabled ? 'выкл' : 'вкл'}, ПКМ: Bass/Treble)`"
+          >
+            <span class="hw-led-bar" :class="{ on: playerStore.enhancerEnabled }"></span>
+            <span>EQ</span>
+          </button>
 
-        <button
-          class="hw-btn hw-labeled-btn"
-          :class="{ active: isCompActive }"
-          @click="toggleCompressor"
-          :title="`Компрессор Auto Gain (${isCompActive ? 'включён' : 'выключен'})`"
-        >
-          <span class="hw-led-bar" :class="{ on: isCompActive }"></span>
-          <span>COMP</span>
-        </button>
+          <button
+            class="hw-btn hw-labeled-btn"
+            :class="{ active: isCompActive }"
+            @click="toggleCompressor"
+            :title="`Компрессор Auto Gain (${isCompActive ? 'включён' : 'выключен'})`"
+          >
+            <span class="hw-led-bar" :class="{ on: isCompActive }"></span>
+            <span>COMP</span>
+          </button>
+        </div>
 
         <!-- Compact Bass / Treble Popover (opens on RMB on EQ) -->
         <div v-if="showEqPopover" class="eq-popover" @click.stop @contextmenu.stop>
@@ -1442,14 +1446,31 @@ onUnmounted(() => {
   fill: #86EFAC;
 }
 
-/* ─── Full-Width Hardware Key Strip ─── */
-.deck-keys-grid {
+/* ─── Grouped Tactile Hardware Keys (Constrained Proportions) ─── */
+.deck-keys-row {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(52px, 1fr) minmax(52px, 1fr) minmax(72px, 1.45fr) minmax(52px, 1fr) minmax(52px, 1fr) minmax(56px, 1.1fr) minmax(56px, 1.1fr);
-  gap: 8px;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 18px;
   width: 100%;
+  min-width: 0;
+}
+
+.transport-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.dsp-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .hw-btn {
@@ -1468,6 +1489,13 @@ onUnmounted(() => {
   color: var(--c-text-2);
   cursor: pointer;
   transition: background 0.1s ease, color 0.1s ease, box-shadow 0.08s ease, transform 0.08s ease;
+}
+
+.hw-key {
+  flex: 1 1 56px;
+  min-width: 48px;
+  max-width: 68px;
+  width: 58px;
 }
 
 .hw-btn:hover {
@@ -1491,6 +1519,10 @@ onUnmounted(() => {
 }
 
 .hw-play-btn {
+  flex: 1.2 1 74px;
+  min-width: 62px;
+  max-width: 78px;
+  width: 74px;
   background: linear-gradient(180deg, #2EE66B 0%, #22C55E 48%, #16A34A 100%);
   color: #041208;
   border-color: rgba(0, 0, 0, 0.78);
@@ -1516,6 +1548,10 @@ onUnmounted(() => {
 }
 
 .hw-labeled-btn {
+  flex: 1 1 60px;
+  min-width: 50px;
+  max-width: 68px;
+  width: 62px;
   position: relative;
   flex-direction: column;
   gap: 2px;
@@ -1727,10 +1763,10 @@ onUnmounted(() => {
   opacity: 0.7;
 }
 
-/* ─── Responsive Breakpoints (<= 1199px & <= 920px) ─── */
-@media (max-width: 1199px) {
+/* ─── Container-Aware Responsive Breakpoints (adapts smoothly to sidebar collapse) ─── */
+@container workspace (max-width: 980px) {
   .desktop-player {
-    grid-template-columns: 196px minmax(0, 1fr) 244px;
+    grid-template-columns: 190px minmax(0, 1fr) 236px;
   }
 
   .deck-left {
@@ -1747,11 +1783,11 @@ onUnmounted(() => {
   }
 
   .vu-well {
-    width: 62px;
+    width: 60px;
   }
 
   .vu-footer {
-    width: 58px;
+    width: 56px;
   }
 
   .vfd-cassette-bay {
@@ -1760,19 +1796,33 @@ onUnmounted(() => {
   }
 
   .cassette-reel {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
 
-  .deck-keys-grid {
-    grid-template-columns: repeat(2, minmax(38px, 1fr)) minmax(54px, 1.35fr) repeat(2, minmax(38px, 1fr)) repeat(2, minmax(46px, 1.05fr));
-    gap: 6px;
+  .deck-keys-row {
+    gap: 10px;
+  }
+
+  .hw-key {
+    width: 48px;
+    min-width: 38px;
+  }
+
+  .hw-play-btn {
+    width: 60px;
+    min-width: 48px;
+  }
+
+  .hw-labeled-btn {
+    width: 52px;
+    min-width: 44px;
   }
 }
 
-@media (max-width: 920px) {
+@container workspace (max-width: 780px) {
   .desktop-player {
-    grid-template-columns: 110px minmax(0, 1fr) 180px;
+    grid-template-columns: 98px minmax(0, 1fr) 172px;
   }
 
   .vu-unit,
@@ -1782,11 +1832,27 @@ onUnmounted(() => {
 
   .deck-left {
     justify-content: center;
+    padding: 8px 10px;
   }
 
   .deck-mini-cover {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
+  }
+
+  .hw-key {
+    width: 40px;
+    min-width: 34px;
+  }
+
+  .hw-play-btn {
+    width: 50px;
+    min-width: 44px;
+  }
+
+  .hw-labeled-btn {
+    width: 44px;
+    min-width: 40px;
   }
 }
 

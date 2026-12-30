@@ -7,88 +7,106 @@
 
     <!-- Main content with router -->
     <template v-else>
-      <!-- Desktop Sidebar -->
+      <!-- Desktop Sidebar (Full 100vh height) -->
       <Sidebar v-if="isDesktop && authStore.isAuthenticated" />
 
-      <!-- Main Content Wrapper -->
-      <div class="main-content-wrapper">
-        <!-- Header for authenticated pages (mobile + desktop detail pages) -->
-        <PageHeader
-          v-if="showHeader"
-          :title="pageTitle"
-          :showBack="showBackButton"
-          :class="{ 'library-overview-header': route.name === 'library' && libraryTabId === 'overview' }"
-          @goBack="goBack"
-        >
-          <template v-if="route.name === 'library' && libraryTabId === 'overview'" #icon>
-            <component :is="libraryIcon" :size="20" />
-          </template>
-          <template #actions>
-            <button
-              v-if="route.name === 'library' && libraryTabId === 'overview' && !isDesktop"
-              class="header-action-btn"
-              @click="tasksStore.openImportModal()"
-              title="Импорт музыки из SoundCloud / Spotify"
-              aria-label="Импорт музыки"
+      <!-- Workspace Shell (Right of Sidebar: Top Workspace + Bottom Deck) -->
+      <div class="workspace-shell">
+        <!-- Top Workspace: Main Content + Right Now Playing Sidebar -->
+        <div class="workspace-top">
+          <!-- Main Content Wrapper -->
+          <div class="main-content-wrapper">
+            <!-- Header for authenticated pages (mobile + desktop detail pages) -->
+            <PageHeader
+              v-if="showHeader"
+              :title="pageTitle"
+              :showBack="showBackButton"
+              :class="{ 'library-overview-header': route.name === 'library' && libraryTabId === 'overview' }"
+              @goBack="goBack"
             >
-              <CloudDownload :size="18" />
-            </button>
-            <button
-              v-if="route.name === 'library' && libraryTabId === 'overview' && !isDesktop"
-              class="header-action-btn"
-              @click="openLibrarySearch"
-              title="Поиск по медиатеке"
-              aria-label="Поиск по медиатеке"
-            >
-              <Search :size="18" />
-            </button>
-            <button
-              v-if="authStore.user && !isDesktop"
-              class="header-profile-btn"
-              :class="{ 'has-active-imports': tasksStore.hasActiveImports }"
-              @click="showProfileMenu = true"
-              @contextmenu.prevent="showProfileMenu = true"
-              v-longpress="() => { showProfileMenu = true }"
-              :title="tasksStore.hasActiveImports ? `Импорт: ${tasksStore.overallProgress}% (открыть меню профиля)` : 'Меню профиля'"
-            >
-              <div class="header-avatar-badge" :class="{ 'importing': tasksStore.hasActiveImports }">
-                <img v-if="authStore.userAvatarUrl" :src="authStore.userAvatarUrl" class="header-avatar-img" />
-                <span v-else>{{ userInitials }}</span>
-                <div v-if="tasksStore.hasActiveImports" class="header-import-spinner-ring"></div>
-              </div>
-              <span v-if="tasksStore.hasActiveImports" class="header-import-pill">
-                {{ tasksStore.overallProgress }}%
-              </span>
-            </button>
-          </template>
-        </PageHeader>
+              <template v-if="route.name === 'library' && libraryTabId === 'overview'" #icon>
+                <component :is="libraryIcon" :size="20" />
+              </template>
+              <template #actions>
+                <button
+                  v-if="route.name === 'library' && libraryTabId === 'overview' && !isDesktop"
+                  class="header-action-btn"
+                  @click="tasksStore.openImportModal()"
+                  title="Импорт музыки из SoundCloud / Spotify"
+                  aria-label="Импорт музыки"
+                >
+                  <CloudDownload :size="18" />
+                </button>
+                <button
+                  v-if="route.name === 'library' && libraryTabId === 'overview' && !isDesktop"
+                  class="header-action-btn"
+                  @click="openLibrarySearch"
+                  title="Поиск по медиатеке"
+                  aria-label="Поиск по медиатеке"
+                >
+                  <Search :size="18" />
+                </button>
+                <button
+                  v-if="authStore.user && !isDesktop"
+                  class="header-profile-btn"
+                  :class="{ 'has-active-imports': tasksStore.hasActiveImports }"
+                  @click="showProfileMenu = true"
+                  @contextmenu.prevent="showProfileMenu = true"
+                  v-longpress="() => { showProfileMenu = true }"
+                  :title="tasksStore.hasActiveImports ? `Импорт: ${tasksStore.overallProgress}% (открыть меню профиля)` : 'Меню профиля'"
+                >
+                  <div class="header-avatar-badge" :class="{ 'importing': tasksStore.hasActiveImports }">
+                    <img v-if="authStore.userAvatarUrl" :src="authStore.userAvatarUrl" class="header-avatar-img" />
+                    <span v-else>{{ userInitials }}</span>
+                    <div v-if="tasksStore.hasActiveImports" class="header-import-spinner-ring"></div>
+                  </div>
+                  <span v-if="tasksStore.hasActiveImports" class="header-import-pill">
+                    {{ tasksStore.overallProgress }}%
+                  </span>
+                </button>
+              </template>
+            </PageHeader>
 
-        <!-- Router view -->
-        <main ref="scrollRef" class="main-content">
-          <!-- Pull-to-refresh indicator -->
-          <div
-            class="pull-to-refresh-indicator"
-            :class="{ 'ptr-spring': !isPulling && !isRefreshing }"
-            :style="{
-              transform: `translateY(${isRefreshing ? 60 : pullDistance}px)`,
-              opacity: (pullDistance > 0 || isRefreshing) ? 1 : 0
-            }"
-          >
-            <div class="ptr-spinner" :class="{ active: isRefreshing, ready: isPulling }">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-              </svg>
-            </div>
-            <span class="ptr-text">{{ isRefreshing ? 'Обновление…' : isPulling ? 'Отпустите' : 'Потяните вниз' }}</span>
+            <!-- Router view -->
+            <main ref="scrollRef" class="main-content">
+              <!-- Pull-to-refresh indicator -->
+              <div
+                class="pull-to-refresh-indicator"
+                :class="{ 'ptr-spring': !isPulling && !isRefreshing }"
+                :style="{
+                  transform: `translateY(${isRefreshing ? 60 : pullDistance}px)`,
+                  opacity: (pullDistance > 0 || isRefreshing) ? 1 : 0
+                }"
+              >
+                <div class="ptr-spinner" :class="{ active: isRefreshing, ready: isPulling }">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                  </svg>
+                </div>
+                <span class="ptr-text">{{ isRefreshing ? 'Обновление…' : isPulling ? 'Отпустите' : 'Потяните вниз' }}</span>
+              </div>
+
+              <router-view v-slot="{ Component }">
+                <keep-alive :include="['HomeView', 'LibraryView', 'LikedTracksView', 'FriendsView', 'SearchView']">
+                  <component :is="Component" />
+                </keep-alive>
+              </router-view>
+            </main>
           </div>
 
-          <router-view v-slot="{ Component }">
-            <keep-alive :include="['HomeView', 'LibraryView', 'LikedTracksView', 'FriendsView', 'SearchView']">
-              <component :is="Component" />
-            </keep-alive>
-          </router-view>
-        </main>
+          <!-- Desktop: Now Playing Sidebar -->
+          <NowPlayingSidebar 
+            v-if="isNowPlayingActive" 
+            @goToUser="handleGoToUser"
+            @expand="showFullPlayer = true"
+          />
+        </div>
 
+        <!-- Desktop: Bottom Hi-Fi Deck (spans center + right panels) -->
+        <DesktopPlayer 
+          v-if="isDesktop && playerStore.currentTrack && authStore.isAuthenticated"
+          @expand="showFullPlayer = true"
+        />
       </div>
 
       <!-- Mobile Footer (Player + Navigation) -->
@@ -109,19 +127,6 @@
         @toggle-shuffle="playerStore.toggleShuffle()"
         @toggle-repeat="playerStore.toggleRepeat()"
         @like="handleToggleLike"
-      />
-
-      <!-- Desktop: Now Playing Sidebar -->
-      <NowPlayingSidebar 
-        v-if="isNowPlayingActive" 
-        @goToUser="handleGoToUser"
-        @expand="showFullPlayer = true"
-      />
-
-      <!-- Desktop: Bottom Player -->
-      <DesktopPlayer 
-        v-if="isDesktop && playerStore.currentTrack && authStore.isAuthenticated"
-        @expand="showFullPlayer = true"
       />
 
       <!-- Full player modal - Desktop version -->
@@ -1133,21 +1138,27 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-/* Desktop Layout - CSS Grid */
+/* Shell wrappers (mobile pass-through) */
+.workspace-shell,
+.workspace-top {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Desktop Layout - Full-height Left Sidebar + Right Column (Workspace + Player Deck) */
 .app.desktop-layout {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(440px, 1fr);
-  grid-template-rows: 1fr auto;
-  grid-template-areas:
-    "sidebar main"
-    "player player";
+  display: flex;
+  flex-direction: row;
   height: 100%;
   min-height: 100%;
   max-height: 100%;
   width: 100%;
   overflow: hidden;
   position: relative;
-  transition: grid-template-columns 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Adaptive content tokens — cascade to child views */
   --content-padding: 24px;
@@ -1162,10 +1173,6 @@ onUnmounted(() => {
 }
 
 .app.desktop-layout.has-now-playing {
-  grid-template-columns: var(--sidebar-width) minmax(440px, 1fr) var(--now-playing-width);
-  grid-template-areas:
-    "sidebar main nowplaying"
-    "player player player";
   --content-padding: 16px;
   --content-max-width: 1200px;
   --card-min-width: 136px;
@@ -1179,39 +1186,53 @@ onUnmounted(() => {
   --quick-grid-cols: repeat(3, 1fr);
 }
 
-@media (max-width: 850px) {
-  .app.desktop-layout.has-now-playing {
-    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--now-playing-width);
-  }
-  .app.desktop-layout.has-now-playing .main-content-wrapper {
-    min-width: 0;
-  }
-}
-
 .app.desktop-layout :deep(.sidebar) {
-  grid-area: sidebar;
+  width: var(--sidebar-width);
+  flex-shrink: 0;
   height: 100%;
   min-height: 0;
   overflow: hidden;
   position: relative;
   z-index: 5;
+  transition: width 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app.desktop-layout .workspace-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: workspace;
+}
+
+.app.desktop-layout .workspace-top {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .app.desktop-layout .main-content-wrapper {
-  grid-area: main;
+  flex: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   height: 100%;
   min-height: 0;
-  min-width: 440px;
+  min-width: 0;
   background-color: var(--c-bg-0);
   position: relative;
   z-index: 1;
 }
 
 .app.desktop-layout :deep(.now-playing-sidebar) {
-  grid-area: nowplaying;
+  width: var(--now-playing-width);
+  flex-shrink: 0;
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -1220,13 +1241,9 @@ onUnmounted(() => {
 }
 
 .app.desktop-layout :deep(.desktop-player) {
-  grid-area: player;
   width: 100%;
   flex-shrink: 0;
-  position: sticky;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: 200;
 }
 
