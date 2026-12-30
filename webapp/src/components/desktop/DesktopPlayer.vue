@@ -1952,7 +1952,7 @@ onUnmounted(() => {
 }
 
 /* ─── Container-Aware Responsive Breakpoints ─── */
-@container workspace (max-width: 1080px) {
+@container deck (max-width: 1080px) {
   .desktop-player {
     grid-template-columns: 172px minmax(0, 1fr) 304px;
   }
@@ -1999,7 +1999,7 @@ onUnmounted(() => {
   }
 }
 
-@container workspace (max-width: 860px) {
+@container deck (max-width: 860px) {
   .desktop-player {
     grid-template-columns: 158px minmax(0, 1fr) 264px;
   }
@@ -2042,6 +2042,38 @@ onUnmounted(() => {
 
   .vu-footer {
     width: 36px;
+  }
+}
+
+@container deck (max-width: 720px) {
+  .desktop-player {
+    grid-template-columns: 146px minmax(0, 1fr) 232px;
+  }
+
+  .deck-left {
+    padding: 8px 10px;
+  }
+
+  .deck-right {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .vfd-frame {
+    margin: 10px 8px;
+  }
+
+  .volume-unit {
+    width: 76px;
+  }
+
+  .dsp-matrix {
+    width: 88px;
+    gap: 8px 4px;
+  }
+
+  .hw-matrix-btn {
+    width: 38px;
   }
 }
 

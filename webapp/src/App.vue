@@ -113,12 +113,14 @@
             <ChevronLeft :size="14" class="rail-chevron" />
           </button>
         </div>
+      </div>
 
-        <!-- Desktop: Bottom Hi-Fi Deck (spans center + right panels) -->
-        <DesktopPlayer 
-          v-if="isDesktop && playerStore.currentTrack && authStore.isAuthenticated"
-          @expand="showFullPlayer = true"
-        />
+      <!-- Desktop: Bottom Hi-Fi Deck (right column on wide screens, full-width footer on narrow screens) -->
+      <div
+        v-if="isDesktop && playerStore.currentTrack && authStore.isAuthenticated"
+        class="desktop-player-slot"
+      >
+        <DesktopPlayer @expand="showFullPlayer = true" />
       </div>
 
       <!-- Mobile Footer (Player + Navigation) -->
@@ -1161,10 +1163,11 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-/* Desktop Layout - Full-height Left Sidebar + Right Column (Workspace + Player Deck) */
+/* Desktop Layout - Grid: Left Sidebar + Workspace + Bottom Hi-Fi Deck */
 .app.desktop-layout {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
   min-height: 100%;
   max-height: 100%;
@@ -1199,8 +1202,9 @@ onUnmounted(() => {
 }
 
 .app.desktop-layout :deep(.sidebar) {
+  grid-column: 1;
+  grid-row: 1 / 3;
   width: var(--sidebar-width);
-  flex-shrink: 0;
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -1210,14 +1214,40 @@ onUnmounted(() => {
 }
 
 .app.desktop-layout .workspace-shell {
-  flex: 1;
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   height: 100%;
   overflow: hidden;
   container-type: inline-size;
   container-name: workspace;
+}
+
+.app.desktop-layout .desktop-player-slot {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  z-index: 200;
+  overflow: visible;
+  container-type: inline-size;
+  container-name: deck;
+}
+
+/* Narrow desktop (down to 768px): expand mini-player across full window width like a footer */
+@media (max-width: 1120px) {
+  .app.desktop-layout :deep(.sidebar) {
+    grid-row: 1;
+  }
+
+  .app.desktop-layout .desktop-player-slot {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 .app.desktop-layout .workspace-top {
