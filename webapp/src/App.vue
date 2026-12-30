@@ -1201,7 +1201,7 @@ onUnmounted(() => {
   --quick-grid-cols: repeat(3, 1fr);
 }
 
-.app.desktop-layout :deep(.sidebar) {
+.app.desktop-layout .sidebar {
   grid-column: 1;
   grid-row: 1 / 3;
   width: var(--sidebar-width);
@@ -1240,7 +1240,7 @@ onUnmounted(() => {
 
 /* Narrow desktop (down to 768px): expand mini-player across full window width like a footer */
 @media (max-width: 1120px) {
-  .app.desktop-layout :deep(.sidebar) {
+  .app.desktop-layout .sidebar {
     grid-row: 1;
   }
 
@@ -1272,7 +1272,7 @@ onUnmounted(() => {
   z-index: 1;
 }
 
-.app.desktop-layout :deep(.now-playing-sidebar) {
+.app.desktop-layout .now-playing-sidebar {
   width: var(--now-playing-width);
   flex-shrink: 0;
   height: 100%;
@@ -1316,7 +1316,7 @@ onUnmounted(() => {
   background: var(--c-bg-3);
 }
 
-.app.desktop-layout :deep(.desktop-player) {
+.app.desktop-layout .desktop-player {
   width: 100%;
   height: var(--desktop-player-height, 124px);
   flex-shrink: 0;

@@ -390,7 +390,7 @@ const formatTime = (seconds) => {
   return `${mins}:${secs.toString().padStart(2, '0')}`
 }
 
-const vfdTimeText = computed(() => `${formatTime(progress.value)}|${formatTime(duration.value)}`)
+const vfdTimeText = computed(() => `${formatTime(progress.value)} | ${formatTime(duration.value)}`)
 
 // DSP Controls (EQ & COMP)
 const showEqPopover = ref(false)
