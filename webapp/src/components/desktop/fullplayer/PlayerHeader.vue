@@ -91,8 +91,8 @@ const contextTitle = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 24px;
-  background: var(--chassis-bg, linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%));
-  border-bottom: 2px solid var(--c-bg-0, #0A0D0B);
+  background: var(--chassis-bg, linear-gradient(180deg, #2A2A2A 0%, #1D1D1D 48%, #141414 100%));
+  border-bottom: 2px solid var(--c-bg-0, #0C0C0C);
   box-shadow: 
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 4px 12px rgba(0, 0, 0, 0.6);
@@ -184,7 +184,7 @@ const contextTitle = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
   border-radius: var(--r-xs);
   border: var(--border-subtle);
   max-width: 260px;
@@ -250,7 +250,7 @@ const contextTitle = computed(() => {
   width: 5px;
   height: 10px;
   border-radius: 1px;
-  background: var(--c-bg-3, #1E2521);
+  background: var(--c-bg-3, #242424);
   transition: all 0.1s ease;
 }
 
@@ -300,7 +300,7 @@ const contextTitle = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  background: var(--rubber-bg, linear-gradient(180deg, #2E2E2E 0%, #1F1F1F 100%));
   border: 1px solid rgba(0, 0, 0, 0.85);
   border-radius: var(--r-xs);
   color: var(--c-text-2);
@@ -312,7 +312,7 @@ const contextTitle = computed(() => {
 }
 
 .power-btn:hover {
-  background: linear-gradient(180deg, #2F3632 0%, #1E2521 100%);
+  background: linear-gradient(180deg, #363636 0%, #242424 100%);
   color: var(--c-text-1);
   border-color: rgba(255, 255, 255, 0.14);
 }

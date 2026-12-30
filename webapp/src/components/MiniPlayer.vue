@@ -364,7 +364,7 @@ const formatTime = (seconds) => {
   align-items: center;
   margin: 4px 10px 6px;
   padding: 6px;
-  background: var(--chassis-bg, linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%));
+  background: var(--chassis-bg, linear-gradient(180deg, #2A2A2A 0%, #1D1D1D 48%, #141414 100%));
   border-radius: var(--r-xl);
   cursor: pointer;
   overflow: visible;

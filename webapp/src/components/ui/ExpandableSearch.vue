@@ -199,16 +199,16 @@ defineExpose({
 
 .search-trigger-btn:active {
   transform: scale(0.95);
-  background: var(--c-bg-1, #121513);
+  background: var(--c-bg-1, #131313);
 }
 
 .search-trigger-icon {
-  color: var(--c-text-2, #A3ACA7);
+  color: var(--c-text-2, #A1A1AA);
   transition: color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .search-trigger-btn:hover .search-trigger-icon {
-  color: var(--c-text-1, #F3F5F4);
+  color: var(--c-text-1, #F4F4F5);
 }
 
 /* Expanded Search Input Box */
@@ -219,7 +219,7 @@ defineExpose({
   width: 100%;
   height: 36px;
   padding: 0 8px 0 10px;
-  background: var(--c-bg-1, #121513);
+  background: var(--c-bg-1, #131313);
   border: var(--border-subtle, 1px solid rgba(255, 255, 255, 0.06));
   border-radius: var(--r-sm, 6px);
   transition: border-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));

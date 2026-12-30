@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-modal, 1200);
-  background: rgba(5, 8, 6, 0.92);
+  background: rgba(6, 6, 6, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   display: flex;
@@ -32,13 +32,13 @@
   height: 86vh;
   min-height: 600px;
   max-height: 820px;
-  background: var(--c-bg-1, #101412);
+  background: var(--c-bg-1, #131313);
   border-radius: 16px;
-  border: 2px solid var(--c-bg-3, #1E2521);
+  border: 2px solid var(--c-bg-3, #242424);
   box-shadow: 
     0 32px 80px rgba(0, 0, 0, 0.95),
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px var(--c-bg-0, #0A0D0B);
+    0 0 0 1px var(--c-bg-0, #0C0C0C);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -50,8 +50,8 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle, #3B443F 0%, #181C1A 80%);
-  border: 1px solid var(--c-bg-0, #0A0D0B);
+  background: radial-gradient(circle, #484848 0%, #1C1C1C 80%);
+  border: 1px solid var(--c-bg-0, #0C0C0C);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
@@ -63,7 +63,7 @@
 .hex-slot {
   width: 6px;
   height: 2px;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
 }
 
 .chassis-bolt.tl { top: 6px; left: 6px; }
@@ -78,7 +78,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
 }
 
 /* LEFT: DECK A (STRICTLY NO SCROLLBARS, FIT 100%) */
@@ -88,9 +88,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border-right: 2px solid #060807;
+  border-right: 2px solid #080808;
   box-shadow: 2px 0 0 rgba(255, 255, 255, 0.04);
-  background: linear-gradient(180deg, #151A17 0%, #0D110F 100%);
+  background: linear-gradient(180deg, #171717 0%, #0E0E0E 100%);
   overflow: hidden; /* ABSOLUTELY NO SCROLLBAR */
   height: 100%;
 }
@@ -99,7 +99,7 @@
 .deck-b-section {
   display: flex;
   flex-direction: column;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
   padding: 14px 18px;
   min-height: 0;
   overflow: hidden;
@@ -140,17 +140,17 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--c-bg-4, #262E29);
+  background: var(--c-bg-4, #2E2E2E);
   transition: all 0.15s ease;
 }
 
 .channel-btn:hover {
   color: var(--c-text-1);
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
 }
 
 .channel-btn.active {
-  background: var(--c-bg-3, #1E2521);
+  background: var(--c-bg-3, #242424);
   color: var(--c-text-1);
   border-color: rgba(34, 197, 94, 0.28);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -180,7 +180,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--c-bg-1, #101412);
+  background: var(--c-bg-1, #131313);
   border-radius: var(--r-xs);
   border: var(--border-subtle);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9);

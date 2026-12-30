@@ -299,7 +299,7 @@ const formatTime = (seconds) => {
   position: relative;
   flex: 1;
   height: 8px;
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
   border-radius: 2px;
   cursor: pointer;
   overflow: hidden;
@@ -352,7 +352,7 @@ const formatTime = (seconds) => {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  background: var(--c-bg-1, #101412);
+  background: var(--c-bg-1, #131313);
   border-radius: var(--r-sm);
   border: var(--border-subtle);
   box-shadow: 
@@ -368,7 +368,7 @@ const formatTime = (seconds) => {
   gap: 3px;
   width: 48px;
   height: 48px;
-  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  background: var(--rubber-bg, linear-gradient(180deg, #2E2E2E 0%, #1F1F1F 100%));
   border: 1px solid rgba(0, 0, 0, 0.85);
   border-radius: var(--r-xs);
   color: var(--c-text-2);
@@ -380,7 +380,7 @@ const formatTime = (seconds) => {
 }
 
 .dj-tactile-btn:hover {
-  background: linear-gradient(180deg, #2F3632 0%, #1E2521 100%);
+  background: linear-gradient(180deg, #363636 0%, #242424 100%);
   color: var(--c-text-1);
 }
 
@@ -432,7 +432,7 @@ const formatTime = (seconds) => {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid var(--c-bg-4, #262E29);
+  border: 2px solid var(--c-bg-4, #2E2E2E);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
   transition: all 0.2s ease;
 }
@@ -448,7 +448,7 @@ const formatTime = (seconds) => {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  background: var(--rubber-bg, linear-gradient(180deg, #2E2E2E 0%, #1F1F1F 100%));
   border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
@@ -475,7 +475,7 @@ const formatTime = (seconds) => {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 12px;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
   border-radius: var(--r-sm);
   border: var(--border-subtle);
 }
@@ -492,7 +492,7 @@ const formatTime = (seconds) => {
   height: 26px;
   border-radius: var(--r-xs);
   border: var(--border-subtle);
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
   color: var(--c-text-2);
   display: flex;
   align-items: center;
@@ -532,7 +532,7 @@ const formatTime = (seconds) => {
   position: relative;
   width: 100%;
   height: 6px;
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
   border-radius: 2px;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
   display: flex;
@@ -555,7 +555,7 @@ const formatTime = (seconds) => {
   transform: translate(-50%, -50%);
   width: 14px;
   height: 18px;
-  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  background: var(--rubber-bg, linear-gradient(180deg, #2E2E2E 0%, #1F1F1F 100%));
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 2px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
@@ -603,7 +603,7 @@ const formatTime = (seconds) => {
   height: 28px;
   border-radius: var(--r-xs);
   border: var(--border-subtle);
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
   color: var(--c-text-3);
   display: flex;
   align-items: center;

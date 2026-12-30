@@ -73,7 +73,7 @@
 
 .tab-item.active {
   color: var(--c-accent-bright);
-  background: linear-gradient(180deg, #262C29 0%, #181C1A 100%);
+  background: var(--rubber-bg, linear-gradient(180deg, #2E2E2E 0%, #1F1F1F 100%));
   box-shadow: 
     0 3px 6px rgba(0, 0, 0, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.12),

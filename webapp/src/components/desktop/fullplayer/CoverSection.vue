@@ -90,8 +90,8 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 250px;
   height: 250px;
   border-radius: 50%;
-  background: radial-gradient(circle, #181D1A 0%, #0A0D0B 80%);
-  border: 3px solid var(--c-bg-3, #1E2521);
+  background: radial-gradient(circle, #1B1B1B 0%, #0C0C0C 80%);
+  border: 3px solid var(--c-bg-3, #242424);
   box-shadow: 
     0 12px 28px rgba(0, 0, 0, 0.8),
     inset 0 2px 6px rgba(0, 0, 0, 0.9);
@@ -136,7 +136,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 228px;
   height: 228px;
   border-radius: 50%;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
   box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
   display: flex;
   align-items: center;
@@ -157,7 +157,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 4px dashed #343C37;
+  border: 4px dashed #383838;
   opacity: 0.8;
   pointer-events: none;
 }
@@ -168,7 +168,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 212px;
   height: 212px;
   border-radius: 50%;
-  background: radial-gradient(circle, #222824 0%, #101412 60%, #0A0D0B 100%);
+  background: radial-gradient(circle, #242424 0%, #131313 60%, #0C0C0C 100%);
   box-shadow: 
     0 4px 12px rgba(0, 0, 0, 0.7),
     inset 0 0 16px rgba(0, 0, 0, 0.8);
@@ -195,7 +195,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 104px;
   height: 104px;
   border-radius: 50%;
-  border: 2px solid var(--c-bg-4, #262E29);
+  border: 2px solid var(--c-bg-4, #2E2E2E);
   box-shadow: 0 0 14px rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;

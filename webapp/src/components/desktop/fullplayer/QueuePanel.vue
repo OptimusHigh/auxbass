@@ -202,14 +202,14 @@ const formatTime = (seconds) => {
   gap: 10px;
   padding: 6px 10px;
   border-radius: var(--r-xs);
-  background: var(--c-bg-2, #171C19);
+  background: var(--c-bg-2, #1B1B1B);
   border: var(--border-subtle);
   cursor: pointer;
   transition: all 0.12s ease;
 }
 
 .crate-row:hover {
-  background: var(--c-bg-3, #1E2521);
+  background: var(--c-bg-3, #242424);
   border-color: rgba(255, 255, 255, 0.10);
 }
 
@@ -273,7 +273,7 @@ const formatTime = (seconds) => {
   height: 32px;
   border-radius: 3px;
   overflow: hidden;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +331,7 @@ const formatTime = (seconds) => {
   color: var(--c-text-3);
   padding: 1px 4px;
   border-radius: 2px;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
 }
 
 .row-time {

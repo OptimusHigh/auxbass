@@ -1130,7 +1130,7 @@ onUnmounted(() => {
    ═══════════════════════════════════════════════════════════════════════════ */
 .desktop-player {
   height: var(--desktop-player-height, 124px);
-  background: var(--chassis-bg, linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%));
+  background: var(--chassis-bg, linear-gradient(180deg, #2A2A2A 0%, #1D1D1D 48%, #141414 100%));
   border-top: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -1164,7 +1164,7 @@ onUnmounted(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #444B47 0%, #1C201E 75%);
+  background: radial-gradient(circle at 30% 30%, #484848 0%, #1C1C1C 75%);
   border: 0.5px solid rgba(0, 0, 0, 0.85);
   box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.15);
   opacity: 0.45;
@@ -1219,7 +1219,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  background: var(--rubber-bg, linear-gradient(180deg, #2E2E2E 0%, #1F1F1F 100%));
   border: 1px solid rgba(0, 0, 0, 0.82);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -1230,13 +1230,13 @@ onUnmounted(() => {
 }
 
 .hw-btn:hover {
-  background: linear-gradient(180deg, #2F3632 0%, #1E2521 100%);
+  background: linear-gradient(180deg, #363636 0%, #242424 100%);
   color: var(--c-text-1);
 }
 
 .hw-btn:active {
   transform: scale(0.95);
-  background: var(--rubber-pressed, linear-gradient(180deg, #161A18 0%, #101412 100%));
+  background: var(--rubber-pressed, #161616);
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
 }
 
@@ -1322,7 +1322,7 @@ onUnmounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #2B322E 0%, #181C1A 75%);
+  background: radial-gradient(circle at 35% 30%, #2C2C2C 0%, #181818 75%);
   border: 1px solid rgba(0, 0, 0, 0.85);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -1330,7 +1330,7 @@ onUnmounted(() => {
 }
 
 .hw-round-btn:hover {
-  background: radial-gradient(circle at 35% 30%, #343D38 0%, #1E2521 75%);
+  background: radial-gradient(circle at 35% 30%, #363636 0%, #202020 75%);
 }
 
 .hw-round-btn:active {
@@ -1343,7 +1343,7 @@ onUnmounted(() => {
   height: 60px;
   border-radius: 50%;
   padding: 3px;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow:
     inset 0 3px 8px rgba(0, 0, 0, 0.95),
@@ -1357,7 +1357,7 @@ onUnmounted(() => {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #26332B 0%, #141C17 70%, #0A0D0B 100%);
+  background: radial-gradient(circle at 35% 28%, #2C2C2C 0%, #1A1A1A 70%, #111111 100%);
   border: 2px solid var(--c-accent-bright, #00E676);
   color: var(--c-accent-bright, #00E676);
   cursor: pointer;
@@ -1372,7 +1372,7 @@ onUnmounted(() => {
 }
 
 .hw-play-circle:hover {
-  background: radial-gradient(circle at 35% 28%, #2F4035 0%, #18231C 70%, #0E1410 100%);
+  background: radial-gradient(circle at 35% 28%, #343434 0%, #202020 70%, #141414 100%);
   box-shadow:
     0 0 22px rgba(0, 230, 118, 0.62),
     inset 0 1px 2px rgba(255, 255, 255, 0.22),
@@ -1387,9 +1387,9 @@ onUnmounted(() => {
 }
 
 .hw-play-circle.active {
-  background: radial-gradient(circle at 35% 28%, #1E462B 0%, #122719 72%, #09160E 100%);
+  background: radial-gradient(circle at 35% 28%, #262626 0%, #161616 72%, #0E0E0E 100%);
   box-shadow:
-    0 0 20px rgba(0, 230, 118, 0.55),
+    0 0 22px rgba(0, 230, 118, 0.6),
     inset 0 0 14px rgba(0, 230, 118, 0.28);
 }
 
@@ -1487,7 +1487,7 @@ onUnmounted(() => {
   top: 0;
   bottom: 0;
   width: 1.5px;
-  background: var(--c-text-1, #F3F5F4);
+  background: var(--c-text-1, #F4F4F5);
   pointer-events: none;
   transform: translateX(-50%);
   box-shadow: 0 0 6px rgba(0, 230, 118, 0.85);
@@ -1504,7 +1504,7 @@ onUnmounted(() => {
   font-size: 9.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--c-text-1, #F3F5F4);
+  color: var(--c-text-1, #F4F4F5);
   background: rgba(5, 10, 7, 0.92);
   border: 1px solid var(--c-accent);
   border-radius: 3px;
@@ -1695,11 +1695,11 @@ onUnmounted(() => {
   border-radius: 50%;
   background: conic-gradient(
     from 180deg,
-    #2B322E 0deg,
-    #181C1A 90deg,
-    #2F3632 180deg,
-    #121513 270deg,
-    #2B322E 360deg
+    #2C2C2C 0deg,
+    #181818 90deg,
+    #303030 180deg,
+    #141414 270deg,
+    #2C2C2C 360deg
   );
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -1714,7 +1714,7 @@ onUnmounted(() => {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #363E39 0%, #181C1A 68%, #101412 100%);
+  background: radial-gradient(circle at 32% 28%, #383838 0%, #1D1D1D 68%, #121212 100%);
   border: 1px solid rgba(0, 0, 0, 0.85);
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.18),
@@ -1875,7 +1875,7 @@ onUnmounted(() => {
   width: 14px;
   height: 3.5px;
   border-radius: 2px;
-  background: var(--c-bg-4, #262E29);
+  background: var(--c-bg-4, #2E2E2E);
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.75);
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1901,7 +1901,7 @@ onUnmounted(() => {
   right: 0;
   width: 220px;
   padding: 12px;
-  background: var(--c-bg-1, #101412);
+  background: var(--c-bg-1, #131313);
   border: var(--border-hover, 1px solid rgba(255, 255, 255, 0.10));
   border-radius: 8px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
@@ -1958,7 +1958,7 @@ onUnmounted(() => {
   width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: var(--c-bg-0, #0A0D0B);
+  background: var(--c-bg-0, #0C0C0C);
   border: 1px solid rgba(255, 255, 255, 0.08);
   outline: none;
   cursor: pointer;
