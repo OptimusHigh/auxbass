@@ -22,7 +22,6 @@ from api.schemas.common import TelegramUser
 from api.utils.bot_helpers import get_bot
 from api.utils.responses import build_track_search_filter, streamable_track_filter, track_to_response
 from bot.services.communities.service import community_service, slugify_community
-from shared.config import is_admin
 from shared.database import get_db
 from shared.models import (
     Album,
@@ -70,13 +69,13 @@ async def _resolve_community(db: AsyncSession, slug_or_id: str) -> Community:
 
 
 def _check_community_access(comm: Community, user_id: int) -> None:
-    if not comm.is_public and comm.owner_id != user_id and not is_admin(user_id):
+    if not comm.is_public and comm.owner_id != user_id:
         raise HTTPException(status_code=403, detail="Это приватное сообщество")
 
 
 def _check_community_admin(comm: Community, user_id: int) -> None:
-    if comm.owner_id != user_id and not is_admin(user_id):
-        raise HTTPException(status_code=403, detail="Только администратор паблика может выполнять это действие")
+    if comm.owner_id != user_id:
+        raise HTTPException(status_code=403, detail="Только владелец паблика может выполнять это действие")
 
 
 _RESERVED_SLUGS = {"feed", "posts", "all", "following", "mine"}
@@ -207,7 +206,7 @@ def _serialize_community(
         "avatar_url": avatar_url,
         "cover_url": cover_url,
         "owner_id": comm.owner_id,
-        "is_owner": comm.owner_id == viewer_id or is_admin(viewer_id),
+        "is_owner": comm.owner_id == viewer_id,
         "is_public": comm.is_public,
         "is_active": comm.is_active,
         "is_following": is_following,

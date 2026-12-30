@@ -22,7 +22,7 @@ from aiogram.types import Message
 from sqlalchemy import select, update
 from sqlalchemy.orm import selectinload
 
-from shared.config import get_settings, is_admin
+from shared.config import get_settings
 from shared.database import get_session
 from shared.models import (
     Community,
@@ -229,13 +229,12 @@ class CommunityService:
         except Exception as e:
             return None, f"У бота нет доступа к каналу: {e}"
 
-        if not is_admin(user_id):
-            try:
-                user_member = await bot.get_chat_member(channel_id, user_id)
-                if user_member.status not in ("administrator", "creator"):
-                    return None, "Подключить канал может только его администратор."
-            except Exception as e:
-                return None, f"Не удалось проверить ваши права администратора: {e}"
+        try:
+            user_member = await bot.get_chat_member(channel_id, user_id)
+            if user_member.status not in ("administrator", "creator"):
+                return None, "Подключить канал может только его администратор."
+        except Exception as e:
+            return None, f"Не удалось проверить ваши права администратора: {e}"
 
         avatar_file_id = None
         if getattr(chat, "photo", None):
