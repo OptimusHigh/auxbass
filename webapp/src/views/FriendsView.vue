@@ -178,6 +178,14 @@
               :class="{ active: communityFilter === 'mine' }"
               @click="communityFilter = 'mine'; loadCommunities()"
             >Мои</button>
+            <button
+              class="comm-pill comm-connect-pill"
+              @click="showConnectCommunityModal = true"
+              title="Как подключить свой Telegram-канал как паблик"
+            >
+              <Plus :size="13" />
+              <span>Подключить</span>
+            </button>
           </div>
         </div>
 
@@ -190,7 +198,11 @@
             <Radio :size="48" />
           </div>
           <h3>Пабликов пока нет</h3>
-          <p>Добавьте бота администратором в музыкальный Telegram-канал и нажмите «Подключить как паблик», чтобы создать страницу сообщества.</p>
+          <p>Превратите свой Telegram-канал в страницу автора или музыкальный паблик со стеной и аудиотекой.</p>
+          <button class="setup-btn" @click="showConnectCommunityModal = true">
+            <Plus :size="15" />
+            <span>Подключить канал</span>
+          </button>
         </div>
 
         <div v-else class="communities-grid">
@@ -531,6 +543,50 @@
         </button>
       </div>
     </div>
+
+    <!-- How to connect a Community modal -->
+    <Teleport to="body">
+      <div v-if="showConnectCommunityModal" class="comm-modal-overlay" @click.self="showConnectCommunityModal = false">
+        <div class="comm-modal-card">
+          <div class="comm-modal-head">
+            <div class="comm-modal-title">
+              <Radio :size="18" class="comm-modal-icon" />
+              <h3>Подключить канал как паблик</h3>
+            </div>
+            <button class="comm-modal-close" @click="showConnectCommunityModal = false" aria-label="Закрыть">
+              <X :size="16" />
+            </button>
+          </div>
+
+          <ol class="comm-connect-steps">
+            <li>
+              <strong>Добавьте бота администратором</strong> в ваш музыкальный Telegram-канал
+              <span v-if="authStore.botUsername"> (<code>@{{ authStore.botUsername }}</code>)</span>.
+            </li>
+            <li>
+              <strong>Подтвердите в боте:</strong> нажмите «🏛 Паблик / Сообщество» в сообщении от бота, или откройте в боте раздел <b>«🏛 Паблики»</b> (<code>/communities</code>) и перешлите туда любой пост из канала.
+            </li>
+            <li>
+              <strong>Загрузите старую историю:</strong> на открывшейся странице паблика перейдите во вкладку <b>«Управление»</b> и загрузите <code>messages.html</code> из экспорта Telegram Desktop.
+            </li>
+          </ol>
+
+          <div class="comm-modal-actions">
+            <a
+              v-if="authStore.botUsername"
+              :href="`https://t.me/${authStore.botUsername}?start=communities`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="setup-btn comm-modal-cta"
+            >
+              <span>Открыть бота @{{ authStore.botUsername }}</span>
+              <ChevronRight :size="15" />
+            </a>
+            <button class="neu-btn-secondary" @click="showConnectCommunityModal = false">Понятно</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -556,7 +612,8 @@ import {
   ArrowUpDown,
   X,
   UserCheck,
-  Radio
+  Radio,
+  Plus
 } from 'lucide-vue-next'
 
 const router = useRouter()
@@ -806,6 +863,7 @@ const communities = ref([])
 const loadingCommunities = ref(false)
 const communityFilter = ref('all')
 const communitySearch = ref('')
+const showConnectCommunityModal = ref(false)
 let commSearchTimer = null
 
 const loadCommunities = async () => {
@@ -1664,5 +1722,103 @@ const handleResetState = (event) => {
 
 .prompt-actions-row .setup-btn {
   margin-top: 0;
+}
+
+.comm-connect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c-accent-light);
+  border-color: rgba(29, 185, 84, 0.25);
+}
+
+.comm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 1200);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.comm-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--c-bg-2);
+  border-radius: var(--r-lg);
+  border: var(--border-neu);
+  box-shadow: 10px 10px 24px var(--sh-dark), -6px -6px 14px var(--sh-light);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.comm-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.comm-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.comm-modal-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-text-1);
+}
+
+.comm-modal-icon {
+  color: var(--c-accent);
+}
+
+.comm-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: var(--border-neu);
+  background: var(--c-bg-3);
+  color: var(--c-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.comm-connect-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+
+.comm-connect-steps strong,
+.comm-connect-steps b {
+  color: var(--c-text-1);
+}
+
+.comm-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.comm-modal-cta {
+  margin-top: 0;
+  text-decoration: none;
 }
 </style>

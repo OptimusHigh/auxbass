@@ -35,6 +35,7 @@ def get_main_menu_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="🌐 Вход в браузере", callback_data="lib:login"),
         ],
         [
+            InlineKeyboardButton(text="🏛 Паблики", callback_data="menu:communities"),
             InlineKeyboardButton(text="📊 Статистика", callback_data="menu:stats"),
         ],
     ])

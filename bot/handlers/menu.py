@@ -195,6 +195,10 @@ async def cmd_start(message: Message, state: FSMContext, command: CommandObject 
         if args in ("login", "code", "web"):
             await _send_browser_login_code(message, user)
             return
+        if args == "communities":
+            from bot.handlers.community_posts import show_communities_menu
+            await show_communities_menu(message, user.id)
+            return
         if args == "open_player":
             await message.answer(
                 f"🎵 <b>{settings.display_name}</b> — твоя персональная музыкальная библиотека.\n\n"
