@@ -1242,9 +1242,11 @@ onUnmounted(() => {
 
 .app.desktop-layout :deep(.desktop-player) {
   width: 100%;
+  height: var(--desktop-player-height, 124px);
   flex-shrink: 0;
   position: relative;
   z-index: 200;
+  overflow: visible;
 }
 
 /* Mobile layout wrapper */

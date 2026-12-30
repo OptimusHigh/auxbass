@@ -4,94 +4,122 @@
     :class="{ playing: isPlaying }"
     @contextmenu.prevent="openMenu('track', track, 'player', $event)"
   >
-    <!-- MODULE 1 (LEFT): Rotary Volume Knob + High 4-Column VU Meter -->
+    <!-- 4 Corner Chassis Screws -->
+    <span class="chassis-screw screw-tl" aria-hidden="true"></span>
+    <span class="chassis-screw screw-tr" aria-hidden="true"></span>
+    <span class="chassis-screw screw-bl" aria-hidden="true"></span>
+    <span class="chassis-screw screw-br" aria-hidden="true"></span>
+
+    <!-- MODULE 1 (LEFT): Track Meta + Transport Deck (300px) -->
     <div class="deck-module deck-left">
-      <div class="volume-unit">
-        <span class="module-caption">VOLUME</span>
-        <div
-          class="volume-knob"
-          :class="{ adjusting: isAdjustingVolume }"
-          @mousedown.left="startVolumeAdjust"
-          @wheel.prevent="handleVolumeWheel"
-          :style="{ '--rotation': volumeRotation + 'deg' }"
-          :title="`Громкость: ${Math.round(volume * 100)}% (колёсико или перетаскивание)`"
-        >
-          <svg class="volume-arc-svg" viewBox="0 0 80 80">
-            <circle class="volume-arc-bg" cx="40" cy="40" r="36" fill="none" />
-            <circle
-              v-if="volume > 0.005"
-              class="volume-arc-glow"
-              cx="40"
-              cy="40"
-              r="36"
-              fill="none"
-              :stroke-dasharray="`${volumeArcLength} 226.19`"
+      <!-- Compact Track Block -->
+      <div class="deck-track-compact">
+        <div class="deck-cover-wrap" @click="$emit('expand')" title="Развернуть плеер">
+          <div class="deck-mini-cover" :style="coverStyle">
+            <img
+              v-if="track?.cover_url && !playerImageError"
+              :src="getCoverUrl(track.cover_url, CoverSize.MEDIUM)"
+              alt=""
+              @error="playerImageError = true"
             />
-            <circle
-              v-if="volume > 0.005"
-              class="volume-arc-fill"
-              cx="40"
-              cy="40"
-              r="36"
-              fill="none"
-              :stroke-dasharray="`${volumeArcLength} 226.19`"
-            />
-          </svg>
-          <div class="knob-outer">
-            <div class="knob-inner">
-              <div class="knob-indicator"></div>
-            </div>
+            <span v-else class="deck-cover-initials">{{ coverInitials }}</span>
           </div>
+          <button
+            class="deck-panel-toggle"
+            :class="{ active: uiStore.isNowPlayingSidebarVisible }"
+            @click.stop="uiStore.toggleNowPlayingSidebar()"
+            :title="uiStore.isNowPlayingSidebarVisible ? 'Скрыть панель «Сейчас играет» (Ctrl+J)' : 'Показать панель «Сейчас играет» (Ctrl+J)'"
+            aria-label="Переключить панель Сейчас играет"
+          >
+            <PanelRight :size="12" />
+          </button>
         </div>
-        <div class="vol-scale-row">
-          <span class="vol-sign">−</span>
-          <span class="vol-label">VOL</span>
-          <span class="vol-sign">+</span>
+
+        <div class="deck-track-text" @click="$emit('expand')" title="Развернуть плеер">
+          <div class="deck-track-title">{{ getDisplayTitle(track) }}</div>
+          <div class="deck-track-artist">{{ getDisplayArtist(track) }}</div>
         </div>
       </div>
 
-      <!-- High Segmented 4-Band Stereo VU Meter -->
-      <div class="vu-unit" title="Уровень выходного сигнала (VU Level)">
-        <span class="module-caption">VU LEVEL</span>
-        <div class="vu-well">
-          <canvas ref="vuCanvas" class="vu-canvas"></canvas>
+      <!-- Transport Controls -->
+      <div class="transport-block">
+        <div class="transport-caption-row">
+          <span class="module-caption">TRANSPORT</span>
         </div>
-        <div class="vu-footer">
-          <span>L</span>
-          <span class="vu-peak-tag">dB</span>
-          <span>R</span>
+
+        <div class="transport-secondary-row">
+          <div class="labeled-mini-key">
+            <span class="mini-key-label">SHUFFLE</span>
+            <button
+              class="hw-btn hw-mini-btn"
+              :class="{ active: shuffle }"
+              @click="playerStore.toggleShuffle()"
+              :title="shuffle ? 'Перемешивание: ВКЛ' : 'Перемешивание: ВЫКЛ'"
+              aria-label="Перемешать"
+            >
+              <Shuffle :size="12" />
+            </button>
+          </div>
+
+          <div class="labeled-mini-key">
+            <span class="mini-key-label">REPEAT</span>
+            <button
+              class="hw-btn hw-mini-btn"
+              :class="{ active: repeat !== 'none' }"
+              @click="playerStore.toggleRepeat()"
+              :title="repeatTitle"
+              aria-label="Повтор"
+            >
+              <Repeat1 v-if="repeat === 'one'" :size="12" />
+              <Repeat v-else :size="12" />
+            </button>
+          </div>
+        </div>
+
+        <div class="transport-primary-row">
+          <button
+            class="hw-btn hw-round-btn"
+            @click="playerStore.prev()"
+            title="Предыдущий трек"
+            aria-label="Предыдущий трек"
+          >
+            <SkipBack :size="14" fill="currentColor" />
+          </button>
+
+          <div class="play-well">
+            <button
+              class="hw-play-circle"
+              :class="{ active: isPlaying }"
+              @click="playerStore.togglePlay()"
+              :title="isPlaying ? 'Пауза (Space)' : 'Воспроизведение (Space)'"
+              aria-label="Воспроизведение / Пауза"
+            >
+              <Pause v-if="isPlaying" :size="20" fill="currentColor" />
+              <Play v-else :size="20" fill="currentColor" class="play-offset" />
+            </button>
+          </div>
+
+          <button
+            class="hw-btn hw-round-btn"
+            @click="playerStore.next()"
+            title="Следующий трек"
+            aria-label="Следующий трек"
+          >
+            <SkipForward :size="14" fill="currentColor" />
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- MODULE 2 (CENTER): Recessed VFD Display + Full-Width Hardware Key Strip -->
+    <!-- MODULE 2 (CENTER): Full-Height Recessed VFD Display (minmax(0, 1fr)) -->
     <div class="deck-module deck-center">
-      <!-- Recessed VFD / LCD Window -->
       <div class="vfd-frame">
         <div class="vfd-screen" @click.left="handleLcdClick">
+          <div class="vfd-scanlines" aria-hidden="true"></div>
           <div class="vfd-glass-glare" aria-hidden="true"></div>
 
-          <!-- Left: Interactive Green Waveform + Readout & Timer -->
+          <!-- Left: Top Marquee/Timer + High Symmetrical Waveform -->
           <div class="vfd-main">
-            <div
-              class="waveform-container"
-              ref="waveformContainer"
-              @click.left.stop="handleWaveformClick"
-              @mousedown.left.stop="startSeek"
-              @mousemove="handleWaveformHover"
-              @mouseleave="handleWaveformLeave"
-              title="Перемотка трека"
-            >
-              <canvas ref="waveformCanvas" class="waveform-canvas"></canvas>
-              <div
-                v-if="hoverPercent !== null"
-                class="waveform-hover-marker"
-                :style="{ left: hoverPercent * 100 + '%' }"
-              >
-                <div class="waveform-hover-tip">{{ formatTime(hoverPercent * duration) }}</div>
-              </div>
-            </div>
-
             <div class="vfd-info-row">
               <span
                 v-if="networkMonitor.hasIssues.value"
@@ -125,107 +153,183 @@
                 <span class="vfd-timer-total">{{ formatTime(duration) }}</span>
               </div>
             </div>
+
+            <div
+              class="waveform-container"
+              ref="waveformContainer"
+              @pointerdown.left.stop="startSeek"
+              @pointermove="handleWaveformHover"
+              @pointerleave="handleWaveformLeave"
+              title="Перемотка трека"
+            >
+              <canvas ref="waveformCanvas" class="waveform-canvas"></canvas>
+              <div
+                v-if="hoverPercent !== null"
+                class="waveform-hover-marker"
+                :style="{ left: hoverPercent * 100 + '%' }"
+              >
+                <div class="waveform-hover-tip">{{ formatTime(hoverPercent * duration) }}</div>
+              </div>
+            </div>
           </div>
 
-          <!-- Right inside VFD: Bright Cassette Reels Bay (spin ONLY when isPlaying) -->
+          <!-- Right inside VFD: Large Cassette Reels Bay (176px) -->
           <div class="vfd-cassette-bay" :class="{ spinning: isPlaying }" aria-hidden="true">
             <div class="cassette-tape-bridge top"></div>
             <div class="cassette-tape-bridge bottom"></div>
-            <svg class="cassette-reel" viewBox="0 0 46 46">
-              <circle cx="23" cy="23" r="20.5" class="reel-outer" />
-              <circle cx="23" cy="23" r="15" class="reel-tape" />
-              <circle cx="23" cy="23" r="9.5" class="reel-ring" />
-              <circle cx="23" cy="23" r="6" class="reel-hub" />
-              <path d="M23 13v4.5M14.3 28l3.9-2.25M31.7 28l-3.9-2.25" class="reel-spokes" />
-              <circle cx="23" cy="23" r="2.2" class="reel-pin" />
+            <svg class="cassette-reel" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="25" class="reel-outer" />
+              <circle cx="28" cy="28" r="18.5" class="reel-tape" />
+              <circle cx="28" cy="28" r="12" class="reel-ring" />
+              <circle cx="28" cy="28" r="7.5" class="reel-hub" />
+              <path d="M28 15.5v5.5M17.2 34.2l4.8-2.8M38.8 34.2l-4.8-2.8" class="reel-spokes" />
+              <circle cx="28" cy="28" r="2.6" class="reel-pin" />
             </svg>
-            <svg class="cassette-reel" viewBox="0 0 46 46">
-              <circle cx="23" cy="23" r="20.5" class="reel-outer" />
-              <circle cx="23" cy="23" r="15" class="reel-tape" />
-              <circle cx="23" cy="23" r="9.5" class="reel-ring" />
-              <circle cx="23" cy="23" r="6" class="reel-hub" />
-              <path d="M23 13v4.5M14.3 28l3.9-2.25M31.7 28l-3.9-2.25" class="reel-spokes" />
-              <circle cx="23" cy="23" r="2.2" class="reel-pin" />
+            <svg class="cassette-reel" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="25" class="reel-outer" />
+              <circle cx="28" cy="28" r="18.5" class="reel-tape" />
+              <circle cx="28" cy="28" r="12" class="reel-ring" />
+              <circle cx="28" cy="28" r="7.5" class="reel-hub" />
+              <path d="M28 15.5v5.5M17.2 34.2l4.8-2.8M38.8 34.2l-4.8-2.8" class="reel-spokes" />
+              <circle cx="28" cy="28" r="2.6" class="reel-pin" />
             </svg>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Grouped Tactile Hardware Button Strip -->
-      <div class="deck-keys-row" ref="eqGroupRef">
-        <div class="transport-group">
-          <button
-            class="hw-btn hw-key"
-            :class="{ active: shuffle }"
-            @click="playerStore.toggleShuffle()"
-            :title="shuffle ? 'Перемешивание: ВКЛ' : 'Перемешивание: ВЫКЛ'"
-            aria-label="Перемешать"
-          >
-            <Shuffle :size="14" />
-          </button>
-
-          <button
-            class="hw-btn hw-key"
-            @click="playerStore.prev()"
-            title="Предыдущий трек"
-            aria-label="Предыдущий трек"
-          >
-            <SkipBack :size="15" fill="currentColor" />
-          </button>
-
-          <button
-            class="hw-btn hw-play-btn"
-            :class="{ active: isPlaying }"
-            @click="playerStore.togglePlay()"
-            :title="isPlaying ? 'Пауза (Space)' : 'Воспроизведение (Space)'"
-            aria-label="Воспроизведение / Пауза"
-          >
-            <Pause v-if="isPlaying" :size="16" fill="currentColor" />
-            <Play v-else :size="16" fill="currentColor" class="play-offset" />
-          </button>
-
-          <button
-            class="hw-btn hw-key"
-            @click="playerStore.next()"
-            title="Следующий трек"
-            aria-label="Следующий трек"
-          >
-            <SkipForward :size="15" fill="currentColor" />
-          </button>
-
-          <button
-            class="hw-btn hw-key"
-            :class="{ active: repeat !== 'none' }"
-            @click="playerStore.toggleRepeat()"
-            :title="repeatTitle"
-            aria-label="Повтор"
-          >
-            <Repeat1 v-if="repeat === 'one'" :size="14" />
-            <Repeat v-else :size="14" />
-          </button>
+    <!-- MODULE 3 (RIGHT): Mixer (Volume + Stereo VU) & 2x2 DSP Grid (330px) -->
+    <div class="deck-module deck-right">
+      <!-- 1. Rotary Volume Knob with Radial Ticks -->
+      <div class="volume-unit">
+        <span class="module-caption">VOLUME</span>
+        <div
+          class="volume-knob"
+          :class="{ adjusting: isAdjustingVolume }"
+          @pointerdown.left="startVolumeAdjust"
+          @wheel.prevent="handleVolumeWheel"
+          :style="{ '--rotation': volumeRotation + 'deg' }"
+          :title="`Громкость: ${Math.round(volume * 100)}% (колёсико или перетаскивание)`"
+        >
+          <svg class="volume-arc-svg" viewBox="0 0 92 92">
+            <g class="volume-ticks">
+              <line
+                v-for="tick in volumeTicks"
+                :key="tick.index"
+                :x1="tick.x1"
+                :y1="tick.y1"
+                :x2="tick.x2"
+                :y2="tick.y2"
+                class="volume-tick"
+                :class="{ lit: tick.lit }"
+              />
+            </g>
+            <g class="volume-arc-group" transform="rotate(135 46 46)">
+              <circle class="volume-arc-bg" cx="46" cy="46" r="35" fill="none" />
+              <circle
+                v-if="volume > 0.005"
+                class="volume-arc-glow"
+                cx="46"
+                cy="46"
+                r="35"
+                fill="none"
+                :stroke-dasharray="`${volumeArcLength} 219.91`"
+              />
+              <circle
+                v-if="volume > 0.005"
+                class="volume-arc-fill"
+                cx="46"
+                cy="46"
+                r="35"
+                fill="none"
+                :stroke-dasharray="`${volumeArcLength} 219.91`"
+              />
+            </g>
+          </svg>
+          <div class="knob-outer">
+            <div class="knob-inner">
+              <div class="knob-indicator"></div>
+            </div>
+          </div>
         </div>
+        <div class="vol-scale-row">
+          <span class="vol-sign">−</span>
+          <span class="vol-label">VOL</span>
+          <span class="vol-sign">+</span>
+        </div>
+      </div>
 
-        <div class="dsp-group">
+      <!-- 2. Tall Stereo VU Meter with Center dB Scale -->
+      <div class="vu-unit" title="Уровень выходного сигнала (VU Level)">
+        <div class="vu-caption-row">
+          <span class="module-caption">VU LEVEL</span>
+        </div>
+        <div class="vu-well">
+          <canvas ref="vuCanvas" class="vu-canvas"></canvas>
+          <div class="vu-db-scale" aria-hidden="true">
+            <span v-for="mark in vuDbMarks" :key="mark">{{ mark }}</span>
+          </div>
+        </div>
+        <div class="vu-footer">
+          <span>dB</span>
+          <span>dB</span>
+        </div>
+      </div>
+
+      <!-- 3. 2x2 DSP & Utility Physical Button Matrix -->
+      <div class="dsp-matrix" ref="eqGroupRef">
+        <div class="dsp-cell">
+          <span class="dsp-label">EQ</span>
           <button
-            class="hw-btn hw-labeled-btn"
+            class="hw-btn hw-matrix-btn"
             :class="{ active: playerStore.enhancerEnabled }"
             @click="toggleEnhancer"
             @contextmenu.prevent.stop="showEqPopover = !showEqPopover"
             :title="`Эквалайзер (ЛКМ: ${playerStore.enhancerEnabled ? 'выкл' : 'вкл'}, ПКМ: Bass/Treble)`"
+            aria-label="Эквалайзер"
           >
-            <span class="hw-led-bar" :class="{ on: playerStore.enhancerEnabled }"></span>
-            <span>EQ</span>
+            <span class="hw-led-dot" :class="{ on: playerStore.enhancerEnabled }"></span>
           </button>
+        </div>
 
+        <div class="dsp-cell">
+          <span class="dsp-label">COMP</span>
           <button
-            class="hw-btn hw-labeled-btn"
+            class="hw-btn hw-matrix-btn"
             :class="{ active: isCompActive }"
             @click="toggleCompressor"
             :title="`Компрессор Auto Gain (${isCompActive ? 'включён' : 'выключен'})`"
+            aria-label="Компрессор"
           >
-            <span class="hw-led-bar" :class="{ on: isCompActive }"></span>
-            <span>COMP</span>
+            <span class="hw-led-dot" :class="{ on: isCompActive }"></span>
           </button>
+        </div>
+
+        <div class="dsp-cell">
+          <button
+            class="hw-btn hw-matrix-btn hw-icon-matrix"
+            :class="{ muted: isMuted || volume === 0 }"
+            @click="playerStore.toggleMute()"
+            :title="isMuted ? 'Включить звук' : 'Выключить звук'"
+            aria-label="Звук"
+          >
+            <VolumeX v-if="isMuted || volume === 0" :size="13" />
+            <Volume2 v-else :size="13" />
+          </button>
+          <span class="dsp-label">MUTE</span>
+        </div>
+
+        <div class="dsp-cell">
+          <button
+            class="hw-btn hw-matrix-btn hw-icon-matrix"
+            :class="{ active: isAudioSettingsActive }"
+            @click="goToPlaybackSettings"
+            title="Настройки звука и воспроизведения"
+            aria-label="Настройки звука"
+          >
+            <Settings :size="13" />
+          </button>
+          <span class="dsp-label">SETTINGS</span>
         </div>
 
         <!-- Compact Bass / Treble Popover (opens on RMB on EQ) -->
@@ -269,60 +373,6 @@
         </div>
       </div>
     </div>
-
-    <!-- MODULE 3 (RIGHT): Large Cover + Info + Aligned Utility Key Strip -->
-    <div class="deck-module deck-right">
-      <div class="deck-track-meta" @click="$emit('expand')" title="Развернуть плеер">
-        <div class="deck-mini-cover" :style="coverStyle">
-          <img
-            v-if="track?.cover_url && !playerImageError"
-            :src="getCoverUrl(track.cover_url, CoverSize.MEDIUM)"
-            alt=""
-            @error="playerImageError = true"
-          />
-          <span v-else class="deck-cover-initials">{{ coverInitials }}</span>
-        </div>
-
-        <div class="deck-track-text">
-          <div class="deck-track-title">{{ getDisplayTitle(track) }}</div>
-          <div class="deck-track-artist">{{ getDisplayArtist(track) }}</div>
-          <span v-if="qualityBadgeText" class="deck-quality-badge">{{ qualityBadgeText }}</span>
-        </div>
-      </div>
-
-      <div class="deck-utilities">
-        <button
-          class="hw-btn hw-util-btn"
-          :class="{ muted: isMuted || volume === 0 }"
-          @click="playerStore.toggleMute()"
-          :title="isMuted ? 'Включить звук' : 'Выключить звук'"
-          aria-label="Звук"
-        >
-          <VolumeX v-if="isMuted || volume === 0" :size="15" />
-          <Volume2 v-else :size="15" />
-        </button>
-
-        <button
-          class="hw-btn hw-util-btn"
-          :class="{ active: uiStore.isNowPlayingSidebarVisible }"
-          @click="uiStore.toggleNowPlayingSidebar()"
-          :title="uiStore.isNowPlayingSidebarVisible ? 'Скрыть панель «Сейчас играет» (Ctrl+J)' : 'Показать панель «Сейчас играет» (Ctrl+J)'"
-          aria-label="Панель Сейчас играет"
-        >
-          <ListMusic :size="15" />
-        </button>
-
-        <button
-          class="hw-btn hw-util-btn"
-          :class="{ active: isAudioSettingsActive }"
-          @click="goToPlaybackSettings"
-          title="Настройки звука и воспроизведения"
-          aria-label="Настройки звука"
-        >
-          <Settings :size="15" />
-        </button>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -343,7 +393,7 @@ import {
   Shuffle,
   Repeat,
   Repeat1,
-  ListMusic,
+  PanelRight,
   Settings,
   WifiOff,
 } from 'lucide-vue-next'
@@ -379,25 +429,6 @@ const networkStatusTitle = computed(() => {
   if (networkMonitor.connectionState.value === 'offline') return 'Нет сети'
   if (networkMonitor.connectionState.value === 'reconnecting') return 'Восстановление соединения...'
   return 'Медленная сеть'
-})
-
-// Honest audio format/quality badge (only shown when real metadata exists)
-const qualityBadgeText = computed(() => {
-  const t = track.value
-  if (!t) return ''
-  if (playerStore.hdTrackInfo) return 'HD → MP3'
-  const mime = (t.mime_type || '').toLowerCase()
-  let codec = ''
-  if (mime.includes('flac')) codec = 'FLAC'
-  else if (mime.includes('wav')) codec = 'WAV'
-  else if (mime.includes('aac') || mime.includes('mp4') || mime.includes('m4a')) codec = 'AAC'
-  else if (mime.includes('ogg') || mime.includes('opus')) codec = 'OGG'
-  else if (mime.includes('mpeg') || mime.includes('mp3')) codec = 'MP3'
-  const br = t.bitrate ? `${t.bitrate}K` : ''
-  if (codec && br) return `${codec} • ${br}`
-  if (codec) return codec
-  if (br) return `${br}BPS`
-  return ''
 })
 
 // VFD readout text: ALBUM • ARTIST - TRACK
@@ -483,8 +514,10 @@ const handleLcdClick = (e) => {
   emit('expand')
 }
 
-// Volume knob (r=36 => C=226.19 => 270deg arc = 169.65)
+// Volume knob (r=35 => C=219.91 => 270deg arc = 164.93) + 19 radial tick marks
 const isAdjustingVolume = ref(false)
+let activeVolumePointerId = null
+let activeVolumeTarget = null
 const startY = ref(0)
 const startVolume = ref(0)
 
@@ -492,28 +525,70 @@ const volumeRotation = computed(() => -135 + volume.value * 270)
 
 const volumeArcLength = computed(() => {
   const v = Math.max(0, Math.min(1, Number(volume.value) || 0))
-  return (v * 169.65).toFixed(2)
+  return (v * 164.93).toFixed(2)
+})
+
+const TICK_COUNT = 19
+const volumeTicks = computed(() => {
+  const v = Math.max(0, Math.min(1, Number(volume.value) || 0))
+  const cx = 46
+  const cy = 46
+  const rInner = 39.5
+  const rOuter = 43.5
+  const ticks = []
+  for (let i = 0; i < TICK_COUNT; i++) {
+    const ratio = i / (TICK_COUNT - 1)
+    const angleDeg = -225 + ratio * 270
+    const rad = (angleDeg * Math.PI) / 180
+    ticks.push({
+      index: i,
+      x1: (cx + Math.cos(rad) * rInner).toFixed(2),
+      y1: (cy + Math.sin(rad) * rInner).toFixed(2),
+      x2: (cx + Math.cos(rad) * rOuter).toFixed(2),
+      y2: (cy + Math.sin(rad) * rOuter).toFixed(2),
+      lit: v > 0.005 && ratio <= v + 0.015,
+    })
+  }
+  return ticks
 })
 
 const startVolumeAdjust = (e) => {
   if (e.button !== 0) return
+  e.preventDefault()
   isAdjustingVolume.value = true
+  activeVolumePointerId = e.pointerId
+  activeVolumeTarget = e.currentTarget
   startY.value = e.clientY
   startVolume.value = volume.value
-  document.addEventListener('mousemove', onVolumeMove)
-  document.addEventListener('mouseup', stopVolumeAdjust)
+  try {
+    activeVolumeTarget.setPointerCapture(e.pointerId)
+  } catch (_) {}
+  window.addEventListener('pointermove', onVolumeMove)
+  window.addEventListener('pointerup', stopVolumeAdjust)
+  window.addEventListener('pointercancel', stopVolumeAdjust)
 }
 
 const onVolumeMove = (e) => {
   if (!isAdjustingVolume.value) return
-  const delta = (startY.value - e.clientY) / 100
+  if (activeVolumePointerId !== null && e.pointerId !== activeVolumePointerId) return
+  const delta = (startY.value - e.clientY) / 110
   playerStore.setVolume(Math.max(0, Math.min(1, startVolume.value + delta)))
 }
 
-const stopVolumeAdjust = () => {
+const stopVolumeAdjust = (e) => {
+  if (!isAdjustingVolume.value) return
+  if (e && activeVolumePointerId !== null && e.pointerId !== activeVolumePointerId) return
   isAdjustingVolume.value = false
-  document.removeEventListener('mousemove', onVolumeMove)
-  document.removeEventListener('mouseup', stopVolumeAdjust)
+  if (activeVolumeTarget && activeVolumePointerId !== null) {
+    try {
+      activeVolumeTarget.releasePointerCapture(activeVolumePointerId)
+    } catch (_) {}
+  }
+  activeVolumePointerId = null
+  activeVolumeTarget = null
+  window.removeEventListener('pointermove', onVolumeMove)
+  window.removeEventListener('pointerup', stopVolumeAdjust)
+  window.removeEventListener('pointercancel', stopVolumeAdjust)
 }
 
 const handleVolumeWheel = (e) => {
@@ -558,8 +633,8 @@ const getWaveformPeaks = (trackId, title, count = 110) => {
       0.25 * Math.sin(t * Math.PI * freq2 + 1.2) +
       0.15 * Math.sin(t * Math.PI * freq3 + 2.4)
 
-    const jitter = (rng() - 0.5) * 0.22
-    const val = Math.max(0.18, Math.min(0.98, (0.56 + wave * 0.35 + jitter) * envelope))
+    const jitter = (rng() - 0.5) * 0.24
+    const val = Math.max(0.14, Math.min(0.98, (0.55 + wave * 0.36 + jitter) * envelope))
     peaks.push(val)
   }
 
@@ -567,11 +642,13 @@ const getWaveformPeaks = (trackId, title, count = 110) => {
   return peaks
 }
 
-// Green VFD Waveform Canvas
+// Symmetrical Green VFD Waveform Canvas
 const waveformCanvas = ref(null)
 const waveformContainer = ref(null)
 const hoverPercent = ref(null)
 const isSeeking = ref(false)
+let activeSeekPointerId = null
+let activeSeekTarget = null
 
 const drawWaveform = () => {
   const canvas = waveformCanvas.value
@@ -597,7 +674,7 @@ const drawWaveform = () => {
   const h = rect.height
   ctx.clearRect(0, 0, w, h)
 
-  const barWidth = 3
+  const barWidth = 2.5
   const barGap = 1.5
   const step = barWidth + barGap
   const numBars = Math.floor(w / step)
@@ -609,70 +686,70 @@ const drawWaveform = () => {
   const peaks = getWaveformPeaks(track.value?.id, track.value?.title, numBars)
   const currentP = Math.max(0, Math.min(1, progress.value / (duration.value || 1)))
   const hoverP = hoverPercent.value
-  const baseLineY = h - 3
+  const centerY = h / 2
+  const maxHalfH = Math.max(4, h / 2 - 4)
 
   for (let i = 0; i < numBars; i++) {
     const x = i * step
     const barProgress = (x + barWidth / 2) / w
-    const barH = Math.max(4, peaks[i] * (h - 5))
-    const top = baseLineY - barH
+    const halfH = Math.max(2.5, peaks[i] * maxHalfH)
+    const top = centerY - halfH
+    const totalH = halfH * 2
     const isPlayed = barProgress <= currentP
     const isHovered = hoverP !== null && barProgress <= hoverP
 
     if (isPlayed) {
-      const grad = ctx.createLinearGradient(0, top, 0, baseLineY)
+      const grad = ctx.createLinearGradient(0, top, 0, top + totalH)
       grad.addColorStop(0, '#4ADE80')
-      grad.addColorStop(0.35, '#00E676')
-      grad.addColorStop(1, '#15803D')
+      grad.addColorStop(0.5, '#00E676')
+      grad.addColorStop(1, '#4ADE80')
       ctx.fillStyle = grad
       ctx.shadowColor = 'rgba(0, 230, 118, 0.5)'
       ctx.shadowBlur = 4
     } else if (isHovered) {
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.65)'
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.6)'
       ctx.shadowBlur = 0
     } else {
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.24)'
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.28)'
       ctx.shadowBlur = 0
     }
 
     ctx.beginPath()
-    if (ctx.roundRect) ctx.roundRect(x, top, barWidth, barH, 1.2)
-    else ctx.rect(x, top, barWidth, barH)
+    if (ctx.roundRect) ctx.roundRect(x, top, barWidth, totalH, 1.2)
+    else ctx.rect(x, top, barWidth, totalH)
     ctx.fill()
   }
 
-  // Crisp baseline track + glowing playhead dot
+  // Central baseline + bright glowing playhead dot
   ctx.shadowBlur = 0
-  ctx.fillStyle = 'rgba(34, 197, 94, 0.2)'
-  ctx.fillRect(0, baseLineY, w, 1)
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.22)'
+  ctx.fillRect(0, centerY - 0.5, w, 1)
 
-  const playheadX = Math.max(2, Math.min(w - 2, w * currentP))
+  const playheadX = Math.max(3, Math.min(w - 3, w * currentP))
   ctx.fillStyle = '#00E676'
-  ctx.fillRect(0, baseLineY, playheadX, 1.5)
+  ctx.fillRect(0, centerY - 0.75, playheadX, 1.5)
+
   ctx.beginPath()
-  ctx.arc(playheadX, baseLineY + 0.5, 2.5, 0, Math.PI * 2)
-  ctx.fillStyle = '#86EFAC'
+  ctx.arc(playheadX, centerY, 3, 0, Math.PI * 2)
+  ctx.fillStyle = '#A7F3D0'
   ctx.shadowColor = '#00E676'
-  ctx.shadowBlur = 6
+  ctx.shadowBlur = 8
   ctx.fill()
 
   ctx.restore()
 }
 
-const handleWaveformClick = (e) => {
-  if (e.button !== 0) return
+const calcSeekPercent = (clientX) => {
   const container = waveformContainer.value
-  if (!container || !duration.value) return
+  if (!container) return 0
   const rect = container.getBoundingClientRect()
-  const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
-  playerStore.seek(percent * duration.value)
+  if (rect.width <= 0) return 0
+  return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
 }
 
 const handleWaveformHover = (e) => {
-  const container = waveformContainer.value
-  if (!container || isSeeking.value) return
-  const rect = container.getBoundingClientRect()
-  hoverPercent.value = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  if (isSeeking.value) return
+  hoverPercent.value = calcSeekPercent(e.clientX)
   drawWaveform()
 }
 
@@ -683,18 +760,23 @@ const handleWaveformLeave = () => {
 }
 
 const startSeek = (e) => {
-  if (e.button !== 0) return
+  if (e.button !== 0 || !duration.value) return
+  e.preventDefault()
   isSeeking.value = true
+  activeSeekPointerId = e.pointerId
+  activeSeekTarget = e.currentTarget
+  try {
+    activeSeekTarget.setPointerCapture(e.pointerId)
+  } catch (_) {}
   handleProgressSeek(e)
-  document.addEventListener('mousemove', onSeekMove)
-  document.addEventListener('mouseup', stopSeek)
+  window.addEventListener('pointermove', onSeekMove)
+  window.addEventListener('pointerup', stopSeek)
+  window.addEventListener('pointercancel', stopSeek)
 }
 
 const handleProgressSeek = (e) => {
-  const container = waveformContainer.value
-  if (!container || !duration.value) return
-  const rect = container.getBoundingClientRect()
-  const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  if (!duration.value) return
+  const percent = calcSeekPercent(e.clientX)
   hoverPercent.value = percent
   playerStore.seek(percent * duration.value)
   drawWaveform()
@@ -702,29 +784,41 @@ const handleProgressSeek = (e) => {
 
 const onSeekMove = (e) => {
   if (!isSeeking.value) return
+  if (activeSeekPointerId !== null && e.pointerId !== activeSeekPointerId) return
   handleProgressSeek(e)
 }
 
-const stopSeek = () => {
+const stopSeek = (e) => {
+  if (!isSeeking.value) return
+  if (e && activeSeekPointerId !== null && e.pointerId !== activeSeekPointerId) return
   isSeeking.value = false
   hoverPercent.value = null
-  document.removeEventListener('mousemove', onSeekMove)
-  document.removeEventListener('mouseup', stopSeek)
+  if (activeSeekTarget && activeSeekPointerId !== null) {
+    try {
+      activeSeekTarget.releasePointerCapture(activeSeekPointerId)
+    } catch (_) {}
+  }
+  activeSeekPointerId = null
+  activeSeekTarget = null
+  window.removeEventListener('pointermove', onSeekMove)
+  window.removeEventListener('pointerup', stopSeek)
+  window.removeEventListener('pointercancel', stopSeek)
   drawWaveform()
 }
 
-// 4-Column High Segmented Stereo VU Meter
+// 2-Column Stereo VU Meter with Center dB Scale
+const vuDbMarks = ['+3', '0', '-3', '-6', '-10', '-15', '-20', '-40']
 const vuCanvas = ref(null)
 let vuAnimationId = null
 let isVuLoopRunning = false
 const freqBuffer = new Uint8Array(32)
-const NUM_VU_COLS = 4
+const NUM_VU_COLS = 2
 const levels = new Float32Array(NUM_VU_COLS)
 const peakHolds = new Float32Array(NUM_VU_COLS)
 const peakTimers = new Int16Array(NUM_VU_COLS)
 
-const getVuBandTargets = () => {
-  if (!isPlaying.value) return [0, 0, 0, 0]
+const getVuStereoTargets = () => {
+  if (!isPlaying.value) return [0, 0]
 
   const analyser = getAudioAnalyser()
   let hasRealAudio = false
@@ -740,29 +834,27 @@ const getVuBandTargets = () => {
   }
 
   if (hasRealAudio) {
-    const band = (start, end, boost) => {
-      let sum = 0
-      for (let i = start; i < end; i++) sum += freqBuffer[i]
-      return Math.min(1, (sum / ((end - start) * 255)) * boost)
+    let leftSum = 0
+    let rightSum = 0
+    for (let i = 0; i < 12; i++) {
+      leftSum += freqBuffer[i * 2] || 0
+      rightSum += freqBuffer[i * 2 + 1] || 0
     }
+    const norm = 12 * 255
     return [
-      band(0, 4, 1.25),
-      band(4, 10, 1.45),
-      band(10, 18, 1.65),
-      band(18, 28, 1.85),
+      Math.min(1, (leftSum / norm) * 1.65),
+      Math.min(1, (rightSum / norm) * 1.65),
     ]
   }
 
-  // Fallback smooth rhythm animation when CORS restricts WebAudio analyser
+  // Fallback smooth stereo rhythm animation when CORS restricts WebAudio analyser
   const now = performance.now() / 1000
   const beat = (now * 2.15) % 1
   const kick = Math.pow(Math.max(0, 1 - beat * 2.0), 2.2)
   const snare = Math.pow(Math.max(0, 1 - ((beat + 0.5) % 1) * 2.4), 2)
   return [
-    Math.max(0.18, Math.min(0.95, 0.36 + kick * 0.55 + Math.sin(now * 5.2) * 0.1)),
-    Math.max(0.18, Math.min(0.95, 0.42 + kick * 0.42 + Math.cos(now * 6.8) * 0.12)),
-    Math.max(0.16, Math.min(0.95, 0.34 + snare * 0.48 + Math.sin(now * 8.4) * 0.14)),
-    Math.max(0.14, Math.min(0.92, 0.28 + snare * 0.35 + Math.cos(now * 11.2) * 0.16)),
+    Math.max(0.16, Math.min(0.95, 0.36 + kick * 0.52 + Math.sin(now * 5.2) * 0.11)),
+    Math.max(0.16, Math.min(0.95, 0.34 + kick * 0.44 + snare * 0.24 + Math.cos(now * 6.4) * 0.12)),
   ]
 }
 
@@ -785,12 +877,12 @@ const drawVuMeter = () => {
   ctx.scale(dpr, dpr)
   ctx.clearRect(0, 0, w, h)
 
-  const targets = getVuBandTargets()
-  const numSegs = 12
+  const targets = getVuStereoTargets()
+  const numSegs = 14
   const gapY = 2
   const segH = Math.max(2, (h - gapY * (numSegs - 1)) / numSegs)
-  const colGap = 4
-  const colW = Math.max(6, (w - colGap * (NUM_VU_COLS - 1)) / NUM_VU_COLS)
+  const colW = w >= 48 ? 10 : Math.max(7, Math.floor((w - 8) / 2))
+  const colXs = [0, w - colW]
 
   for (let c = 0; c < NUM_VU_COLS; c++) {
     const t = targets[c]
@@ -805,7 +897,7 @@ const drawVuMeter = () => {
       peakHolds[c] = Math.max(0, peakHolds[c] - 0.04)
     }
 
-    const x = c * (colW + colGap)
+    const x = colXs[c]
     const activeCount = Math.round(levels[c] * numSegs)
     const peakIdx = Math.min(numSegs - 1, Math.floor(peakHolds[c] * numSegs))
 
@@ -813,17 +905,23 @@ const drawVuMeter = () => {
       const y = h - (s + 1) * segH - s * gapY
       const isLit = s < activeCount
       const isPeak = isPlaying.value && s === peakIdx && peakHolds[c] > 0.15 && peakIdx >= activeCount
+      const isHotZone = s >= numSegs - 2
 
       if (isPeak) {
-        ctx.fillStyle = '#86EFAC'
-        ctx.shadowColor = 'rgba(0, 230, 118, 0.75)'
+        ctx.fillStyle = isHotZone ? '#FDE047' : '#86EFAC'
+        ctx.shadowColor = isHotZone ? 'rgba(250, 204, 21, 0.8)' : 'rgba(0, 230, 118, 0.75)'
         ctx.shadowBlur = 4
       } else if (isLit) {
-        ctx.fillStyle = s >= 9 ? '#00E676' : s >= 5 ? '#22C55E' : '#16A34A'
-        ctx.shadowColor = 'rgba(34, 197, 94, 0.35)'
+        if (isHotZone) {
+          ctx.fillStyle = s === numSegs - 1 ? '#FACC15' : '#A3E635'
+          ctx.shadowColor = 'rgba(250, 204, 21, 0.45)'
+        } else {
+          ctx.fillStyle = s >= 7 ? '#00E676' : '#22C55E'
+          ctx.shadowColor = 'rgba(34, 197, 94, 0.35)'
+        }
         ctx.shadowBlur = 2
       } else {
-        ctx.fillStyle = 'rgba(34, 197, 94, 0.11)'
+        ctx.fillStyle = isHotZone ? 'rgba(163, 230, 53, 0.11)' : 'rgba(34, 197, 94, 0.11)'
         ctx.shadowBlur = 0
       }
 
@@ -945,6 +1043,7 @@ onMounted(() => {
     if (waveformContainer.value && typeof ResizeObserver !== 'undefined') {
       waveformResizeObserver = new ResizeObserver(() => {
         drawWaveform()
+        drawVuMeter()
         checkMarqueeOverflow()
       })
       waveformResizeObserver.observe(waveformContainer.value)
@@ -963,67 +1062,91 @@ onUnmounted(() => {
   }
   window.removeEventListener('resize', handleResize)
   document.removeEventListener('click', handleDocumentClick)
-  document.removeEventListener('mousemove', onVolumeMove)
-  document.removeEventListener('mouseup', stopVolumeAdjust)
-  document.removeEventListener('mousemove', onSeekMove)
-  document.removeEventListener('mouseup', stopSeek)
+  window.removeEventListener('pointermove', onVolumeMove)
+  window.removeEventListener('pointerup', stopVolumeAdjust)
+  window.removeEventListener('pointercancel', stopVolumeAdjust)
+  window.removeEventListener('pointermove', onSeekMove)
+  window.removeEventListener('pointerup', stopSeek)
+  window.removeEventListener('pointercancel', stopSeek)
 })
 </script>
 
 <style scoped>
 /* ═══════════════════════════════════════════════════════════════════════════
-   HEAVY TACTILE HI-FI HARDWARE DECK (3-Module Metal Chassis)
+   DARK BRUSHED GUNMETAL HI-FI HARDWARE DECK (3-Module Metal Chassis)
    ═══════════════════════════════════════════════════════════════════════════ */
 .desktop-player {
-  height: var(--desktop-player-height, 122px);
-  background: linear-gradient(180deg, #232825 0%, #191D1B 52%, #141816 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  height: var(--desktop-player-height, 124px);
+  background: linear-gradient(180deg, #252A27 0%, #191D1B 48%, #131614 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 -8px 16px rgba(0, 0, 0, 0.45),
     0 -8px 24px rgba(0, 0, 0, 0.72);
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr) 292px;
+  grid-template-columns: 300px minmax(0, 1fr) 330px;
   align-items: stretch;
   padding: 0;
   gap: 0;
-  position: sticky;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: var(--z-player-bar, 100);
+  position: relative;
+  z-index: 200;
+  overflow: visible;
   user-select: none;
 }
+
+/* Brushed gunmetal grain overlay */
+.desktop-player::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85 0.12' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 4 Corner Chassis Screws */
+.chassis-screw {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #444B47 0%, #1C201E 75%);
+  border: 0.5px solid rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.15);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.chassis-screw::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  right: 1px;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.85);
+  transform: translateY(-50%) rotate(-28deg);
+}
+
+.screw-tl { top: 6px; left: 6px; }
+.screw-tr { top: 6px; right: 6px; }
+.screw-bl { bottom: 6px; left: 6px; }
+.screw-br { bottom: 6px; right: 6px; }
 
 .deck-module {
   display: flex;
   min-width: 0;
-  padding: 10px 16px;
   position: relative;
+  z-index: 1;
 }
 
 /* Physical chassis vertical seam dividers (1px dark groove + 1px light bevel) */
 .deck-left,
 .deck-center {
-  border-right: 1px solid rgba(0, 0, 0, 0.78);
+  border-right: 1px solid rgba(0, 0, 0, 0.7);
   box-shadow: 1px 0 0 rgba(255, 255, 255, 0.06);
-}
-
-/* ─── MODULE 1 (LEFT): Large Volume Knob + Tall VU Meter ─── */
-.deck-left {
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 8px 18px;
-}
-
-.volume-unit,
-.vu-unit {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  height: 100%;
 }
 
 .module-caption {
@@ -1033,255 +1156,368 @@ onUnmounted(() => {
   letter-spacing: 0.12em;
   color: var(--c-text-3);
   line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.volume-knob {
-  position: relative;
-  width: 70px;
-  height: 70px;
-  cursor: ns-resize;
-  user-select: none;
-  display: flex;
+/* Shared Tactile Hardware Button */
+.hw-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.volume-arc-svg {
-  position: absolute;
-  inset: -5px;
-  width: 80px;
-  height: 80px;
-  pointer-events: none;
-  transform: rotate(135deg);
-  transform-origin: center;
-  overflow: visible;
-  z-index: 1;
-}
-
-.volume-arc-bg {
-  stroke: rgba(255, 255, 255, 0.08);
-  stroke-width: 4;
-  stroke-dasharray: 169.65 226.19;
-  stroke-linecap: round;
-}
-
-.volume-arc-glow {
-  stroke: #00E676;
-  stroke-width: 6.5;
-  stroke-linecap: round;
-  opacity: 0.32;
-  filter: blur(3px);
-  transition: stroke-dasharray 0.06s ease-out;
-}
-
-.volume-arc-fill {
-  stroke: #00E676;
-  stroke-width: 4;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgba(0, 230, 118, 0.85));
-  transition: stroke-dasharray 0.06s ease-out;
-}
-
-.volume-knob.adjusting .volume-arc-fill,
-.volume-knob.adjusting .volume-arc-glow,
-.volume-knob.adjusting .knob-inner {
-  transition: none !important;
-}
-
-.knob-outer {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 180deg,
-    #2C322E 0deg,
-    #181C1A 90deg,
-    #2F3632 180deg,
-    #141816 270deg,
-    #2C322E 360deg
-  );
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 5px 12px rgba(0, 0, 0, 0.85),
-    inset 0 1px 1px rgba(255, 255, 255, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.knob-inner {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #3A423D 0%, #1C211E 68%, #101412 100%);
-  border: 1px solid rgba(0, 0, 0, 0.85);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.18),
-    0 3px 6px rgba(0, 0, 0, 0.85);
-  position: relative;
-  transform: rotate(var(--rotation));
-  transition: transform 0.08s ease-out;
-}
-
-.knob-indicator {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 3px;
-  height: 11px;
-  background: #00E676;
-  border-radius: 2px;
-  box-shadow: 0 0 8px #00E676;
-}
-
-.vol-scale-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--c-text-3);
-  line-height: 1;
-}
-
-.vol-label {
-  color: var(--c-text-2);
-}
-
-/* Tall 4-Column VU Meter */
-.vu-well {
-  width: 74px;
-  height: 70px;
-  padding: 5px 6px;
-  background: #060A07;
-  border: 1px solid rgba(34, 197, 94, 0.22);
   border-radius: 5px;
+  background: linear-gradient(180deg, #2B312D 0%, #1B201D 100%);
+  border: 1px solid rgba(0, 0, 0, 0.82);
   box-shadow:
-    inset 0 3px 10px rgba(0, 0, 0, 0.92),
-    0 1px 0 rgba(255, 255, 255, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 4px rgba(0, 0, 0, 0.65);
+  color: var(--c-text-2);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.1s ease, transform 0.08s ease;
 }
 
-.vu-canvas {
+.hw-btn:hover {
+  background: linear-gradient(180deg, #343C37 0%, #222824 100%);
+  color: var(--c-text-1);
+}
+
+.hw-btn:active {
+  transform: scale(0.95);
+  background: linear-gradient(180deg, #161917 0%, #101311 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+.hw-btn.active {
+  color: #00E676;
+  border-color: rgba(0, 230, 118, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(0, 230, 118, 0.2),
+    0 2px 6px rgba(0, 0, 0, 0.6),
+    0 0 8px rgba(0, 230, 118, 0.22);
+}
+
+/* ─── MODULE 1 (LEFT): Track Meta + Transport Deck (300px) ─── */
+.deck-left {
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+}
+
+.deck-track-compact {
+  width: 84px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.deck-cover-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  cursor: pointer;
+}
+
+.deck-mini-cover {
+  width: 68px;
+  height: 68px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.deck-mini-cover img {
   width: 100%;
   height: 100%;
-  display: block;
+  object-fit: cover;
+  transition: transform 0.2s ease;
 }
 
-.vu-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 70px;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
+.deck-cover-wrap:hover .deck-mini-cover img {
+  transform: scale(1.04);
+}
+
+.deck-cover-initials {
+  font-size: 18px;
   font-weight: 700;
-  color: var(--c-text-3);
-  line-height: 1;
+  color: var(--c-text-1);
 }
 
-.vu-peak-tag {
-  color: var(--c-accent);
-  opacity: 0.85;
-}
-
-/* ─── MODULE 2 (CENTER): Recessed VFD + Hardware Keys ─── */
-.deck-center {
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 18px;
-}
-
-.vfd-frame {
-  background: #0B0D0C;
-  border-radius: 6px;
-  padding: 2px;
-  border: 1px solid rgba(0, 0, 0, 0.85);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.vfd-screen {
-  position: relative;
-  height: 64px;
-  background: radial-gradient(ellipse at 36% 45%, #0D2014 0%, #060A07 76%);
-  border: 1px solid rgba(34, 197, 94, 0.28);
+.deck-panel-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
   border-radius: 4px;
-  padding: 6px 12px;
+  background: rgba(11, 13, 12, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--c-text-1);
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
   cursor: pointer;
+  opacity: 0.65;
+  backdrop-filter: blur(4px);
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  z-index: 2;
+}
+
+.deck-panel-toggle:hover {
+  opacity: 1;
+  background: rgba(18, 21, 19, 0.94);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.deck-panel-toggle.active {
+  opacity: 0.9;
+  color: #00E676;
+  border-color: rgba(0, 230, 118, 0.5);
+}
+
+.deck-panel-toggle:active {
+  transform: scale(0.92);
+}
+
+.deck-track-text {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.deck-track-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-1);
+  white-space: nowrap;
   overflow: hidden;
-  box-shadow:
-    inset 0 4px 12px rgba(0, 0, 0, 0.85),
-    0 0 14px rgba(0, 230, 118, 0.05);
+  text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
-.vfd-glass-glare {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, transparent 48%);
-  pointer-events: none;
-  z-index: 3;
+.deck-track-artist {
+  font-size: 10px;
+  color: var(--c-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
 }
 
-.vfd-main {
+/* Transport Controls */
+.transport-block {
   flex: 1;
   min-width: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 4px;
-  z-index: 1;
+  align-items: stretch;
+  padding: 1px 0;
 }
 
-.waveform-container {
-  position: relative;
-  height: 30px;
-  width: 100%;
+.transport-caption-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.transport-caption-row::before,
+.transport-caption-row::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.transport-secondary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.labeled-mini-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.mini-key-label {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--c-text-3);
+  line-height: 1;
+}
+
+.hw-mini-btn {
+  width: 36px;
+  height: 22px;
+  border-radius: 4px;
+}
+
+.transport-primary-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hw-round-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2D332F 0%, #191D1B 75%);
+  border: 1px solid rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 6px rgba(0, 0, 0, 0.72);
+}
+
+.hw-round-btn:hover {
+  background: radial-gradient(circle at 35% 30%, #373E3A 0%, #202522 75%);
+}
+
+.hw-round-btn:active {
+  transform: scale(0.94);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.play-well {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  padding: 3px;
+  background: #0D100E;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hw-play-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #29362E 0%, #141C17 70%, #0D120F 100%);
+  border: 2px solid #00E676;
+  color: #00E676;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 16px rgba(0, 230, 118, 0.42),
+    inset 0 1px 2px rgba(255, 255, 255, 0.16),
+    inset 0 0 10px rgba(0, 230, 118, 0.16);
+  transition: background 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
 }
 
-.waveform-canvas {
+.hw-play-circle:hover {
+  background: radial-gradient(circle at 35% 28%, #324438 0%, #19241D 70%, #101712 100%);
+  box-shadow:
+    0 0 22px rgba(0, 230, 118, 0.62),
+    inset 0 1px 2px rgba(255, 255, 255, 0.22),
+    inset 0 0 12px rgba(0, 230, 118, 0.24);
+}
+
+.hw-play-circle:active {
+  transform: scale(0.95);
+  box-shadow:
+    0 0 12px rgba(0, 230, 118, 0.45),
+    inset 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+
+.hw-play-circle.active {
+  background: radial-gradient(circle at 35% 28%, #1E462B 0%, #122719 72%, #0B1910 100%);
+  box-shadow:
+    0 0 20px rgba(0, 230, 118, 0.55),
+    inset 0 0 14px rgba(0, 230, 118, 0.28);
+}
+
+.play-offset {
+  margin-left: 2px;
+}
+
+/* ─── MODULE 2 (CENTER): Full-Height VFD Display ─── */
+.deck-center {
+  padding: 0;
+  align-items: center;
+}
+
+.vfd-frame {
   width: 100%;
-  height: 100%;
-  display: block;
+  height: 100px;
+  margin: 12px 16px;
+  background: #050907;
+  border-radius: 7px;
+  padding: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 5px 16px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
 }
 
-.waveform-hover-marker {
+.vfd-screen {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: radial-gradient(ellipse at 34% 48%, #0E2316 0%, #050907 78%);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  border-radius: 5px;
+  display: flex;
+  align-items: stretch;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    inset 0 5px 16px rgba(0, 0, 0, 0.9),
+    0 0 16px rgba(0, 230, 118, 0.06);
+}
+
+.vfd-scanlines {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1.5px;
-  background: #F3F5F4;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 230, 118, 0.03) 0px,
+    rgba(0, 230, 118, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
   pointer-events: none;
-  transform: translateX(-50%);
-  box-shadow: 0 0 6px rgba(0, 230, 118, 0.85);
+  z-index: 3;
+}
+
+.vfd-glass-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 36%, transparent 54%);
+  pointer-events: none;
   z-index: 4;
 }
 
-.waveform-hover-tip {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 3px;
-  padding: 2px 5px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #F3F5F4;
-  background: #060A07;
-  border: 1px solid var(--c-accent);
-  border-radius: 3px;
-  white-space: nowrap;
+.vfd-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 14px;
+  gap: 6px;
+  z-index: 1;
 }
 
 .vfd-info-row {
@@ -1339,7 +1575,7 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #00E676;
+  color: #34F58C;
   text-shadow: 0 0 8px rgba(0, 230, 118, 0.45);
   white-space: nowrap;
 }
@@ -1352,8 +1588,8 @@ onUnmounted(() => {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  color: #4ADE80;
-  text-shadow: 0 0 8px rgba(0, 230, 118, 0.4);
+  color: #34F58C;
+  text-shadow: 0 0 8px rgba(0, 230, 118, 0.45);
 }
 
 .vfd-timer-sep {
@@ -1361,50 +1597,93 @@ onUnmounted(() => {
 }
 
 .vfd-timer-total {
-  color: rgba(0, 230, 118, 0.72);
+  color: rgba(52, 245, 140, 0.72);
 }
 
-/* Cassette Window inside VFD */
+.waveform-container {
+  position: relative;
+  height: 54px;
+  width: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.waveform-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.waveform-hover-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: #F3F5F4;
+  pointer-events: none;
+  transform: translateX(-50%);
+  box-shadow: 0 0 6px rgba(0, 230, 118, 0.85);
+  z-index: 4;
+}
+
+.waveform-hover-tip {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #F3F5F4;
+  background: rgba(5, 9, 7, 0.92);
+  border: 1px solid var(--c-accent);
+  border-radius: 3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+
+/* Cassette Window inside VFD (176px) */
 .vfd-cassette-bay {
   position: relative;
+  width: 176px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  height: 100%;
-  padding: 0 8px 0 14px;
-  margin-right: -4px;
-  border-left: 1px solid rgba(34, 197, 94, 0.24);
-  background: radial-gradient(ellipse at center, rgba(16, 48, 26, 0.45) 0%, rgba(4, 10, 6, 0.75) 100%);
-  flex-shrink: 0;
+  gap: 16px;
+  padding: 0 12px;
+  border-left: 1px solid rgba(34, 197, 94, 0.28);
+  background: radial-gradient(ellipse at center, rgba(18, 62, 34, 0.45) 0%, rgba(5, 14, 8, 0.72) 100%);
   z-index: 1;
 }
 
 .cassette-tape-bridge {
   position: absolute;
-  left: 34px;
-  right: 26px;
+  left: 42px;
+  right: 42px;
   height: 1.5px;
-  background: rgba(0, 230, 118, 0.4);
-  box-shadow: 0 0 6px rgba(0, 230, 118, 0.35);
+  background: rgba(0, 230, 118, 0.45);
+  box-shadow: 0 0 6px rgba(0, 230, 118, 0.4);
   pointer-events: none;
 }
 
-.cassette-tape-bridge.top { top: 9px; }
-.cassette-tape-bridge.bottom { bottom: 9px; }
+.cassette-tape-bridge.top { top: 21px; }
+.cassette-tape-bridge.bottom { bottom: 21px; }
 
 .cassette-reel {
-  width: 44px;
-  height: 44px;
+  width: 54px;
+  height: 54px;
   animation: reel-spin 3s linear infinite;
   animation-play-state: paused;
   will-change: transform;
-  filter: drop-shadow(0 0 6px rgba(0, 230, 118, 0.35));
+  filter: drop-shadow(0 0 7px rgba(0, 230, 118, 0.42));
 }
 
 .vfd-cassette-bay.spinning .cassette-reel {
   animation-play-state: running;
-  filter: drop-shadow(0 0 10px rgba(0, 230, 118, 0.55));
+  filter: drop-shadow(0 0 11px rgba(0, 230, 118, 0.65));
 }
 
 @keyframes reel-spin {
@@ -1412,33 +1691,33 @@ onUnmounted(() => {
 }
 
 .reel-outer {
-  fill: #07150C;
-  stroke: rgba(0, 230, 118, 0.65);
-  stroke-width: 1.5;
+  fill: #07190E;
+  stroke: rgba(0, 230, 118, 0.72);
+  stroke-width: 1.6;
 }
 
 .reel-tape {
-  fill: rgba(34, 197, 94, 0.16);
-  stroke: rgba(34, 197, 94, 0.42);
+  fill: rgba(34, 197, 94, 0.2);
+  stroke: rgba(34, 197, 94, 0.48);
   stroke-width: 1.2;
 }
 
 .reel-ring {
   fill: none;
-  stroke: rgba(0, 230, 118, 0.32);
+  stroke: rgba(0, 230, 118, 0.35);
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
 
 .reel-hub {
-  fill: #0B2614;
+  fill: #0C2E18;
   stroke: #00E676;
   stroke-width: 1.6;
 }
 
 .reel-spokes {
   stroke: #4ADE80;
-  stroke-width: 2;
+  stroke-width: 2.2;
   stroke-linecap: round;
 }
 
@@ -1446,138 +1725,283 @@ onUnmounted(() => {
   fill: #86EFAC;
 }
 
-/* ─── Grouped Tactile Hardware Keys (Constrained Proportions) ─── */
-.deck-keys-row {
-  position: relative;
+/* ─── MODULE 3 (RIGHT): Mixer & 2x2 DSP Grid (330px) ─── */
+.deck-right {
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px;
+}
+
+/* 1. Volume Knob (width: 96px) */
+.volume-unit {
+  width: 96px;
+  height: 100%;
+  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  width: 100%;
-  min-width: 0;
-}
-
-.transport-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.dsp-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.hw-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 29px;
-  padding: 0 8px;
-  border-radius: 5px;
-  background: linear-gradient(180deg, #2A302C 0%, #1B201D 100%);
-  border: 1px solid rgba(0, 0, 0, 0.8);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 2px 4px rgba(0, 0, 0, 0.6);
-  color: var(--c-text-2);
-  cursor: pointer;
-  transition: background 0.1s ease, color 0.1s ease, box-shadow 0.08s ease, transform 0.08s ease;
-}
-
-.hw-key {
-  flex: 1 1 56px;
-  min-width: 48px;
-  max-width: 68px;
-  width: 58px;
-}
-
-.hw-btn:hover {
-  background: linear-gradient(180deg, #323934 0%, #222824 100%);
-  color: var(--c-text-1);
-}
-
-.hw-btn:active {
-  transform: translateY(1px);
-  background: linear-gradient(180deg, #171A18 0%, #111412 100%);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.88);
-}
-
-.hw-btn.active {
-  color: #00E676;
-  border-color: rgba(34, 197, 94, 0.48);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 230, 118, 0.2),
-    0 2px 6px rgba(0, 0, 0, 0.6),
-    0 0 8px rgba(0, 230, 118, 0.18);
-}
-
-.hw-play-btn {
-  flex: 1.2 1 74px;
-  min-width: 62px;
-  max-width: 78px;
-  width: 74px;
-  background: linear-gradient(180deg, #2EE66B 0%, #22C55E 48%, #16A34A 100%);
-  color: #041208;
-  border-color: rgba(0, 0, 0, 0.78);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 2px 10px rgba(0, 230, 118, 0.36);
-}
-
-.hw-play-btn:hover {
-  background: linear-gradient(180deg, #4ADE80 0%, #22C55E 55%, #16A34A 100%);
-  color: #041208;
-}
-
-.hw-play-btn:active {
-  transform: translateY(1px);
-  background: linear-gradient(180deg, #16A34A 0%, #15803D 100%);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
-  color: #041208;
-}
-
-.play-offset {
-  margin-left: 1px;
-}
-
-.hw-labeled-btn {
-  flex: 1 1 60px;
-  min-width: 50px;
-  max-width: 68px;
-  width: 62px;
-  position: relative;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.volume-knob {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  cursor: ns-resize;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.volume-arc-svg {
+  position: absolute;
+  inset: -13px;
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+
+.volume-tick {
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  transition: stroke 0.08s ease;
+}
+
+.volume-tick.lit {
+  stroke: #00E676;
+  filter: drop-shadow(0 0 3px rgba(0, 230, 118, 0.75));
+}
+
+.volume-arc-bg {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 3.5;
+  stroke-dasharray: 164.93 219.91;
+  stroke-linecap: round;
+}
+
+.volume-arc-glow {
+  stroke: #00E676;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.34;
+  filter: blur(3px);
+  transition: stroke-dasharray 0.06s ease-out;
+}
+
+.volume-arc-fill {
+  stroke: #00E676;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(0, 230, 118, 0.85));
+  transition: stroke-dasharray 0.06s ease-out;
+}
+
+.volume-knob.adjusting .volume-arc-fill,
+.volume-knob.adjusting .volume-arc-glow,
+.volume-knob.adjusting .knob-inner {
+  transition: none !important;
+}
+
+.knob-outer {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 180deg,
+    #2E3531 0deg,
+    #181C1A 90deg,
+    #323935 180deg,
+    #141816 270deg,
+    #2E3531 360deg
+  );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.85),
+    inset 0 1px 1px rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.knob-inner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #3B433E 0%, #1C211E 68%, #101412 100%);
+  border: 1px solid rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.18),
+    0 3px 6px rgba(0, 0, 0, 0.85);
+  position: relative;
+  transform: rotate(var(--rotation));
+  transition: transform 0.08s ease-out;
+}
+
+.knob-indicator {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 11px;
+  background: #00E676;
+  border-radius: 2px;
+  box-shadow: 0 0 8px #00E676;
+}
+
+.vol-scale-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 68px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--c-text-3);
+  line-height: 1;
+}
+
+.vol-label {
+  color: var(--c-text-2);
+}
+
+/* 2. Tall Stereo VU Meter (width: 72px) */
+.vu-unit {
+  width: 72px;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vu-caption-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.vu-caption-row::before,
+.vu-caption-row::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.vu-well {
+  position: relative;
+  width: 66px;
+  height: 76px;
+  padding: 4px 5px;
+  background: #060A07;
+  border: 1px solid rgba(34, 197, 94, 0.24);
+  border-radius: 5px;
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.92),
+    0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.vu-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vu-db-scale {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(243, 245, 244, 0.6);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.vu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 56px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--c-text-3);
+  line-height: 1;
+}
+
+/* 3. 2x2 DSP & Utility Physical Matrix (width: 112px) */
+.dsp-matrix {
+  position: relative;
+  width: 112px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 8px;
+  align-items: center;
+}
+
+.dsp-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.dsp-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--c-text-2);
+  line-height: 1;
 }
 
-.hw-labeled-btn.active {
-  color: var(--c-text-1);
+.hw-matrix-btn {
+  width: 46px;
+  height: 24px;
+  border-radius: 4px;
 }
 
-.hw-led-bar {
-  width: 16px;
-  height: 2.5px;
+.hw-led-dot {
+  width: 14px;
+  height: 3.5px;
   border-radius: 2px;
-  background: #303733;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+  background: #2C332F;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.75);
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.hw-led-bar.on {
+.hw-led-dot.on {
   background: #00E676;
-  box-shadow: 0 0 7px #00E676;
+  box-shadow: 0 0 8px #00E676;
+}
+
+.hw-icon-matrix.muted {
+  color: #F87171;
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 68, 68, 0.15),
+    0 2px 6px rgba(0, 0, 0, 0.6),
+    0 0 7px rgba(239, 68, 68, 0.22);
 }
 
 /* Compact EQ Popover */
@@ -1660,199 +2084,108 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
-/* ─── MODULE 3 (RIGHT): Large Cover + Info + Aligned Utility Keys ─── */
-.deck-right {
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 16px;
-}
-
-.deck-track-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  min-width: 0;
-  height: 64px;
-}
-
-.deck-mini-cover {
-  width: 64px;
-  height: 64px;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-}
-
-.deck-mini-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.deck-cover-initials {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--c-text-1);
-}
-
-.deck-track-text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.deck-track-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--c-text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
-}
-
-.deck-track-artist {
-  font-size: 12px;
-  color: var(--c-text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.deck-quality-badge {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  margin-top: 3px;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: rgba(34, 197, 94, 0.14);
-  border: 1px solid rgba(34, 197, 94, 0.4);
-  color: #00E676;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-}
-
-.deck-utilities {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  width: 100%;
-}
-
-.hw-util-btn {
-  width: 100%;
-  height: 29px;
-}
-
-.hw-util-btn.muted {
-  color: var(--c-text-3);
-  opacity: 0.7;
-}
-
-/* ─── Container-Aware Responsive Breakpoints (adapts smoothly to sidebar collapse) ─── */
-@container workspace (max-width: 980px) {
+/* ─── Container-Aware Responsive Breakpoints ─── */
+@container workspace (max-width: 1080px) {
   .desktop-player {
-    grid-template-columns: 190px minmax(0, 1fr) 236px;
+    grid-template-columns: 276px minmax(0, 1fr) 304px;
   }
 
   .deck-left {
-    padding: 8px 12px;
-    gap: 10px;
-  }
-
-  .deck-center {
-    padding: 9px 12px;
+    gap: 12px;
+    padding: 10px 12px;
   }
 
   .deck-right {
-    padding: 9px 12px;
+    gap: 10px;
+    padding: 10px 12px;
   }
 
-  .vu-well {
-    width: 60px;
-  }
-
-  .vu-footer {
-    width: 56px;
+  .vfd-frame {
+    margin: 12px 10px;
   }
 
   .vfd-cassette-bay {
-    gap: 8px;
-    padding-left: 10px;
+    width: 140px;
+    gap: 10px;
+    padding: 0 8px;
   }
+
+  .cassette-tape-bridge {
+    left: 34px;
+    right: 34px;
+  }
+
+  .cassette-tape-bridge.top { top: 26px; }
+  .cassette-tape-bridge.bottom { bottom: 26px; }
 
   .cassette-reel {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
-  .deck-keys-row {
-    gap: 10px;
+  .dsp-matrix {
+    width: 100px;
+    gap: 8px 6px;
   }
 
-  .hw-key {
-    width: 48px;
-    min-width: 38px;
-  }
-
-  .hw-play-btn {
-    width: 60px;
-    min-width: 48px;
-  }
-
-  .hw-labeled-btn {
-    width: 52px;
-    min-width: 44px;
+  .hw-matrix-btn {
+    width: 42px;
   }
 }
 
-@container workspace (max-width: 780px) {
+@container workspace (max-width: 860px) {
   .desktop-player {
-    grid-template-columns: 98px minmax(0, 1fr) 172px;
+    grid-template-columns: 256px minmax(0, 1fr) 264px;
   }
 
-  .vu-unit,
-  .vfd-cassette-bay {
+  .vfd-cassette-bay,
+  .vu-db-scale {
     display: none;
   }
 
-  .deck-left {
-    justify-content: center;
-    padding: 8px 10px;
+  .deck-track-compact {
+    width: 72px;
   }
 
+  .deck-cover-wrap,
   .deck-mini-cover {
+    width: 60px;
+    height: 60px;
+  }
+
+  .transport-primary-row {
+    gap: 6px;
+  }
+
+  .play-well {
+    width: 54px;
+    height: 54px;
+  }
+
+  .hw-play-circle {
+    width: 48px;
+    height: 48px;
+  }
+
+  .hw-round-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .volume-unit {
+    width: 84px;
+  }
+
+  .vu-unit {
     width: 50px;
-    height: 50px;
   }
 
-  .hw-key {
-    width: 40px;
-    min-width: 34px;
-  }
-
-  .hw-play-btn {
-    width: 50px;
-    min-width: 44px;
-  }
-
-  .hw-labeled-btn {
+  .vu-well {
     width: 44px;
-    min-width: 40px;
+  }
+
+  .vu-footer {
+    width: 36px;
   }
 }
 

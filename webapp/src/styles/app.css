@@ -39,7 +39,6 @@
 }
 
 .app.desktop-layout .now-playing-sidebar { height: 100%; }
-.app.desktop-layout .desktop-player { width: 100%; height: var(--desktop-player-height); overflow: visible; }
 
 /* Desktop responsive */
 @media (min-width: 768px) {
