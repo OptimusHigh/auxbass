@@ -398,9 +398,8 @@ async def start_import(
         custom_tracks=custom_tracks,
         raw_data=entity.raw_data,
         duplicate_action=req.duplicate_action,
+        playlist_id=playlist_id,
     )
-    if playlist_id:
-        job.playlist_id = playlist_id
 
     bot = _get_active_bot()
     pipeline = IngestionPipeline(bot)
@@ -418,7 +417,7 @@ async def get_job_status(
     user: TelegramUser = Depends(get_current_user),
 ):
     """Check current status and progress of an import job."""
-    job = job_manager.get_job(job_id)
+    job = await job_manager.get_job_async(job_id)
     if not job or job.user_id != user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
 
@@ -431,11 +430,11 @@ async def cancel_job(
     user: TelegramUser = Depends(get_current_user),
 ):
     """Cancel an ongoing import job."""
-    job = job_manager.get_job(job_id)
+    job = await job_manager.get_job_async(job_id)
     if not job or job.user_id != user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
 
-    cancelled = job_manager.cancel_job(job_id)
+    cancelled = await job_manager.cancel_job_async(job_id)
     return {"success": cancelled, "job_id": job_id, "status": job.status.value}
 
 
@@ -444,7 +443,7 @@ async def get_recent_jobs(
     user: TelegramUser = Depends(get_current_user),
 ):
     """List recent import jobs for the current user."""
-    jobs = job_manager.get_user_jobs(user.id, limit=10)
+    jobs = await job_manager.get_user_jobs_async(user.id, limit=10)
     return [JobResponse(**j.to_dict()) for j in jobs]
 
 
@@ -2151,9 +2150,8 @@ async def start_exportify_import(
         cover_url=cover,
         custom_tracks=custom_tracks_data,
         duplicate_action=req.duplicate_action,
+        playlist_id=playlist_id,
     )
-    if playlist_id:
-        job.playlist_id = playlist_id
 
     bot = _get_active_bot()
     pipeline = IngestionPipeline(bot)

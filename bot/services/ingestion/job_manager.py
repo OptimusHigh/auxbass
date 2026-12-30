@@ -1,13 +1,23 @@
 """
 TG Player - Ingestion Job Manager
-Tracks status and progress of asynchronous background import jobs.
+Tracks status and progress of asynchronous background import jobs,
+with database persistence so interrupted jobs automatically resume after server restarts.
 """
+import json
 import uuid
 import asyncio
+import logging
 from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional, List, Dict, Any
+
+from sqlalchemy import select, desc
+
+from shared.database import get_session
+from shared.models import IngestionJobRecord, User, utcnow
+
+logger = logging.getLogger(__name__)
 
 
 class JobStatus(str, Enum):
@@ -16,6 +26,15 @@ class JobStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+def _to_json_safe(val: Any) -> Any:
+    if val is None:
+        return None
+    try:
+        return json.loads(json.dumps(val, default=str))
+    except Exception:
+        return None
 
 
 @dataclass
@@ -85,15 +104,53 @@ class IngestionJob:
             "updated_at": self.updated_at.isoformat(),
         }
 
+    @classmethod
+    def from_record(cls, rec: IngestionJobRecord) -> "IngestionJob":
+        try:
+            st = JobStatus(rec.status)
+        except ValueError:
+            st = JobStatus.PENDING
+        created = rec.created_at.replace(tzinfo=timezone.utc) if rec.created_at and rec.created_at.tzinfo is None else (rec.created_at or datetime.now(timezone.utc))
+        updated = rec.updated_at.replace(tzinfo=timezone.utc) if rec.updated_at and rec.updated_at.tzinfo is None else (rec.updated_at or datetime.now(timezone.utc))
+        return cls(
+            id=rec.id,
+            user_id=rec.user_id,
+            url=rec.url,
+            provider_name=rec.provider_name,
+            entity_type=rec.entity_type,
+            title=rec.title,
+            author=rec.author,
+            cover_url=rec.cover_url,
+            total_tracks=rec.total_tracks or 1,
+            processed_tracks=rec.processed_tracks or 0,
+            skipped_tracks=rec.skipped_tracks or 0,
+            failed_tracks=rec.failed_tracks or 0,
+            current_track_title=rec.current_track_title,
+            current_step=rec.current_step,
+            download_percent=rec.download_percent,
+            status=st,
+            error_message=rec.error_message,
+            playlist_id=rec.playlist_id,
+            album_id=rec.album_id,
+            imported_track_ids=list(rec.imported_track_ids or []),
+            selected_urls=list(rec.selected_urls) if rec.selected_urls is not None else None,
+            custom_tracks=list(rec.custom_tracks) if rec.custom_tracks is not None else None,
+            raw_data=dict(rec.raw_data) if rec.raw_data is not None else None,
+            duplicate_action=rec.duplicate_action or "reuse",
+            created_at=created,
+            updated_at=updated,
+        )
+
 
 class IngestionJobManager:
-    """Manages active and historical ingestion jobs."""
+    """Manages active and historical ingestion jobs with DB persistence."""
 
     def __init__(self, max_history_per_user: int = 20, max_concurrent_downloads: int = 1):
         self._jobs: Dict[str, IngestionJob] = {}
         self._user_jobs: Dict[int, List[str]] = {}
         self._active_tasks: Dict[str, asyncio.Task] = {}
         self._lock = asyncio.Lock()
+        self._db_lock = asyncio.Lock()
         self._max_history = max_history_per_user
         # Global semaphore to limit heavy yt-dlp & ffmpeg processes to protect 1-vCPU server
         self._download_semaphore = asyncio.Semaphore(max_concurrent_downloads)
@@ -102,6 +159,64 @@ class IngestionJobManager:
     def download_semaphore(self) -> asyncio.Semaphore:
         """Global concurrency limiter for heavy audio downloads & transcoding."""
         return self._download_semaphore
+
+    def _register_in_memory(self, job: IngestionJob):
+        self._jobs[job.id] = job
+        if job.user_id not in self._user_jobs:
+            self._user_jobs[job.user_id] = []
+        if job.id in self._user_jobs[job.user_id]:
+            self._user_jobs[job.user_id].remove(job.id)
+        self._user_jobs[job.user_id].insert(0, job.id)
+        if len(self._user_jobs[job.user_id]) > self._max_history:
+            old_id = self._user_jobs[job.user_id].pop()
+            if old_id not in self._active_tasks:
+                self._jobs.pop(old_id, None)
+
+    async def persist_job(self, job: IngestionJob):
+        """Insert or update job snapshot in DB for restart resilience."""
+        async with self._db_lock:
+            try:
+                async with get_session() as session:
+                    rec = await session.get(IngestionJobRecord, job.id)
+                    if not rec:
+                        user = await session.get(User, job.user_id)
+                        if not user:
+                            session.add(User(id=job.user_id))
+                            await session.flush()
+
+                        rec = IngestionJobRecord(
+                            id=job.id,
+                            user_id=job.user_id,
+                            url=job.url[:1000],
+                            provider_name=job.provider_name[:50],
+                            entity_type=job.entity_type[:50],
+                            title=job.title[:255],
+                            author=job.author[:255] if job.author else None,
+                            cover_url=job.cover_url[:500] if job.cover_url else None,
+                            selected_urls=_to_json_safe(job.selected_urls),
+                            custom_tracks=_to_json_safe(job.custom_tracks),
+                            raw_data=_to_json_safe(job.raw_data),
+                            duplicate_action=(job.duplicate_action or "reuse")[:30],
+                            created_at=utcnow(),
+                        )
+                        session.add(rec)
+
+                    rec.total_tracks = int(job.total_tracks or 0)
+                    rec.processed_tracks = int(job.processed_tracks or 0)
+                    rec.skipped_tracks = int(job.skipped_tracks or 0)
+                    rec.failed_tracks = int(job.failed_tracks or 0)
+                    rec.current_track_title = job.current_track_title[:500] if job.current_track_title else None
+                    rec.current_step = job.current_step[:255] if job.current_step else None
+                    rec.download_percent = job.download_percent
+                    rec.status = job.status.value
+                    rec.error_message = job.error_message
+                    rec.playlist_id = job.playlist_id
+                    rec.album_id = job.album_id
+                    rec.imported_track_ids = list(job.imported_track_ids or [])
+                    rec.updated_at = utcnow()
+                    await session.commit()
+            except Exception as e:
+                logger.warning(f"[JobManager] Failed to persist job {job.id}: {e}")
 
     async def create_job(
         self,
@@ -117,11 +232,12 @@ class IngestionJobManager:
         custom_tracks: Optional[List[Dict[str, Any]]] = None,
         raw_data: Optional[Dict[str, Any]] = None,
         duplicate_action: str = "reuse",
+        job_id: Optional[str] = None,
+        playlist_id: Optional[int] = None,
     ) -> IngestionJob:
-        """Create and register a new pending job."""
-        job_id = uuid.uuid4().hex
+        """Create and register a new pending job (persisted to DB)."""
         job = IngestionJob(
-            id=job_id,
+            id=job_id or uuid.uuid4().hex,
             user_id=user_id,
             url=url,
             provider_name=provider_name,
@@ -134,25 +250,92 @@ class IngestionJobManager:
             custom_tracks=custom_tracks,
             raw_data=raw_data,
             duplicate_action=duplicate_action,
+            playlist_id=playlist_id,
         )
 
         async with self._lock:
-            self._jobs[job_id] = job
-            if user_id not in self._user_jobs:
-                self._user_jobs[user_id] = []
-            self._user_jobs[user_id].insert(0, job_id)
-            if len(self._user_jobs[user_id]) > self._max_history:
-                old_id = self._user_jobs[user_id].pop()
-                self._jobs.pop(old_id, None)
+            self._register_in_memory(job)
 
+        await self.persist_job(job)
         return job
 
     def get_job(self, job_id: str) -> Optional[IngestionJob]:
         return self._jobs.get(job_id)
 
+    async def get_job_async(self, job_id: str) -> Optional[IngestionJob]:
+        job = self._jobs.get(job_id)
+        if job:
+            return job
+        try:
+            async with get_session() as session:
+                rec = await session.get(IngestionJobRecord, job_id)
+                if rec:
+                    job = IngestionJob.from_record(rec)
+                    async with self._lock:
+                        self._register_in_memory(job)
+                    return job
+        except Exception as e:
+            logger.warning(f"[JobManager] Failed loading job {job_id} from DB: {e}")
+        return None
+
     def get_user_jobs(self, user_id: int, limit: int = 10) -> List[IngestionJob]:
         job_ids = self._user_jobs.get(user_id, [])[:limit]
         return [self._jobs[jid] for jid in job_ids if jid in self._jobs]
+
+    async def get_user_jobs_async(self, user_id: int, limit: int = 10) -> List[IngestionJob]:
+        try:
+            async with get_session() as session:
+                rows = await session.execute(
+                    select(IngestionJobRecord)
+                    .where(IngestionJobRecord.user_id == user_id)
+                    .order_by(desc(IngestionJobRecord.created_at))
+                    .limit(limit)
+                )
+                records = rows.scalars().all()
+                result: List[IngestionJob] = []
+                for rec in records:
+                    # Prefer live RAM instance if active so progress/download_percent is real-time
+                    live = self._jobs.get(rec.id)
+                    if live:
+                        result.append(live)
+                    else:
+                        loaded = IngestionJob.from_record(rec)
+                        async with self._lock:
+                            self._register_in_memory(loaded)
+                        result.append(loaded)
+                return result
+        except Exception as e:
+            logger.warning(f"[JobManager] Failed loading user jobs from DB: {e}")
+            return self.get_user_jobs(user_id, limit=limit)
+
+    async def list_interrupted_jobs(self) -> List[IngestionJob]:
+        """Load all jobs left in pending/in_progress state across restarts."""
+        try:
+            async with get_session() as session:
+                rows = await session.execute(
+                    select(IngestionJobRecord)
+                    .where(
+                        IngestionJobRecord.status.in_(
+                            [JobStatus.PENDING.value, JobStatus.IN_PROGRESS.value]
+                        )
+                    )
+                    .order_by(IngestionJobRecord.created_at.asc())
+                )
+                records = rows.scalars().all()
+                resumed: List[IngestionJob] = []
+                for rec in records:
+                    if rec.id in self._active_tasks and not self._active_tasks[rec.id].done():
+                        continue
+                    job = IngestionJob.from_record(rec)
+                    job.current_step = "Возобновление после перезапуска..."
+                    job.download_percent = None
+                    async with self._lock:
+                        self._register_in_memory(job)
+                    resumed.append(job)
+                return resumed
+        except Exception as e:
+            logger.error(f"[JobManager] Failed querying interrupted jobs: {e}")
+            return []
 
     def register_task(self, job_id: str, task: asyncio.Task):
         self._active_tasks[job_id] = task
@@ -167,6 +350,15 @@ class IngestionJobManager:
             task.cancel()
             return True
         return False
+
+    async def cancel_job_async(self, job_id: str) -> bool:
+        job = await self.get_job_async(job_id)
+        cancelled = self.cancel_job(job_id)
+        if job:
+            job.status = JobStatus.CANCELLED
+            job.updated_at = datetime.now(timezone.utc)
+            await self.persist_job(job)
+        return cancelled
 
 
 # Global singleton instance

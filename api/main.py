@@ -198,6 +198,13 @@ async def lifespan(app: FastAPI):
     # Start channel service queue worker for auto-forwarding liked tracks
     await start_channel_service()
 
+    # Resume any ingestion jobs that were interrupted by a server restart
+    try:
+        from bot.services.ingestion.pipeline import resume_interrupted_jobs
+        await resume_interrupted_jobs(api_bot)
+    except Exception as e:
+        logger.warning(f"Failed to resume interrupted ingestion jobs: {e}")
+
     # Start Minecraft Base Pack nightly rebuild scheduler (04:00)
     from api.services.minecraft_pack import start_minecraft_pack_scheduler, stop_minecraft_pack_scheduler
     start_minecraft_pack_scheduler()

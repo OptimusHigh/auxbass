@@ -322,6 +322,17 @@ export const useTasksStore = defineStore('tasks', () => {
           }, 6000)
         }
       } catch (err) {
+        const status = err?.response?.status
+        if (status === 404 || status === 403) {
+          stopPolling(jobId)
+          const nextMin = new Set(minimizedJobIds.value)
+          nextMin.delete(jobId)
+          minimizedJobIds.value = nextMin
+          const nextJobs = new Map(jobs.value)
+          nextJobs.delete(jobId)
+          jobs.value = nextJobs
+          return
+        }
         console.error(`[TasksStore] Polling error for job ${jobId}:`, err)
       }
     }, 1500)

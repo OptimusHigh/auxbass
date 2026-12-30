@@ -1054,3 +1054,49 @@ class CommunityPostLike(Base):
     )
 
 
+# ============== Persistent Ingestion Jobs ==============
+
+class IngestionJobRecord(Base):
+    """
+    Persistent store for asynchronous background audio import jobs.
+    Allows resuming interrupted imports automatically after server restart.
+    """
+    __tablename__ = "ingestion_jobs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    provider_name: Mapped[str] = mapped_column(String(50), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    author: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    cover_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+
+    total_tracks: Mapped[int] = mapped_column(Integer, default=1)
+    processed_tracks: Mapped[int] = mapped_column(Integer, default=0)
+    skipped_tracks: Mapped[int] = mapped_column(Integer, default=0)
+    failed_tracks: Mapped[int] = mapped_column(Integer, default=0)
+    current_track_title: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    current_step: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    download_percent: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    playlist_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    album_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    duplicate_action: Mapped[str] = mapped_column(String(30), default="reuse")
+
+    imported_track_ids: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    selected_urls: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    custom_tracks: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    raw_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    __table_args__ = (
+        Index("idx_ingestion_jobs_user_created", "user_id", "created_at"),
+        Index("idx_ingestion_jobs_status", "status"),
+    )
+
+

@@ -331,6 +331,7 @@ class IngestionPipeline:
         """Run the full ingestion pipeline for a given job."""
         job.status = JobStatus.IN_PROGRESS
         job.updated_at = datetime.now(timezone.utc)
+        await job_manager.persist_job(job)
         if progress_callback:
             await progress_callback(job)
 
@@ -339,6 +340,7 @@ class IngestionPipeline:
             job.status = JobStatus.FAILED
             job.error_message = f"Unknown provider: {job.provider_name}"
             job.updated_at = datetime.now(timezone.utc)
+            await job_manager.persist_job(job)
             if progress_callback:
                 await progress_callback(job)
             return
@@ -410,6 +412,7 @@ class IngestionPipeline:
                 job.status = JobStatus.FAILED
                 job.error_message = "No tracks found to import"
                 job.updated_at = datetime.now(timezone.utc)
+                await job_manager.persist_job(job)
                 if progress_callback:
                     await progress_callback(job)
                 return
@@ -424,6 +427,7 @@ class IngestionPipeline:
 
             job.total_tracks = len(tracks_meta)
             job.updated_at = datetime.now(timezone.utc)
+            await job_manager.persist_job(job)
             if progress_callback:
                 await progress_callback(job)
 
@@ -481,7 +485,11 @@ class IngestionPipeline:
                 async with get_session() as session:
                     playlist = await session.get(Playlist, job.playlist_id)
                     if playlist:
-                        cover_candidate = job.cover_url or playlist.custom_cover_url
+                        cover_candidate = (
+                            playlist.custom_cover_url
+                            if (playlist.custom_cover_url and playlist.custom_cover_url.startswith("/api/images/"))
+                            else (job.cover_url or playlist.custom_cover_url)
+                        )
                         if not cover_candidate and getattr(job, "custom_tracks", None):
                             cover_candidate = job.custom_tracks[0].get("cover_url")
                         if not cover_candidate and tracks_meta and tracks_meta[0].cover_url:
@@ -503,6 +511,9 @@ class IngestionPipeline:
                             except Exception as e:
                                 logger.warning(f"[Ingestion] Could not upload playlist cover: {e}")
 
+            # Persist playlist_id / album_id / cover_url before starting loop
+            await job_manager.persist_job(job)
+
             # 3. Target chat for bot upload
             # If buffer chat is configured, send there to avoid spamming the user's DM.
             # Otherwise send to the user's chat.
@@ -523,8 +534,14 @@ class IngestionPipeline:
                                 tm.extra = {}
                             tm.extra.setdefault("auth_token", ym_account.auth_token)
 
-            # 4. Ingest each track
+            # 4. Ingest each track (skipping already-processed tracks when resuming)
+            resume_skip_count = max(0, int(job.processed_tracks or 0))
+            if resume_skip_count > 0:
+                logger.info(f"[Ingestion] Resuming job {job.id} from track index {resume_skip_count}/{len(tracks_meta)}")
+
             for idx, track_meta in enumerate(tracks_meta):
+                if idx < resume_skip_count:
+                    continue
                 if job.status == JobStatus.CANCELLED:
                     logger.info(f"Ingestion job {job.id} cancelled by user.")
                     break
@@ -561,6 +578,7 @@ class IngestionPipeline:
                         job.processed_tracks += 1
                         job.download_percent = None
                         job.updated_at = datetime.now(timezone.utc)
+                        await job_manager.persist_job(job)
                         if progress_callback:
                             await progress_callback(job)
                         continue
@@ -618,6 +636,7 @@ class IngestionPipeline:
                         job.download_percent = None
                         job.current_step = None
                         job.updated_at = datetime.now(timezone.utc)
+                        await job_manager.persist_job(job)
                         if progress_callback:
                             await progress_callback(job)
                         continue
@@ -653,6 +672,7 @@ class IngestionPipeline:
                             job.download_percent = None
                             job.current_step = None
                             job.updated_at = datetime.now(timezone.utc)
+                            await job_manager.persist_job(job)
                             continue
 
                         # C. Upload to Telegram
@@ -701,6 +721,7 @@ class IngestionPipeline:
                             job.download_percent = None
                             job.current_step = None
                             job.updated_at = datetime.now(timezone.utc)
+                            await job_manager.persist_job(job)
                             continue
 
                         job.uploaded_chat_id = target_chat_id
@@ -784,6 +805,7 @@ class IngestionPipeline:
                         job.download_percent = None
                         job.current_step = None
                         job.updated_at = datetime.now(timezone.utc)
+                        await job_manager.persist_job(job)
                         if progress_callback:
                             await progress_callback(job)
 
@@ -804,6 +826,7 @@ class IngestionPipeline:
                     job.download_percent = None
                     job.current_step = None
                     job.updated_at = datetime.now(timezone.utc)
+                    await job_manager.persist_job(job)
                     if progress_callback:
                         await progress_callback(job)
 
@@ -814,14 +837,29 @@ class IngestionPipeline:
                 job.current_step = "Импорт завершен"
                 job.download_percent = None
                 job.updated_at = datetime.now(timezone.utc)
+                await job_manager.persist_job(job)
                 if progress_callback:
                     await progress_callback(job)
 
+        except asyncio.CancelledError:
+            if job.status == JobStatus.CANCELLED:
+                job.current_step = "Импорт отменён"
+            else:
+                # Server shutdown: keep status IN_PROGRESS so it auto-resumes after restart
+                job.current_step = "Ожидание возобновления после перезапуска..."
+            job.download_percent = None
+            job.updated_at = datetime.now(timezone.utc)
+            try:
+                await asyncio.shield(job_manager.persist_job(job))
+            except Exception:
+                pass
+            raise
         except Exception as e:
             logger.error(f"[Ingestion] Job {job.id} failed with unhandled error: {e}", exc_info=True)
             job.status = JobStatus.FAILED
             job.error_message = format_ingestion_error(e, job.provider_name)
             job.updated_at = datetime.now(timezone.utc)
+            await job_manager.persist_job(job)
             if progress_callback:
                 await progress_callback(job)
 
@@ -930,3 +968,21 @@ class IngestionPipeline:
         file_id = photos[-1].file_id
         logger.info(f"[Ingestion] Uploaded playlist {playlist_id} cover to Telegram: file_id={file_id[:20]}...")
         return f"/api/images/{file_id}"
+
+
+async def resume_interrupted_jobs(bot: Bot) -> int:
+    """Resume all ingestion jobs left in pending/in_progress state after a server restart."""
+    interrupted = await job_manager.list_interrupted_jobs()
+    if not interrupted:
+        return 0
+
+    logger.info(f"[Ingestion] Found {len(interrupted)} interrupted job(s) to resume after restart.")
+    pipeline = IngestionPipeline(bot)
+    for job in interrupted:
+        logger.info(
+            f"[Ingestion] Resuming job {job.id} ({job.title}) for user {job.user_id} "
+            f"from {job.processed_tracks}/{job.total_tracks}"
+        )
+        task = asyncio.create_task(pipeline.execute_job(job))
+        job_manager.register_task(job.id, task)
+    return len(interrupted)
