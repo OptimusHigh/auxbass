@@ -229,8 +229,8 @@ const handleDirectInstall = () => {
 }
 
 .pwa-modal-container {
-  background: #18181c;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--c-bg-2);
+  border: var(--border-hover);
   border-radius: 20px;
   width: 100%;
   max-width: 440px;
@@ -401,8 +401,8 @@ const handleDirectInstall = () => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--c-accent, #1db954);
-  color: #000000;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
   border: none;
   border-radius: 12px;
   padding: 12px 16px;
@@ -410,18 +410,18 @@ const handleDirectInstall = () => {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 4px 14px rgba(29, 185, 84, 0.35);
+  box-shadow: 0 4px 14px var(--c-accent-glow);
 }
 
 .pwa-primary-action-btn:hover {
-  background: var(--c-accent-light, #1ed760);
-  box-shadow: 0 6px 18px rgba(29, 185, 84, 0.45);
+  background: var(--c-accent-light);
+  box-shadow: 0 6px 18px var(--c-accent-glow);
 }
 
 .pwa-secondary-action-btn {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--c-bg-3);
+  color: var(--c-text-1);
+  border: var(--border-subtle);
   border-radius: 12px;
   padding: 12px 18px;
   font-size: 14px;

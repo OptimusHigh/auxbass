@@ -247,14 +247,14 @@ function handleBlur() {
   letter-spacing: 0.3px;
   white-space: nowrap;
   transition: all 0.15s ease;
-  background: var(--c-bg-3, #222);
-  color: var(--c-text-2, #b0b0b0);
-  border-radius: var(--r-xl, 24px);
+  background: var(--c-bg-3);
+  color: var(--c-text-2);
+  border-radius: var(--r-xl);
 }
 
 .tag-chip:hover {
-  background: var(--c-bg-4, #2a2a2a);
-  color: var(--c-text-1, #fff);
+  background: var(--c-bg-4);
+  color: var(--c-text-1);
 }
 
 .tag-chip:active {
@@ -263,23 +263,23 @@ function handleBlur() {
 
 /* Voted state */
 .tag-chip.voted {
-  background: var(--c-accent-bg, rgba(229, 57, 53, 0.12));
-  color: var(--c-accent, #1db954);
-  border-color: var(--c-accent-dim, rgba(229, 57, 53, 0.3));
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  border-color: rgba(34, 197, 94, 0.3);
 }
 
 .tag-chip.voted:hover {
-  background: var(--c-accent-bg, rgba(229, 57, 53, 0.18));
+  background: rgba(34, 197, 94, 0.18);
 }
 
 /* Enrichment source indicator */
 .tag-chip.enrichment {
-  border-color: var(--c-bg-4, rgba(255, 255, 255, 0.06));
+  border-color: rgba(255, 255, 255, 0.06);
 }
 
 /* Icon color */
 .tag-chip :deep(svg) {
-  color: var(--c-accent, #1db954);
+  color: var(--c-accent);
   opacity: 0.7;
   flex-shrink: 0;
 }
@@ -292,34 +292,34 @@ function handleBlur() {
 .tag-votes {
   font-size: 9px;
   font-weight: 700;
-  color: var(--c-text-3, #666);
+  color: var(--c-text-3);
   margin-left: 2px;
   opacity: 0.8;
 }
 
 .tag-chip.voted .tag-votes {
-  color: var(--c-accent, #1db954);
+  color: var(--c-accent);
   opacity: 1;
 }
 
 /* Voted checkmark */
 .voted-icon {
   margin-left: 1px;
-  color: var(--c-accent, #1db954) !important;
+  color: var(--c-accent) !important;
   opacity: 1 !important;
 }
 
 /* Add tag button */
 .add-tag-btn {
   background: transparent;
-  border: 1px dashed var(--c-bg-4, rgba(255, 255, 255, 0.12));
-  color: var(--c-text-3, #666);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  color: var(--c-text-3);
 }
 
 .add-tag-btn:hover {
-  border-color: var(--c-accent-dim, rgba(229, 57, 53, 0.4));
-  color: var(--c-accent, #1db954);
-  background: var(--c-accent-bg, rgba(229, 57, 53, 0.06));
+  border-color: rgba(34, 197, 94, 0.4);
+  color: var(--c-accent);
+  background: rgba(34, 197, 94, 0.08);
 }
 
 .add-tag-btn :deep(svg) {
@@ -330,14 +330,14 @@ function handleBlur() {
 /* Overflow */
 .tag-overflow {
   font-size: 10px;
-  color: var(--c-text-3, #666);
+  color: var(--c-text-3);
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .tag-overflow:hover {
-  color: var(--c-text-2, #b0b0b0);
+  color: var(--c-text-2);
 }
 
 /* ─── Tag Input ─── */
@@ -350,10 +350,10 @@ function handleBlur() {
 .tag-input {
   flex: 1;
   padding: 5px 12px;
-  border: 1px solid var(--c-bg-4, rgba(255, 255, 255, 0.12));
-  border-radius: var(--r-xl, 24px);
-  background: var(--c-bg-2, #1a1a1a);
-  color: var(--c-text-1, #fff);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: var(--r-xl);
+  background: var(--c-bg-2);
+  color: var(--c-text-1);
   font-family: inherit;
   font-size: 12px;
   outline: none;
@@ -361,11 +361,11 @@ function handleBlur() {
 }
 
 .tag-input::placeholder {
-  color: var(--c-text-3, #666);
+  color: var(--c-text-3);
 }
 
 .tag-input:focus {
-  border-color: var(--c-accent-dim, rgba(229, 57, 53, 0.5));
+  border-color: rgba(34, 197, 94, 0.5);
 }
 
 .tag-submit-btn {
@@ -376,15 +376,15 @@ function handleBlur() {
   height: 28px;
   border: none;
   border-radius: 50%;
-  background: var(--c-accent, #1db954);
-  color: #fff;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
   cursor: pointer;
   transition: all 0.15s ease;
   flex-shrink: 0;
 }
 
 .tag-submit-btn:hover {
-  background: var(--c-accent-hover, #d32f2f);
+  background: var(--c-accent-light);
   transform: scale(1.05);
 }
 

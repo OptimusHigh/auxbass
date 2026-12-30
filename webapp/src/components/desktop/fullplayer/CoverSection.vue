@@ -90,8 +90,8 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 250px;
   height: 250px;
   border-radius: 50%;
-  background: radial-gradient(circle, #1a1c22 0%, #0d0e11 80%);
-  border: 3px solid #232730;
+  background: radial-gradient(circle, #181D1A 0%, #0A0D0B 80%);
+  border: 3px solid var(--c-bg-3, #1E2521);
   box-shadow: 
     0 12px 28px rgba(0, 0, 0, 0.8),
     inset 0 2px 6px rgba(0, 0, 0, 0.9);
@@ -119,9 +119,9 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   letter-spacing: 0.8px;
   padding: 2px 7px;
   border-radius: 2px;
-  background: #090a0d;
+  background: var(--vfd-bg, #050A07);
   color: var(--c-accent);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: var(--border-subtle);
   font-family: var(--font-mono, monospace);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
@@ -136,7 +136,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 228px;
   height: 228px;
   border-radius: 50%;
-  background: #0b0c0f;
+  background: var(--c-bg-0, #0A0D0B);
   box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
   display: flex;
   align-items: center;
@@ -157,7 +157,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 4px dashed #3a3f4c;
+  border: 4px dashed #343C37;
   opacity: 0.8;
   pointer-events: none;
 }
@@ -168,7 +168,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 212px;
   height: 212px;
   border-radius: 50%;
-  background: radial-gradient(circle, #252830 0%, #121418 60%, #0a0b0d 100%);
+  background: radial-gradient(circle, #222824 0%, #101412 60%, #0A0D0B 100%);
   box-shadow: 
     0 4px 12px rgba(0, 0, 0, 0.7),
     inset 0 0 16px rgba(0, 0, 0, 0.8);
@@ -195,7 +195,7 @@ const coverInitials = computed(() => getTrackInitials(props.track))
   width: 104px;
   height: 104px;
   border-radius: 50%;
-  border: 2px solid #2a2e38;
+  border: 2px solid var(--c-bg-4, #262E29);
   box-shadow: 0 0 14px rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;

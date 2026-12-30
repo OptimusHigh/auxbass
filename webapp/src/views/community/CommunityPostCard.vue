@@ -382,8 +382,8 @@ const formatPostDate = (iso) => {
 }
 
 .post-type-badge.type-track {
-  background: rgba(0, 188, 212, 0.14);
-  color: var(--c-secondary);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
 }
 
 .post-type-badge.type-announce {
@@ -453,16 +453,16 @@ const formatPostDate = (iso) => {
 .tag-chip {
   padding: 3px 9px;
   border-radius: var(--r-full);
-  border: 1px solid rgba(0, 188, 212, 0.2);
-  background: rgba(0, 188, 212, 0.08);
-  color: var(--c-secondary);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .tag-chip.active {
-  background: rgba(0, 188, 212, 0.22);
+  background: rgba(34, 197, 94, 0.24);
 }
 
 /* 3. Attachments */

@@ -238,6 +238,18 @@ const drawVfd = () => {
     ctx.restore()
   }
 
+  const getVfdColors = () => {
+    if (typeof window === 'undefined') {
+      return { bright: '#00E676', light: '#34F58C' }
+    }
+    const styles = getComputedStyle(document.documentElement)
+    return {
+      bright: styles.getPropertyValue('--c-accent-bright').trim() || '#00E676',
+      light: styles.getPropertyValue('--c-accent-light').trim() || '#34F58C',
+    }
+  }
+  const vfdColors = getVfdColors()
+
   // PASS 1: Dim ghost inactive segments across both track readout & timer
   ctx.fillStyle = 'rgba(0, 230, 118, 0.08)'
   drawClippedLeft(false)
@@ -254,10 +266,10 @@ const drawVfd = () => {
     ? 'rgba(0, 230, 118, 0.85)'
     : 'rgba(0, 230, 118, 0.65)'
   ctx.shadowBlur = (isHovered.value ? 6 : 4.5) * dpr
-  ctx.fillStyle = isHovered.value ? '#4ADE80' : '#00E676'
+  ctx.fillStyle = isHovered.value ? vfdColors.light : vfdColors.bright
   drawClippedLeft(true)
 
-  ctx.fillStyle = '#34F58C'
+  ctx.fillStyle = vfdColors.light
   drawCellPass(ctx, timeMasks, timeStartX, startY, pitch, scale, skewTan, true)
 
   // PASS 3: Bright VFD filament inner core (slightly translucent so segments stay crisp)

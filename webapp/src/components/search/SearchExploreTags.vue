@@ -651,7 +651,7 @@ const cleanDisplayTags = computed(() => {
 }
 
 .lib-card::before {
-  background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.14), transparent 70%);
+  background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.14), transparent 70%);
 }
 
 .source-card:hover {
@@ -694,12 +694,12 @@ const cleanDisplayTags = computed(() => {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--c-accent, #1db954);
-  color: #0b0e14;
+  background: var(--c-accent);
+  color: var(--c-accent-text);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--c-bg-1, #121212);
+  border: 2px solid var(--c-bg-1);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   z-index: 2;
 }
@@ -733,9 +733,9 @@ const cleanDisplayTags = computed(() => {
 }
 
 .lib-icon-wrap {
-  background: var(--c-bg-1, #121212);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: var(--c-bg-1);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.25);
 }
 
 .source-info {

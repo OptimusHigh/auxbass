@@ -149,9 +149,9 @@ const formatTime = (seconds) => {
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  background: #090a0d;
+  background: var(--vfd-bg, #050A07);
   border-radius: var(--r-xs);
-  border: 1px solid rgba(29, 185, 84, 0.2);
+  border: var(--vfd-border);
   margin-bottom: 8px;
   flex-shrink: 0;
 }
@@ -202,24 +202,24 @@ const formatTime = (seconds) => {
   gap: 10px;
   padding: 6px 10px;
   border-radius: var(--r-xs);
-  background: #121419;
-  border: 1px solid #1c1f27;
+  background: var(--c-bg-2, #171C19);
+  border: var(--border-subtle);
   cursor: pointer;
   transition: all 0.12s ease;
 }
 
 .crate-row:hover {
-  background: #1a1d25;
-  border-color: #2b303d;
+  background: var(--c-bg-3, #1E2521);
+  border-color: rgba(255, 255, 255, 0.10);
 }
 
 .crate-row.is-deck-loaded {
-  background: #0f1c13;
-  border-color: rgba(29, 185, 84, 0.35);
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.35);
 }
 
 .crate-row.is-deck-loaded .row-title {
-  color: var(--c-accent);
+  color: var(--c-accent-light);
 }
 
 .crate-row.history {
@@ -236,12 +236,12 @@ const formatTime = (seconds) => {
   font-size: 10px;
   font-weight: 800;
   font-family: var(--font-mono, monospace);
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   flex-shrink: 0;
 }
 
 .row-cue.history {
-  color: var(--c-text-4);
+  color: var(--c-text-3);
 }
 
 .cue-playing-bars {
@@ -273,7 +273,7 @@ const formatTime = (seconds) => {
   height: 32px;
   border-radius: 3px;
   overflow: hidden;
-  background: #090a0d;
+  background: var(--c-bg-0, #0A0D0B);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -303,7 +303,7 @@ const formatTime = (seconds) => {
 .row-title {
   font-size: 12px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: var(--c-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -311,7 +311,7 @@ const formatTime = (seconds) => {
 
 .row-artist {
   font-size: 11px;
-  color: var(--c-text-3);
+  color: var(--c-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -328,10 +328,10 @@ const formatTime = (seconds) => {
   font-size: 9px;
   font-weight: 700;
   font-family: var(--font-mono, monospace);
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   padding: 1px 4px;
   border-radius: 2px;
-  background: #0d0e12;
+  background: var(--c-bg-0, #0A0D0B);
 }
 
 .row-time {
@@ -348,7 +348,7 @@ const formatTime = (seconds) => {
   justify-content: center;
   gap: 10px;
   height: 240px;
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   font-size: 13px;
 }
 

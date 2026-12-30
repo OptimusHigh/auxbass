@@ -959,7 +959,7 @@ const handleResetState = (event) => {
   gap: 16px;
   padding: 18px 24px;
   background: var(--c-bg-2);
-  border-radius: var(--r-2xl);
+  border-radius: var(--r-xl);
   border: 1px solid rgba(255, 255, 255, 0.05);
   box-shadow: 
     4px 6px 18px var(--sh-dark),
@@ -1015,7 +1015,7 @@ const handleResetState = (event) => {
   width: 60px;
   height: 60px;
   border-radius: var(--r-full);
-  background: linear-gradient(135deg, var(--c-accent), #3b82f6, #8b5cf6);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1159,17 +1159,17 @@ const handleResetState = (event) => {
 }
 
 .mutual-chip {
-  background: rgba(59, 130, 246, 0.12);
-  border-color: rgba(59, 130, 246, 0.25);
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.28);
   cursor: default;
 }
 
 .mutual-chip .chip-icon {
-  color: #60a5fa;
+  color: var(--c-accent-light);
 }
 
 .mutual-chip .chip-num {
-  color: #93c5fd;
+  color: var(--c-accent-light);
 }
 
 /* Hub Action Button */
@@ -1470,7 +1470,7 @@ const handleResetState = (event) => {
   text-align: center;
   padding: 56px 24px;
   background: var(--c-bg-2);
-  border-radius: var(--r-2xl);
+  border-radius: var(--r-xl);
   border: 1px solid rgba(255, 255, 255, 0.03);
   box-shadow: 
     4px 6px 16px var(--sh-dark),
@@ -1522,7 +1522,7 @@ const handleResetState = (event) => {
   text-align: center;
   padding: 64px 24px;
   background: var(--c-bg-2);
-  border-radius: var(--r-2xl);
+  border-radius: var(--r-xl);
   border: 1px solid rgba(255, 255, 255, 0.04);
   box-shadow: 
     4px 6px 18px var(--sh-dark),
@@ -1674,8 +1674,8 @@ const handleResetState = (event) => {
 }
 
 .comm-card-badge.artist {
-  background: rgba(0, 188, 212, 0.14);
-  color: var(--c-secondary);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
 }
 
 .comm-card-handle {

@@ -73,15 +73,15 @@ const uiStore = useUIStore()
 }
 
 .toast.error {
-  border-left: 3px solid #e91429;
+  border-left: 3px solid var(--c-error);
 }
 
 .toast.warning {
-  border-left: 3px solid #f59b23;
+  border-left: 3px solid var(--c-warning);
 }
 
 .toast.info {
-  border-left: 3px solid #3b82f6;
+  border-left: 3px solid var(--c-accent-light);
 }
 
 .toast-icon {
@@ -95,15 +95,15 @@ const uiStore = useUIStore()
 }
 
 .toast.error .toast-icon {
-  color: #e91429;
+  color: var(--c-error);
 }
 
 .toast.warning .toast-icon {
-  color: #f59b23;
+  color: var(--c-warning);
 }
 
 .toast.info .toast-icon {
-  color: #3b82f6;
+  color: var(--c-accent-light);
 }
 
 .toast-content {

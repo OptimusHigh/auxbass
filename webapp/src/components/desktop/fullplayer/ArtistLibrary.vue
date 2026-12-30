@@ -275,8 +275,8 @@ const formatTime = (seconds) => {
 }
 
 .artist-track-item.is-current {
-  background: rgba(29, 185, 84, 0.1);
-  border-color: rgba(29, 185, 84, 0.3);
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.3);
 }
 
 .artist-track-item.is-current .track-name {
@@ -358,7 +358,7 @@ const formatTime = (seconds) => {
 }
 
 .year-tag {
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   font-family: var(--font-mono, monospace);
 }
 

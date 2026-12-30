@@ -91,8 +91,8 @@ const contextTitle = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 24px;
-  background: linear-gradient(180deg, #181a1e 0%, #121316 100%);
-  border-bottom: 2px solid #0a0b0d;
+  background: var(--chassis-bg, linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%));
+  border-bottom: 2px solid var(--c-bg-0, #0A0D0B);
   box-shadow: 
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 4px 12px rgba(0, 0, 0, 0.6);
@@ -113,9 +113,9 @@ const contextTitle = computed(() => {
   align-items: baseline;
   gap: 6px;
   padding: 4px 10px;
-  background: #0d0e11;
+  background: var(--vfd-bg, #050A07);
   border-radius: var(--r-xs);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.8);
 }
 
@@ -140,8 +140,8 @@ const contextTitle = computed(() => {
   gap: 7px;
   padding: 4px 10px;
   border-radius: var(--r-xs);
-  background: #0d0e11;
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: var(--vfd-bg, #050A07);
+  border: var(--border-subtle);
 }
 
 .status-led {
@@ -156,7 +156,7 @@ const contextTitle = computed(() => {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   font-family: var(--font-mono, monospace);
 }
 
@@ -184,9 +184,9 @@ const contextTitle = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
-  background: #15171b;
+  background: var(--c-bg-2, #171C19);
   border-radius: var(--r-xs);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: var(--border-subtle);
   max-width: 260px;
 }
 
@@ -218,16 +218,16 @@ const contextTitle = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 4px 14px;
-  background: #090a0d;
+  background: var(--vfd-bg, #050A07);
   border-radius: var(--r-xs);
-  border: 1px solid #1c1f26;
+  border: var(--vfd-border, 1px solid rgba(34, 197, 94, 0.24));
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
 }
 
 .vu-label {
   font-size: 10px;
   font-weight: 800;
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   font-family: var(--font-mono, monospace);
 }
 
@@ -235,7 +235,7 @@ const contextTitle = computed(() => {
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 1px;
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   font-family: var(--font-mono, monospace);
   padding: 0 4px;
 }
@@ -250,7 +250,7 @@ const contextTitle = computed(() => {
   width: 5px;
   height: 10px;
   border-radius: 1px;
-  background: #1a1d24;
+  background: var(--c-bg-3, #1E2521);
   transition: all 0.1s ease;
 }
 
@@ -275,18 +275,18 @@ const contextTitle = computed(() => {
 .vu-channel .vu-led:nth-child(7) { animation-delay: 0.28s; }
 
 @keyframes vuGreen {
-  0% { background: #132417; }
-  100% { background: #1db954; box-shadow: 0 0 6px rgba(29, 185, 84, 0.8); }
+  0% { background: #0B1910; }
+  100% { background: var(--c-accent); box-shadow: 0 0 6px var(--c-accent-glow); }
 }
 
 @keyframes vuYellow {
-  0% { background: #26210f; }
-  100% { background: #ffd700; box-shadow: 0 0 6px rgba(255, 215, 0, 0.8); }
+  0% { background: #0F2316; }
+  100% { background: var(--c-accent-bright); box-shadow: 0 0 6px rgba(0, 230, 118, 0.8); }
 }
 
 @keyframes vuRed {
-  0% { background: #291212; }
-  100% { background: #ff4444; box-shadow: 0 0 8px rgba(255, 68, 68, 0.9); }
+  0% { background: #142D1D; }
+  100% { background: var(--c-accent-light); box-shadow: 0 0 8px rgba(52, 245, 140, 0.9); }
 }
 
 /* Right: Power/Eject */
@@ -300,8 +300,8 @@ const contextTitle = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: linear-gradient(180deg, #24272f 0%, #17191e 100%);
-  border: 1px solid #333842;
+  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  border: 1px solid rgba(0, 0, 0, 0.85);
   border-radius: var(--r-xs);
   color: var(--c-text-2);
   cursor: pointer;
@@ -312,9 +312,9 @@ const contextTitle = computed(() => {
 }
 
 .power-btn:hover {
-  background: linear-gradient(180deg, #2c303a 0%, #1e2027 100%);
-  color: #ffffff;
-  border-color: #444a57;
+  background: linear-gradient(180deg, #2F3632 0%, #1E2521 100%);
+  color: var(--c-text-1);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .power-btn:active {

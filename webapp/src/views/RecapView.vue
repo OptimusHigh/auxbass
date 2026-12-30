@@ -1555,7 +1555,7 @@ onUnmounted(() => {
 }
 
 .lcd-stat svg {
-  color: var(--c-secondary);
+  color: var(--c-accent);
 }
 
 .neu-chart-well {
@@ -1595,7 +1595,7 @@ onUnmounted(() => {
   height: 100%;
   max-width: 16px;
   border-radius: var(--r-xs) var(--r-xs) 2px 2px;
-  background: linear-gradient(180deg, var(--c-secondary), rgba(0, 188, 212, 0.35));
+  background: linear-gradient(180deg, var(--c-accent), rgba(34, 197, 94, 0.25));
   transform-origin: bottom;
   transition: transform var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;

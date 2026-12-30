@@ -305,8 +305,9 @@ const isTrackInLibrary = (item) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #1ed760;
-  color: #000;
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.3);
   font-size: 10px;
   font-weight: 800;
   padding: 1px 5px;

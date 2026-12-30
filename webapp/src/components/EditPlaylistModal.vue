@@ -843,7 +843,7 @@ const save = async () => {
   width: 20px;
   height: 20px;
   border-radius: var(--r-xs);
-  background: rgba(13, 13, 13, 0.88);
+  background: var(--c-bg-0);
   display: flex;
   align-items: center;
   justify-content: center;

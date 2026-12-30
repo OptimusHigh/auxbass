@@ -174,10 +174,10 @@ const handleCancel = (jobId) => {
   align-items: center;
   gap: 12px;
   padding: 10px 14px 12px 12px;
-  background: rgba(18, 20, 24, 0.94);
+  background: rgba(16, 20, 18, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: var(--border-hover);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 0, 0, 0.3);
   cursor: pointer;
@@ -185,39 +185,39 @@ const handleCancel = (jobId) => {
 }
 
 .floating-task-card:hover {
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.2);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
 }
 
 /* Spotify Theme Accent */
 .floating-task-card.exportify {
-  border-color: rgba(29, 185, 84, 0.35);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(29, 185, 84, 0.15);
+  border-color: rgba(34, 197, 94, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(34, 197, 94, 0.15);
 }
 
 .floating-task-card.exportify .task-icon-badge {
-  background: linear-gradient(135deg, #1db954 0%, #15883e 100%);
-  color: #fff;
-  box-shadow: 0 2px 10px rgba(29, 185, 84, 0.35);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.35);
 }
 
 /* SoundCloud Theme Accent */
 .floating-task-card.import {
-  border-color: rgba(255, 85, 0, 0.35);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 85, 0, 0.15);
+  border-color: rgba(255, 85, 0, 0.3);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 85, 0, 0.12);
 }
 
 .floating-task-card.import .task-icon-badge {
-  background: linear-gradient(135deg, #ff6600 0%, #cc4400 100%);
-  color: #fff;
-  box-shadow: 0 2px 10px rgba(255, 85, 0, 0.35);
+  background: rgba(255, 85, 0, 0.18);
+  color: #ff9466;
+  border: 1px solid rgba(255, 85, 0, 0.35);
 }
 
 /* Completed State */
 .floating-task-card.completed {
   border-color: rgba(34, 197, 94, 0.45);
   background: rgba(16, 28, 22, 0.96);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 20px var(--c-accent-glow, rgba(29, 185, 84, 0.3));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 20px var(--c-accent-glow);
 }
 
 .task-success-icon {
@@ -283,7 +283,7 @@ const handleCancel = (jobId) => {
 .task-title {
   font-size: 13px;
   font-weight: 600;
-  color: #f1f3f5;
+  color: var(--c-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -292,15 +292,15 @@ const handleCancel = (jobId) => {
 .task-progress-badge {
   font-size: 11px;
   font-weight: 700;
-  color: #1ed760;
-  background: rgba(29, 185, 84, 0.12);
+  color: var(--c-accent-light);
+  background: var(--c-accent-tint);
   padding: 1px 6px;
   border-radius: 6px;
   white-space: nowrap;
 }
 
 .floating-task-card.import .task-progress-badge {
-  color: #ff8833;
+  color: #ff9466;
   background: rgba(255, 85, 0, 0.12);
 }
 
@@ -311,7 +311,7 @@ const handleCancel = (jobId) => {
 
 .task-subtext {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--c-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

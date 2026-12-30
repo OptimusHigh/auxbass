@@ -500,8 +500,8 @@ onUnmounted(() => {
 .profile-menu-container {
   width: 300px;
   max-width: 92vw;
-  background: rgba(20, 24, 33, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(23, 28, 25, 0.96);
+  border: var(--border-hover);
   border-radius: 16px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
   overflow: hidden;
@@ -511,8 +511,8 @@ onUnmounted(() => {
 
 /* Desktop container */
 .profile-menu-container.is-desktop {
-  background: #141821;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--c-bg-2);
+  border: var(--border-hover);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
   overflow-y: auto;
@@ -728,7 +728,9 @@ onUnmounted(() => {
 }
 
 .profile-import-card.import .import-icon-badge {
-  background: linear-gradient(135deg, #ff6600 0%, #cc4400 100%);
+  background: rgba(255, 85, 0, 0.22);
+  color: #ff9466;
+  border: 1px solid rgba(255, 85, 0, 0.35);
 }
 
 .import-spinner {

@@ -260,11 +260,11 @@ const getTracksWord = (count) => {
   width: 68px;
   height: 68px;
   border-radius: var(--r-full);
-  background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--c-accent-text);
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.08);
   box-shadow: 
@@ -367,11 +367,11 @@ const getTracksWord = (count) => {
   width: 46px;
   height: 46px;
   border-radius: var(--r-full);
-  background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--c-accent-text);
   overflow: hidden;
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -462,9 +462,9 @@ const getTracksWord = (count) => {
 }
 
 .mutual-tag {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
 /* Stat Pills */

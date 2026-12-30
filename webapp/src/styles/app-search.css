@@ -28,7 +28,7 @@
   gap: 8px;
   font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #ffffff);
+  color: var(--c-text-1);
   letter-spacing: -0.01em;
   min-width: 0;
   overflow: hidden;
@@ -37,7 +37,7 @@
 .result-title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-1, #ffffff);
+  color: var(--c-text-1);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -51,24 +51,24 @@
   justify-content: center;
   gap: 8px;
   padding: 20px 16px;
-  color: var(--c-text-2, #b3b3b3);
+  color: var(--c-text-2);
   font-size: 13px;
 }
 
 .avatar-initials {
   font-size: 16px;
   font-weight: 700;
-  color: var(--c-text-3, #808080);
+  color: var(--c-text-3);
 }
 
 /* Scope toggle — Dark Neumorphism */
 .scope-btn {
   flex: 1;
   padding: 8px 12px;
-  border: var(--border-neu, 1px solid rgba(255, 255, 255, 0.035));
+  border: var(--border-subtle);
   border-radius: var(--r-full, 9999px);
-  background: var(--c-bg-2, #1a1a1a);
-  color: var(--c-text-2, #b3b3b3);
+  background: var(--c-bg-2);
+  color: var(--c-text-2);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -78,30 +78,30 @@
     color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     box-shadow var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   box-shadow:
-    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055));
+    3px 3px 6px var(--sh-dark),
+    -2px -2px 4px var(--sh-light);
 }
 
 .scope-btn:hover {
-  color: var(--c-text-1, #ffffff);
-  background: var(--c-bg-3, #222222);
+  color: var(--c-text-1);
+  background: var(--c-bg-3);
 }
 
 .scope-btn.active {
-  background: var(--c-accent, #1db954);
-  color: var(--c-accent-text, #000000);
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
   border-color: transparent;
   box-shadow:
-    3px 3px 6px var(--sh-dark, rgba(0, 0, 0, 0.72)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.055)),
-    0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+    3px 3px 6px var(--sh-dark),
+    -2px -2px 4px var(--sh-light),
+    0 0 10px var(--c-accent-glow);
 }
 
 .scope-btn:active {
   transform: scale(0.97);
   box-shadow:
-    inset 2px 2px 4px var(--sh-inset-dark, rgba(0, 0, 0, 0.78)),
-    inset -1px -1px 2px var(--sh-inset-light, rgba(255, 255, 255, 0.045));
+    inset 2px 2px 4px var(--sh-inset-dark),
+    inset -1px -1px 2px var(--sh-inset-light);
 }
 
 @media (prefers-reduced-motion: reduce) {

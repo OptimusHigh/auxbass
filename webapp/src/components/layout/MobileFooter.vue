@@ -183,10 +183,10 @@ const handleItemContextMenu = (item, event) => {
 .mobile-footer {
   flex-shrink: 0;
   z-index: var(--z-overlay, 100);
-  background: rgba(14, 18, 24, 0.92);
+  background: var(--c-bg-0-glass, rgba(10, 13, 11, 0.92));
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: var(--border-subtle);
   padding-bottom: env(safe-area-inset-bottom);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
 }

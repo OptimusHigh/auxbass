@@ -801,8 +801,8 @@ onUnmounted(() => {
   width: 100%;
   max-width: 560px;
   max-height: 90vh;
-  background: #141416;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--c-bg-1);
+  border: var(--border-hover);
   border-radius: 20px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
   display: flex;
@@ -1093,12 +1093,12 @@ onUnmounted(() => {
   height: 72px;
   border-radius: 10px;
   overflow: hidden;
-  background: #1e1e24;
+  background: var(--c-bg-2);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--c-text-3);
 }
 
 .preview-cover img {
@@ -1225,8 +1225,8 @@ onUnmounted(() => {
 }
 
 .mini-tag.tg {
-  background: rgba(147, 51, 234, 0.15);
-  color: #c084fc;
+  background: var(--c-bg-3);
+  color: var(--c-text-2);
 }
 
 .toolbar-actions {
@@ -1347,7 +1347,7 @@ onUnmounted(() => {
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #1e1e24;
+  background: var(--c-bg-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1408,9 +1408,9 @@ onUnmounted(() => {
 }
 
 .track-badge.in-tg {
-  background: rgba(147, 51, 234, 0.15);
-  border: 1px solid rgba(147, 51, 234, 0.3);
-  color: #c084fc;
+  background: var(--c-bg-3);
+  border: var(--border-subtle);
+  color: var(--c-text-2);
 }
 
 .track-badge.new-track {
@@ -1485,7 +1485,7 @@ onUnmounted(() => {
   height: 64px;
   border-radius: 10px;
   overflow: hidden;
-  background: #1e1e24;
+  background: var(--c-bg-2);
   flex-shrink: 0;
 }
 

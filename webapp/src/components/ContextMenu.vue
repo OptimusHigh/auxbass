@@ -1065,11 +1065,11 @@ const coverStyle = computed(() => {
   }
   if (menuType.value === 'liked') {
     return {
-      background: 'linear-gradient(135deg, #450af5 0%, #8b5cf6 50%, #c084fc 100%)',
+      background: 'linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      color: '#ffffff'
+      color: 'var(--c-accent-text)'
     }
   }
   return {}
@@ -1330,11 +1330,11 @@ const getTracksWord = (count) => {
   width: 48px;
   height: 48px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #333, #222);
+  background: linear-gradient(135deg, var(--c-bg-3), var(--c-bg-2));
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--c-text-2);
   flex-shrink: 0;
 }
 
@@ -1570,7 +1570,8 @@ const getTracksWord = (count) => {
 }
 
 .modal-content {
-  background: #1a1a1a;
+  background: var(--c-bg-2);
+  border: var(--border-subtle);
   border-radius: 12px;
   padding: 20px;
   width: 100%;
@@ -1579,7 +1580,7 @@ const getTracksWord = (count) => {
 
 .modal-content h3 {
   margin: 0 0 16px;
-  color: white;
+  color: var(--c-text-1);
   font-size: 18px;
 }
 
@@ -1587,9 +1588,9 @@ const getTracksWord = (count) => {
   width: 100%;
   padding: 12px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  border: var(--border-hover);
+  background: var(--c-bg-0);
+  color: var(--c-text-1);
   font-size: 15px;
   outline: none;
 }
@@ -1615,13 +1616,13 @@ const getTracksWord = (count) => {
 }
 
 .modal-btn.cancel {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: var(--c-bg-3);
+  color: var(--c-text-1);
 }
 
 .modal-btn.confirm {
-  background: var(--c-accent);
-  color: white;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
 }
 
 /* Cover Lightbox */

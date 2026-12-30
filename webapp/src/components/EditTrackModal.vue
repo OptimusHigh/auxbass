@@ -624,14 +624,14 @@ const handleSubmit = async () => {
 }
 
 .automatch-btn {
-  background: linear-gradient(135deg, rgba(29, 185, 84, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
-  border-color: rgba(29, 185, 84, 0.3);
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.32);
   color: var(--c-accent);
 }
 
 .automatch-btn.active {
-  background: var(--c-accent);
-  color: #000;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
   font-weight: 700;
   box-shadow: 0 0 12px var(--c-accent-glow);
 }
@@ -815,23 +815,25 @@ const handleSubmit = async () => {
 }
 
 .badge-apple {
-  background: rgba(250, 45, 72, 0.85);
-  color: #fff;
+  background: rgba(16, 20, 18, 0.78);
+  color: #fda4af;
+  border: 1px solid rgba(250, 45, 72, 0.38);
 }
 
 .badge-deezer {
-  background: rgba(162, 56, 255, 0.85);
-  color: #fff;
+  background: rgba(16, 20, 18, 0.78);
+  color: #d8b4fe;
+  border: 1px solid rgba(162, 56, 255, 0.38);
 }
 
 .suggestion-check-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(29, 185, 84, 0.5);
+  background: rgba(34, 197, 94, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--c-text-1);
 }
 
 .suggestion-meta {

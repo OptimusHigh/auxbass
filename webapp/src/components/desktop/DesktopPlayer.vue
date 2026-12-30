@@ -695,6 +695,26 @@ const getWaveformPeaks = (trackId, title, count = 110) => {
   return peaks
 }
 
+// Theme-synced canvas palette reader (cached per draw cycle)
+const getDeckCanvasPalette = () => {
+  if (typeof window === 'undefined') {
+    return {
+      bright: '#00E676',
+      light: '#34F58C',
+      accent: '#22C55E',
+      peak: '#A7F3D0',
+    }
+  }
+  const styles = getComputedStyle(document.documentElement)
+  const readVar = (name, fallback) => styles.getPropertyValue(name).trim() || fallback
+  return {
+    bright: readVar('--c-accent-bright', '#00E676'),
+    light: readVar('--c-accent-light', '#34F58C'),
+    accent: readVar('--c-accent', '#22C55E'),
+    peak: '#A7F3D0',
+  }
+}
+
 // Symmetrical Green VFD Waveform Canvas
 const waveformCanvas = ref(null)
 const waveformContainer = ref(null)
@@ -741,6 +761,7 @@ const drawWaveform = () => {
   const hoverP = hoverPercent.value
   const centerY = h / 2
   const maxHalfH = Math.max(4, h / 2 - 4)
+  const palette = getDeckCanvasPalette()
 
   for (let i = 0; i < numBars; i++) {
     const x = i * step
@@ -753,9 +774,9 @@ const drawWaveform = () => {
 
     if (isPlayed) {
       const grad = ctx.createLinearGradient(0, top, 0, top + totalH)
-      grad.addColorStop(0, '#4ADE80')
-      grad.addColorStop(0.5, '#00E676')
-      grad.addColorStop(1, '#4ADE80')
+      grad.addColorStop(0, palette.light)
+      grad.addColorStop(0.5, palette.bright)
+      grad.addColorStop(1, palette.light)
       ctx.fillStyle = grad
       ctx.shadowColor = 'rgba(0, 230, 118, 0.5)'
       ctx.shadowBlur = 4
@@ -779,13 +800,13 @@ const drawWaveform = () => {
   ctx.fillRect(0, centerY - 0.5, w, 1)
 
   const playheadX = Math.max(3, Math.min(w - 3, w * currentP))
-  ctx.fillStyle = '#00E676'
+  ctx.fillStyle = palette.bright
   ctx.fillRect(0, centerY - 0.75, playheadX, 1.5)
 
   ctx.beginPath()
   ctx.arc(playheadX, centerY, 3, 0, Math.PI * 2)
-  ctx.fillStyle = '#A7F3D0'
-  ctx.shadowColor = '#00E676'
+  ctx.fillStyle = palette.peak
+  ctx.shadowColor = palette.bright
   ctx.shadowBlur = 8
   ctx.fill()
 
@@ -932,6 +953,7 @@ const drawVuMeter = () => {
   ctx.clearRect(0, 0, w, h)
 
   const targets = getVuStereoTargets()
+  const palette = getDeckCanvasPalette()
   const numSegs = 14
   const gapY = 2
   const segH = Math.max(2, (h - gapY * (numSegs - 1)) / numSegs)
@@ -962,20 +984,20 @@ const drawVuMeter = () => {
       const isHotZone = s >= numSegs - 2
 
       if (isPeak) {
-        ctx.fillStyle = isHotZone ? '#FDE047' : '#86EFAC'
-        ctx.shadowColor = isHotZone ? 'rgba(250, 204, 21, 0.8)' : 'rgba(0, 230, 118, 0.75)'
+        ctx.fillStyle = isHotZone ? palette.peak : palette.light
+        ctx.shadowColor = 'rgba(0, 230, 118, 0.8)'
         ctx.shadowBlur = 4
       } else if (isLit) {
         if (isHotZone) {
-          ctx.fillStyle = s === numSegs - 1 ? '#FACC15' : '#A3E635'
-          ctx.shadowColor = 'rgba(250, 204, 21, 0.45)'
+          ctx.fillStyle = s === numSegs - 1 ? palette.light : palette.bright
+          ctx.shadowColor = 'rgba(52, 245, 140, 0.55)'
         } else {
-          ctx.fillStyle = s >= 7 ? '#00E676' : '#22C55E'
+          ctx.fillStyle = s >= 7 ? palette.bright : palette.accent
           ctx.shadowColor = 'rgba(34, 197, 94, 0.35)'
         }
         ctx.shadowBlur = 2
       } else {
-        ctx.fillStyle = isHotZone ? 'rgba(163, 230, 53, 0.11)' : 'rgba(34, 197, 94, 0.11)'
+        ctx.fillStyle = isHotZone ? 'rgba(52, 245, 140, 0.13)' : 'rgba(34, 197, 94, 0.11)'
         ctx.shadowBlur = 0
       }
 
@@ -1108,8 +1130,8 @@ onUnmounted(() => {
    ═══════════════════════════════════════════════════════════════════════════ */
 .desktop-player {
   height: var(--desktop-player-height, 124px);
-  background: linear-gradient(180deg, #252A27 0%, #191D1B 48%, #131614 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--chassis-bg, linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%));
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 -8px 16px rgba(0, 0, 0, 0.45),
@@ -1197,7 +1219,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  background: linear-gradient(180deg, #2B312D 0%, #1B201D 100%);
+  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
   border: 1px solid rgba(0, 0, 0, 0.82);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -1208,18 +1230,18 @@ onUnmounted(() => {
 }
 
 .hw-btn:hover {
-  background: linear-gradient(180deg, #343C37 0%, #222824 100%);
+  background: linear-gradient(180deg, #2F3632 0%, #1E2521 100%);
   color: var(--c-text-1);
 }
 
 .hw-btn:active {
   transform: scale(0.95);
-  background: linear-gradient(180deg, #161917 0%, #101311 100%);
+  background: var(--rubber-pressed, linear-gradient(180deg, #161A18 0%, #101412 100%));
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
 }
 
 .hw-btn.active {
-  color: #00E676;
+  color: var(--c-accent-bright, #00E676);
   border-color: rgba(0, 230, 118, 0.52);
   box-shadow:
     inset 0 1px 0 rgba(0, 230, 118, 0.2),
@@ -1300,7 +1322,7 @@ onUnmounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #2D332F 0%, #191D1B 75%);
+  background: radial-gradient(circle at 35% 30%, #2B322E 0%, #181C1A 75%);
   border: 1px solid rgba(0, 0, 0, 0.85);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -1308,7 +1330,7 @@ onUnmounted(() => {
 }
 
 .hw-round-btn:hover {
-  background: radial-gradient(circle at 35% 30%, #373E3A 0%, #202522 75%);
+  background: radial-gradient(circle at 35% 30%, #343D38 0%, #1E2521 75%);
 }
 
 .hw-round-btn:active {
@@ -1321,7 +1343,7 @@ onUnmounted(() => {
   height: 60px;
   border-radius: 50%;
   padding: 3px;
-  background: #0D100E;
+  background: var(--c-bg-0, #0A0D0B);
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow:
     inset 0 3px 8px rgba(0, 0, 0, 0.95),
@@ -1335,9 +1357,9 @@ onUnmounted(() => {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #29362E 0%, #141C17 70%, #0D120F 100%);
-  border: 2px solid #00E676;
-  color: #00E676;
+  background: radial-gradient(circle at 35% 28%, #26332B 0%, #141C17 70%, #0A0D0B 100%);
+  border: 2px solid var(--c-accent-bright, #00E676);
+  color: var(--c-accent-bright, #00E676);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1350,7 +1372,7 @@ onUnmounted(() => {
 }
 
 .hw-play-circle:hover {
-  background: radial-gradient(circle at 35% 28%, #324438 0%, #19241D 70%, #101712 100%);
+  background: radial-gradient(circle at 35% 28%, #2F4035 0%, #18231C 70%, #0E1410 100%);
   box-shadow:
     0 0 22px rgba(0, 230, 118, 0.62),
     inset 0 1px 2px rgba(255, 255, 255, 0.22),
@@ -1365,7 +1387,7 @@ onUnmounted(() => {
 }
 
 .hw-play-circle.active {
-  background: radial-gradient(circle at 35% 28%, #1E462B 0%, #122719 72%, #0B1910 100%);
+  background: radial-gradient(circle at 35% 28%, #1E462B 0%, #122719 72%, #09160E 100%);
   box-shadow:
     0 0 20px rgba(0, 230, 118, 0.55),
     inset 0 0 14px rgba(0, 230, 118, 0.28);
@@ -1385,7 +1407,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100px;
   margin: 12px 16px;
-  background: #050907;
+  background: var(--vfd-bg, #050A07);
   border-radius: 7px;
   padding: 2px;
   border: 1px solid rgba(0, 0, 0, 0.9);
@@ -1400,8 +1422,8 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
   height: 100%;
-  background: radial-gradient(ellipse at 34% 48%, #0E2316 0%, #050907 78%);
-  border: 1px solid rgba(34, 197, 94, 0.28);
+  background: radial-gradient(ellipse at 34% 48%, #0C2215 0%, var(--vfd-bg, #050A07) 78%);
+  border: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.24));
   border-radius: 5px;
   display: flex;
   align-items: stretch;
@@ -1409,6 +1431,7 @@ onUnmounted(() => {
   overflow: hidden;
   box-shadow:
     inset 0 5px 16px rgba(0, 0, 0, 0.9),
+    inset 0 0 18px rgba(0, 230, 118, 0.08),
     0 0 16px rgba(0, 230, 118, 0.06);
 }
 
@@ -1464,7 +1487,7 @@ onUnmounted(() => {
   top: 0;
   bottom: 0;
   width: 1.5px;
-  background: #F3F5F4;
+  background: var(--c-text-1, #F3F5F4);
   pointer-events: none;
   transform: translateX(-50%);
   box-shadow: 0 0 6px rgba(0, 230, 118, 0.85);
@@ -1481,8 +1504,8 @@ onUnmounted(() => {
   font-size: 9.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #F3F5F4;
-  background: rgba(5, 9, 7, 0.92);
+  color: var(--c-text-1, #F3F5F4);
+  background: rgba(5, 10, 7, 0.92);
   border: 1px solid var(--c-accent);
   border-radius: 3px;
   white-space: nowrap;
@@ -1499,8 +1522,8 @@ onUnmounted(() => {
   justify-content: center;
   gap: 16px;
   padding: 0 12px;
-  border-left: 1px solid rgba(34, 197, 94, 0.28);
-  background: radial-gradient(ellipse at center, rgba(18, 62, 34, 0.45) 0%, rgba(5, 14, 8, 0.72) 100%);
+  border-left: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.24));
+  background: radial-gradient(ellipse at center, rgba(18, 62, 34, 0.45) 0%, rgba(5, 10, 7, 0.75) 100%);
   z-index: 1;
 }
 
@@ -1556,12 +1579,12 @@ onUnmounted(() => {
 
 .reel-hub {
   fill: #0C2E18;
-  stroke: #00E676;
+  stroke: var(--c-accent-bright, #00E676);
   stroke-width: 1.6;
 }
 
 .reel-spokes {
-  stroke: #4ADE80;
+  stroke: var(--c-accent-light, #34F58C);
   stroke-width: 2.2;
   stroke-linecap: round;
 }
@@ -1631,17 +1654,17 @@ onUnmounted(() => {
 }
 
 .volume-segment.lit {
-  stroke: #00E676;
+  stroke: var(--c-accent-bright, #00E676);
   filter: drop-shadow(0 0 4px rgba(0, 230, 118, 0.78));
 }
 
 .volume-segment.lit.peak {
-  stroke: #4ADE80;
-  filter: drop-shadow(0 0 5px rgba(74, 222, 128, 0.88));
+  stroke: var(--c-accent-light, #34F58C);
+  filter: drop-shadow(0 0 5px rgba(52, 245, 140, 0.88));
 }
 
 .volume-segment.partial {
-  stroke: #22C55E;
+  stroke: var(--c-accent, #22C55E);
   filter: drop-shadow(0 0 3px rgba(34, 197, 94, 0.6));
 }
 
@@ -1652,7 +1675,7 @@ onUnmounted(() => {
 }
 
 .volume-knob.is-muted .knob-indicator {
-  background: #6E7872;
+  background: var(--c-text-3, #66706A);
   box-shadow: none;
 }
 
@@ -1663,7 +1686,7 @@ onUnmounted(() => {
 
 .volume-knob.fine .knob-indicator {
   background: #86EFAC;
-  box-shadow: 0 0 10px #4ADE80;
+  box-shadow: 0 0 10px var(--c-accent-light, #34F58C);
 }
 
 .knob-outer {
@@ -1672,11 +1695,11 @@ onUnmounted(() => {
   border-radius: 50%;
   background: conic-gradient(
     from 180deg,
-    #2E3531 0deg,
+    #2B322E 0deg,
     #181C1A 90deg,
-    #323935 180deg,
-    #141816 270deg,
-    #2E3531 360deg
+    #2F3632 180deg,
+    #121513 270deg,
+    #2B322E 360deg
   );
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -1691,7 +1714,7 @@ onUnmounted(() => {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #3B433E 0%, #1C211E 68%, #101412 100%);
+  background: radial-gradient(circle at 32% 28%, #363E39 0%, #181C1A 68%, #101412 100%);
   border: 1px solid rgba(0, 0, 0, 0.85);
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.18),
@@ -1708,9 +1731,9 @@ onUnmounted(() => {
   transform: translateX(-50%);
   width: 3px;
   height: 11px;
-  background: #00E676;
+  background: var(--c-accent-bright, #00E676);
   border-radius: 2px;
-  box-shadow: 0 0 8px #00E676;
+  box-shadow: 0 0 8px var(--c-accent-bright, #00E676);
 }
 
 .vol-scale-row {
@@ -1732,11 +1755,11 @@ onUnmounted(() => {
 }
 
 .vol-label.active {
-  color: #00E676;
+  color: var(--c-accent-bright, #00E676);
 }
 
 .vol-label.fine {
-  color: #86EFAC;
+  color: var(--c-accent-light, #34F58C);
 }
 
 /* 2. Tall Stereo VU Meter (width: 72px) */
@@ -1770,8 +1793,8 @@ onUnmounted(() => {
   width: 66px;
   height: 76px;
   padding: 4px 5px;
-  background: #060A07;
-  border: 1px solid rgba(34, 197, 94, 0.24);
+  background: var(--vfd-bg, #050A07);
+  border: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.24));
   border-radius: 5px;
   box-shadow:
     inset 0 3px 10px rgba(0, 0, 0, 0.92),
@@ -1852,14 +1875,14 @@ onUnmounted(() => {
   width: 14px;
   height: 3.5px;
   border-radius: 2px;
-  background: #2C332F;
+  background: var(--c-bg-4, #262E29);
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.75);
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .hw-led-dot.on {
-  background: #00E676;
-  box-shadow: 0 0 8px #00E676;
+  background: var(--c-accent-bright, #00E676);
+  box-shadow: 0 0 8px var(--c-accent-bright, #00E676);
 }
 
 .hw-icon-matrix.muted {
@@ -1878,8 +1901,8 @@ onUnmounted(() => {
   right: 0;
   width: 220px;
   padding: 12px;
-  background: #141816;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--c-bg-1, #101412);
+  border: var(--border-hover, 1px solid rgba(255, 255, 255, 0.10));
   border-radius: 8px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
   z-index: 300;
@@ -1935,7 +1958,7 @@ onUnmounted(() => {
   width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: #0B0D0C;
+  background: var(--c-bg-0, #0A0D0B);
   border: 1px solid rgba(255, 255, 255, 0.08);
   outline: none;
   cursor: pointer;
@@ -1947,7 +1970,7 @@ onUnmounted(() => {
   height: 13px;
   border-radius: 50%;
   background: var(--c-accent);
-  border: 1px solid #041208;
+  border: 1px solid var(--c-accent-text, #06140B);
   cursor: pointer;
 }
 

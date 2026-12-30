@@ -100,12 +100,13 @@ const openArtistMenu = (artistName, event) => {
   width: 100%;
   max-width: 440px;
   padding: 10px 14px;
-  background: #080d14;
+  background: var(--vfd-bg, #050A07);
   border-radius: var(--r-sm);
-  border: 1px solid #142233;
+  border: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.24));
   box-shadow: 
-    inset 0 2px 6px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(77, 195, 255, 0.08);
+    inset 0 2px 10px rgba(0, 0, 0, 0.9),
+    inset 0 0 18px rgba(0, 230, 118, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.06);
   position: relative;
   overflow: hidden;
   user-select: none;
@@ -121,8 +122,8 @@ const openArtistMenu = (artistName, event) => {
     0deg,
     transparent,
     transparent 2px,
-    rgba(0, 0, 0, 0.25) 2px,
-    rgba(0, 0, 0, 0.25) 4px
+    rgba(0, 230, 118, 0.03) 2px,
+    rgba(0, 230, 118, 0.03) 4px
   );
   pointer-events: none;
 }
@@ -142,14 +143,14 @@ const openArtistMenu = (artistName, event) => {
 .lcd-title {
   font-size: 17px;
   font-weight: 800;
-  color: #e6f6ff;
+  color: var(--c-accent-bright, #00E676);
   line-height: 1.2;
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--font-sans);
-  text-shadow: 0 0 8px rgba(77, 195, 255, 0.4);
+  text-shadow: 0 0 10px rgba(0, 230, 118, 0.42);
 }
 
 .lcd-quality-badges {
@@ -164,10 +165,10 @@ const openArtistMenu = (artistName, event) => {
   font-weight: 900;
   padding: 1px 5px;
   border-radius: 2px;
-  background: #ffd700;
-  color: #000000;
+  background: rgba(245, 158, 11, 0.2);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
   font-family: var(--font-mono, monospace);
-  box-shadow: 0 0 6px rgba(255, 215, 0, 0.6);
 }
 
 .badge-rate {
@@ -175,9 +176,9 @@ const openArtistMenu = (artistName, event) => {
   font-weight: 800;
   padding: 1px 5px;
   border-radius: 2px;
-  background: rgba(29, 185, 84, 0.2);
-  color: var(--c-accent);
-  border: 1px solid rgba(29, 185, 84, 0.4);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.35);
   font-family: var(--font-mono, monospace);
 }
 
@@ -202,7 +203,7 @@ const openArtistMenu = (artistName, event) => {
 .meta-label {
   font-size: 9px;
   font-weight: 800;
-  color: #3b7099;
+  color: var(--c-text-3, #66706A);
   font-family: var(--font-mono, monospace);
   flex-shrink: 0;
 }
@@ -211,7 +212,7 @@ const openArtistMenu = (artistName, event) => {
   background: none;
   border: none;
   padding: 0;
-  color: #8ed6ff;
+  color: var(--c-text-2, #9AA59E);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -220,18 +221,18 @@ const openArtistMenu = (artistName, event) => {
 }
 
 .artist-btn:hover {
-  color: #ffffff;
+  color: var(--c-accent-light, #34F58C);
   text-decoration: underline;
-  text-shadow: 0 0 8px rgba(77, 195, 255, 0.8);
+  text-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .sep {
-  color: #3b7099;
+  color: var(--c-text-3, #66706A);
 }
 
 .artist-muted {
   font-size: 12px;
-  color: #3b7099;
+  color: var(--c-text-3, #66706A);
 }
 
 .album-badge-btn {
@@ -239,10 +240,10 @@ const openArtistMenu = (artistName, event) => {
   align-items: center;
   gap: 4px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: var(--border-subtle);
   padding: 2px 8px;
   border-radius: var(--r-xs);
-  color: #8ed6ff;
+  color: var(--c-text-2, #9AA59E);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -252,8 +253,9 @@ const openArtistMenu = (artistName, event) => {
 }
 
 .album-badge-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--c-text-1, #F3F5F4);
 }
 
 .album-icon {
@@ -280,34 +282,35 @@ const openArtistMenu = (artistName, event) => {
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 2px;
-  background: rgba(77, 195, 255, 0.08);
-  color: #64b5f6;
-  border: 1px solid rgba(77, 195, 255, 0.15);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--c-text-2, #9AA59E);
+  border: var(--border-subtle);
   font-family: var(--font-mono, monospace);
   flex-shrink: 0;
 }
 
 .lcd-tag.year {
-  color: var(--c-accent);
-  border-color: rgba(29, 185, 84, 0.3);
-  background: rgba(29, 185, 84, 0.1);
+  color: var(--c-accent-light);
+  border-color: rgba(34, 197, 94, 0.3);
+  background: var(--c-accent-tint);
 }
 
 .lcd-tag.genre {
-  color: #ffd700;
-  border-color: rgba(255, 215, 0, 0.3);
+  color: var(--c-accent);
+  border-color: rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.08);
 }
 
 .lcd-tag.interactive {
   cursor: pointer;
   background: rgba(255, 255, 255, 0.04);
-  color: #8ed6ff;
+  color: var(--c-text-2, #9AA59E);
   transition: all 0.15s ease;
 }
 
 .lcd-tag.interactive:hover {
-  background: rgba(77, 195, 255, 0.2);
-  color: #ffffff;
-  border-color: rgba(77, 195, 255, 0.4);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border-color: rgba(34, 197, 94, 0.4);
 }
 </style>

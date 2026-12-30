@@ -513,8 +513,8 @@ const formatDate = (iso) => {
 }
 
 .spec-chip.hd {
-  color: var(--c-secondary, #00bcd4);
-  background: rgba(0, 188, 212, 0.15);
+  color: var(--c-accent-light);
+  background: var(--c-accent-tint);
 }
 
 .dup-track-sub {

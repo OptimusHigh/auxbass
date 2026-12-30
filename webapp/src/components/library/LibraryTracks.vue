@@ -582,10 +582,10 @@ onUnmounted(() => {
   padding: 12px 16px;
   margin-inline: -16px;
   margin-bottom: 10px;
-  background: rgba(11, 13, 12, 0.92);
+  background: var(--c-bg-0-glass, rgba(10, 13, 11, 0.92));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: var(--border-subtle);
   container-type: inline-size;
   container-name: library-toolbar;
 }

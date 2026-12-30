@@ -275,9 +275,9 @@ const formatTime = (seconds) => {
   gap: 10px;
   width: 100%;
   padding: 4px 6px;
-  background: #090a0d;
+  background: var(--vfd-bg, #050A07);
   border-radius: var(--r-xs);
-  border: 1px solid #191c23;
+  border: var(--border-subtle);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
 }
 
@@ -285,7 +285,7 @@ const formatTime = (seconds) => {
   font-size: 11px;
   font-weight: 800;
   font-family: var(--font-mono, monospace);
-  color: var(--c-accent);
+  color: var(--c-accent-bright);
   min-width: 36px;
   text-align: center;
   letter-spacing: 0.5px;
@@ -299,7 +299,7 @@ const formatTime = (seconds) => {
   position: relative;
   flex: 1;
   height: 8px;
-  background: #14171e;
+  background: var(--c-bg-2, #171C19);
   border-radius: 2px;
   cursor: pointer;
   overflow: hidden;
@@ -319,9 +319,9 @@ const formatTime = (seconds) => {
   left: 0;
   top: 0;
   height: 100%;
-  background: linear-gradient(90deg, #169c46 0%, #1db954 100%);
+  background: linear-gradient(90deg, var(--c-accent-dark) 0%, var(--c-accent-bright) 100%);
   border-radius: 2px;
-  box-shadow: 0 0 8px rgba(29, 185, 84, 0.7);
+  box-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .needle-glow {
@@ -330,8 +330,8 @@ const formatTime = (seconds) => {
   top: 0;
   bottom: 0;
   width: 3px;
-  background: #ffffff;
-  box-shadow: 0 0 6px #ffffff;
+  background: var(--c-text-1);
+  box-shadow: 0 0 6px var(--c-text-1);
 }
 
 .seek-input {
@@ -352,9 +352,9 @@ const formatTime = (seconds) => {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  background: #121418;
+  background: var(--c-bg-1, #101412);
   border-radius: var(--r-sm);
-  border: 1px solid #232730;
+  border: var(--border-subtle);
   box-shadow: 
     0 4px 12px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -368,8 +368,8 @@ const formatTime = (seconds) => {
   gap: 3px;
   width: 48px;
   height: 48px;
-  background: linear-gradient(180deg, #23262f 0%, #15171c 100%);
-  border: 1px solid #323742;
+  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  border: 1px solid rgba(0, 0, 0, 0.85);
   border-radius: var(--r-xs);
   color: var(--c-text-2);
   cursor: pointer;
@@ -380,21 +380,22 @@ const formatTime = (seconds) => {
 }
 
 .dj-tactile-btn:hover {
-  background: linear-gradient(180deg, #2b2f3a 0%, #1a1d24 100%);
-  color: #ffffff;
+  background: linear-gradient(180deg, #2F3632 0%, #1E2521 100%);
+  color: var(--c-text-1);
 }
 
 .dj-tactile-btn:active {
   transform: translateY(1px);
+  background: var(--rubber-pressed);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .dj-tactile-btn.active {
-  color: var(--c-accent);
-  border-color: var(--c-accent);
+  color: var(--c-accent-bright);
+  border-color: rgba(0, 230, 118, 0.45);
   box-shadow: 
-    0 0 12px rgba(29, 185, 84, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 0 12px var(--c-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .btn-label {
@@ -431,36 +432,36 @@ const formatTime = (seconds) => {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid #3a404e;
+  border: 2px solid var(--c-bg-4, #262E29);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
   transition: all 0.2s ease;
 }
 
 .dj-play-button.playing .play-halo {
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-bright);
   box-shadow: 
     0 0 20px var(--c-accent-glow),
-    inset 0 0 10px rgba(29, 185, 84, 0.3);
+    inset 0 0 10px rgba(0, 230, 118, 0.25);
 }
 
 .play-inner {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #2b303b 0%, #15171d 100%);
-  border: 1px solid #444b59;
+  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--c-accent-bright);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .dj-play-button.playing .play-inner {
-  background: linear-gradient(180deg, #1db954 0%, #13883c 100%);
-  border-color: #1ed760;
-  color: #000000;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, var(--c-accent-btn) 0%, var(--c-accent-dark) 100%);
+  border-color: var(--c-accent-light);
+  color: var(--c-accent-text);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
 .play-icon-offset {
@@ -474,9 +475,9 @@ const formatTime = (seconds) => {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 12px;
-  background: #0b0c0f;
+  background: var(--c-bg-0, #0A0D0B);
   border-radius: var(--r-sm);
-  border: 1px solid #1c1f27;
+  border: var(--border-subtle);
 }
 
 .fader-group {
@@ -490,8 +491,8 @@ const formatTime = (seconds) => {
   width: 26px;
   height: 26px;
   border-radius: var(--r-xs);
-  border: 1px solid #292d37;
-  background: #171920;
+  border: var(--border-subtle);
+  background: var(--c-bg-2, #171C19);
   color: var(--c-text-2);
   display: flex;
   align-items: center;
@@ -501,13 +502,13 @@ const formatTime = (seconds) => {
 }
 
 .mute-toggle-btn:hover {
-  color: #ffffff;
-  border-color: #3f4554;
+  color: var(--c-text-1);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .mute-toggle-btn.muted {
-  color: #ff4444;
-  border-color: rgba(255, 68, 68, 0.4);
+  color: var(--c-error);
+  border-color: rgba(239, 68, 68, 0.4);
 }
 
 .fader-track-container {
@@ -522,7 +523,7 @@ const formatTime = (seconds) => {
   justify-content: space-between;
   font-size: 7px;
   font-weight: 800;
-  color: var(--c-text-4);
+  color: var(--c-text-3);
   font-family: var(--font-mono, monospace);
   padding: 0 2px;
 }
@@ -531,7 +532,7 @@ const formatTime = (seconds) => {
   position: relative;
   width: 100%;
   height: 6px;
-  background: #16181f;
+  background: var(--c-bg-2, #171C19);
   border-radius: 2px;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
   display: flex;
@@ -544,7 +545,7 @@ const formatTime = (seconds) => {
   top: 0;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #169c46 0%, #1db954 100%);
+  background: linear-gradient(90deg, var(--c-accent-dark) 0%, var(--c-accent-bright) 100%);
   pointer-events: none;
 }
 
@@ -554,8 +555,8 @@ const formatTime = (seconds) => {
   transform: translate(-50%, -50%);
   width: 14px;
   height: 18px;
-  background: linear-gradient(180deg, #444a57 0%, #202329 100%);
-  border: 1px solid #5a6273;
+  background: var(--rubber-bg, linear-gradient(180deg, #262C29 0%, #181C1A 100%));
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 2px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
   pointer-events: none;
@@ -567,7 +568,7 @@ const formatTime = (seconds) => {
 .cap-line {
   width: 10px;
   height: 2px;
-  background: var(--c-accent);
+  background: var(--c-accent-bright);
 }
 
 .fader-native-input {
@@ -601,8 +602,8 @@ const formatTime = (seconds) => {
   width: 28px;
   height: 28px;
   border-radius: var(--r-xs);
-  border: 1px solid #282c36;
-  background: #15181f;
+  border: var(--border-subtle);
+  background: var(--c-bg-2, #171C19);
   color: var(--c-text-3);
   display: flex;
   align-items: center;
@@ -612,17 +613,17 @@ const formatTime = (seconds) => {
 }
 
 .dj-action-btn:hover {
-  color: #ffffff;
-  border-color: #3e4453;
+  color: var(--c-text-1);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .dj-action-btn.active {
-  color: #ff4d6d;
-  border-color: rgba(255, 77, 109, 0.4);
-  box-shadow: 0 0 8px rgba(255, 77, 109, 0.4);
+  color: var(--c-accent-light);
+  border-color: rgba(34, 197, 94, 0.4);
+  box-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .dj-action-btn.hd-btn {
-  color: #ffd700;
+  color: var(--c-warning, #F59E0B);
 }
 </style>

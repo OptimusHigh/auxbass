@@ -25,16 +25,17 @@
    ═══════════════════════════════════════════════════════════ */
 
 :root {
-  /* ─── Accent Colors (LED / VFD Green — single source of truth) ─── */
+  /* ─── Accent Colors (Emerald / VFD Neon Green — single source of truth) ─── */
   --c-accent: #22C55E;
-  --c-accent-light: #00E676;
-  --c-accent-bright: #00E676;
+  --c-accent-btn: #1ED760;         /* Primary CTA buttons ("Shuffle", key badges) */
+  --c-accent-light: #34F58C;       /* VFD highlight / hover */
+  --c-accent-bright: #00E676;      /* VFD phosphor / waveform / VU / volume arc */
   --c-accent-dark: #16A34A;
   --c-accent-glow: rgba(0, 230, 118, 0.35);
   --c-accent-tint: rgba(34, 197, 94, 0.12);
-  --c-accent-text: #041208;        /* Text on accent background */
+  --c-accent-text: #06140B;        /* Dark text on accent background */
 
-  /* Unified aliases — all point to the same accent */
+  /* Unified aliases — all point to the same emerald accent */
   --accent: var(--c-accent);
   --accent-hover: var(--c-accent-light);
   --accent-text: var(--c-accent-text);
@@ -48,24 +49,25 @@
   --c-warning: #F59E0B;
   --c-error: #EF4444;
 
-  /* ─── Surface Colors (Clean Dark Utility) ─── */
-  --c-bg-0: #0B0D0C;      /* Deepest canvas / main workspace */
-  --c-bg-1: #121513;      /* Sidebars & secondary rails */
-  --c-bg-2: #181C19;      /* Cards, rows hover & elevated controls */
-  --c-bg-3: #1F2521;      /* Interactive hover / active control surface */
-  --c-bg-4: #272E29;      /* Strong surface / pressed highlight */
+  /* ─── Surface Colors (Deep Charcoal-Green) ─── */
+  --c-bg-0: #0A0D0B;      /* Deepest canvas / main workspace */
+  --c-bg-0-glass: rgba(10, 13, 11, 0.92); /* Sticky headers & frosted bars */
+  --c-bg-1: #101412;      /* Sidebars & secondary rails */
+  --c-bg-2: #171C19;      /* Cards, inputs, rows hover & elevated controls */
+  --c-bg-3: #1E2521;      /* Active buttons, interactive hover / elevated surface */
+  --c-bg-4: #262E29;      /* Strong surface / pressed highlight */
 
-  /* ─── Tactile Hi-Fi Hardware Deck Tokens ─── */
-  --chassis-bg: linear-gradient(180deg, #1E2220 0%, #141715 100%);
+  /* ─── Brushed Dark Gunmetal Hardware Deck Tokens ─── */
+  --chassis-bg: linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%);
   --chassis-highlight: rgba(255, 255, 255, 0.08);
-  --vfd-bg: #060A07;
-  --vfd-border: rgba(34, 197, 94, 0.22);
+  --vfd-bg: #050A07;
+  --vfd-border: rgba(34, 197, 94, 0.24);
 
-  /* ─── Text Colors (Crisp Neutral Grays) ─── */
+  /* ─── Text Colors (Deep Charcoal-Green Neutral Grays) ─── */
   --c-text-1: #F3F5F4;
-  --c-text-2: #A3ACA7;
-  --c-text-3: #6E7872;
-  --c-text-4: #4A524D;
+  --c-text-2: #9AA59E;
+  --c-text-3: #66706A;
+  --c-text-4: #525B55;
 
   /* ─── Border Radius Scale ─── */
   --r-xs: 4px;
@@ -75,15 +77,15 @@
   --r-xl: 20px;
   --r-full: 9999px;
 
-  /* ─── Crisp Shadows & Borders (No blurry mud) ─── */
+  /* ─── Crisp Shadows & Borders ─── */
   --sh-dark: rgba(0, 0, 0, 0.55);
   --sh-light: rgba(255, 255, 255, 0.04);
   --sh-inset-dark: rgba(0, 0, 0, 0.72);
   --sh-inset-light: rgba(255, 255, 255, 0.04);
 
   --border-subtle: 1px solid rgba(255, 255, 255, 0.06);
-  --border-hover: 1px solid rgba(255, 255, 255, 0.12);
-  --border-neu: 1px solid rgba(255, 255, 255, 0.06);
+  --border-hover: 1px solid rgba(255, 255, 255, 0.10);
+  --border-neu: var(--border-subtle);
   --border-neu-inset: 1px solid rgba(0, 0, 0, 0.55);
   --border-neu-glow: 1px solid rgba(34, 197, 94, 0.35);
 
@@ -102,18 +104,18 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'Monaco', monospace;
 
-  /* ─── VFD / LCD Panel (Unified LED Green) ─── */
-  --lcd-bg: linear-gradient(180deg, #070C08 0%, #050806 100%);
-  --lcd-text: #00E676;
+  /* ─── VFD / LCD Panel (Unified VFD Neon Green) ─── */
+  --lcd-bg: #050A07;
+  --lcd-text: var(--c-accent-bright);
   --lcd-glow: rgba(0, 230, 118, 0.45);
   --lcd-text-glow: rgba(0, 230, 118, 0.45);
-  --lcd-dot-on: #00E676;
+  --lcd-dot-on: var(--c-accent-bright);
   --lcd-dot-off: #0B1910;
-  --lcd-dot-inactive: rgba(34, 197, 94, 0.15);
+  --lcd-dot-inactive: rgba(34, 197, 94, 0.14);
 
   /* ─── Tactile Hardware Button ─── */
-  --rubber-bg: linear-gradient(180deg, #272B29 0%, #1B1F1D 100%);
-  --rubber-pressed: linear-gradient(180deg, #171A18 0%, #111412 100%);
+  --rubber-bg: linear-gradient(180deg, #262C29 0%, #181C1A 100%);
+  --rubber-pressed: linear-gradient(180deg, #161A18 0%, #101412 100%);
   --rubber-border: rgba(0, 0, 0, 0.7);
 
   /* ─── Z-Index Scale ─── */
@@ -331,7 +333,7 @@
   gap: var(--sp-2);
   padding: 10px 22px;
   border-radius: var(--r-full);
-  background: var(--c-accent);
+  background: var(--c-accent-btn);
   color: var(--c-accent-text);
   font-weight: 700;
   font-size: 14px;
@@ -555,7 +557,7 @@
 }
 
 .neu-toggle.active {
-  background: rgba(29, 185, 84, 0.3);
+  background: rgba(34, 197, 94, 0.3);
 }
 
 .neu-toggle.active .neu-toggle-thumb {
@@ -870,8 +872,8 @@
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--c-bg-4, rgba(255, 255, 255, 0.1));
-  border-top-color: var(--c-accent, #1db954);
+  border: 3px solid var(--c-bg-4);
+  border-top-color: var(--c-accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1134,7 +1136,7 @@
   height: 36px;
   padding: 0 16px;
   border-radius: var(--r-sm);
-  background: var(--c-accent);
+  background: var(--c-accent-btn);
   color: var(--c-accent-text);
   font-size: 13px;
   font-weight: 700;
@@ -1301,9 +1303,9 @@
   margin-top: 14px;
   padding: 10px 20px;
   border-radius: 20px;
-  background: rgba(29, 185, 84, 0.15);
-  border: 1px solid rgba(29, 185, 84, 0.35);
-  color: var(--c-accent, #1db954);
+  background: var(--c-accent-tint);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: var(--c-accent);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -1313,15 +1315,15 @@
     border-color var(--dur-base) var(--ease-out),
     color var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out);
-  box-shadow: 0 4px 14px rgba(29, 185, 84, 0.15);
+  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.15);
   user-select: none;
 }
 
 .btn-global-search:hover {
-  background: var(--c-accent, #1db954);
-  color: #000;
-  border-color: var(--c-accent, #1db954);
-  box-shadow: 0 6px 18px rgba(29, 185, 84, 0.35);
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
+  border-color: var(--c-accent-btn);
+  box-shadow: 0 6px 18px var(--c-accent-glow);
 }
 
 .btn-global-search:active {

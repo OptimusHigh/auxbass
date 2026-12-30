@@ -1431,7 +1431,7 @@ onUnmounted(() => {
 
 .backfill-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--c-accent), var(--c-secondary));
+  background: linear-gradient(90deg, var(--c-accent), var(--c-accent-light));
   transition: width 0.3s ease;
 }
 

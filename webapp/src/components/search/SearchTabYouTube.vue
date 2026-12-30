@@ -90,8 +90,9 @@ const isTrackInLibrary = (item) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ff0033;
-  color: #fff;
+  background: rgba(255, 0, 51, 0.16);
+  color: #ff7a8a;
+  border: 1px solid rgba(255, 0, 51, 0.3);
   font-size: 9px;
   font-weight: 800;
   padding: 2px 5px;

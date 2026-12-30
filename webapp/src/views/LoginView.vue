@@ -574,8 +574,8 @@ onMounted(async () => {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 18% 18%, rgba(29, 185, 84, 0.1) 0%, transparent 45%),
-    radial-gradient(circle at 82% 78%, rgba(0, 188, 212, 0.08) 0%, transparent 45%);
+    radial-gradient(circle at 18% 18%, rgba(34, 197, 94, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 82% 78%, rgba(0, 230, 118, 0.06) 0%, transparent 45%);
   z-index: 0;
 }
 
@@ -835,7 +835,7 @@ h1 {
   width: 100%;
   margin-top: 14px;
   font-size: 12px;
-  color: var(--c-secondary);
+  color: var(--c-accent);
   text-decoration: none;
   transition: opacity var(--dur-fast) ease;
 }
@@ -899,7 +899,7 @@ h1 {
   background: transparent;
   border: none;
   padding: 4px 2px;
-  color: var(--c-secondary);
+  color: var(--c-accent);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -1006,22 +1006,22 @@ h1 {
   justify-content: center;
   gap: 8px;
   padding: 12px 18px;
-  color: var(--c-secondary);
+  color: var(--c-accent-light);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
-  border: 1px solid rgba(0, 188, 212, 0.25);
+  border: 1px solid rgba(34, 197, 94, 0.28);
   background: var(--c-bg-2);
 }
 
 .dev-btn:hover {
-  border-color: rgba(0, 188, 212, 0.5);
-  box-shadow: 0 0 14px rgba(0, 188, 212, 0.3);
+  border-color: rgba(34, 197, 94, 0.5);
+  box-shadow: 0 0 14px var(--c-accent-glow);
 }
 
 .dev-icon {
-  color: var(--c-secondary);
-  filter: drop-shadow(0 0 6px rgba(0, 188, 212, 0.5));
+  color: var(--c-accent-light);
+  filter: drop-shadow(0 0 6px var(--c-accent-glow));
 }
 
 .dev-hint {
@@ -1068,10 +1068,10 @@ h1 {
   flex-shrink: 0;
 }
 
-.feature-icon.cyan { color: #00bcd4; }
-.feature-icon.green { color: #1db954; }
-.feature-icon.purple { color: #b388ff; }
-.feature-icon.amber { color: #ffb300; }
+.feature-icon.cyan { color: var(--c-accent-light); }
+.feature-icon.green { color: var(--c-accent); }
+.feature-icon.purple { color: var(--c-accent-light); }
+.feature-icon.amber { color: var(--c-warning); }
 
 .feature-item h3 {
   font-size: 13px;

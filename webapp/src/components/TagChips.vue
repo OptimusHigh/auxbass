@@ -96,9 +96,9 @@ const iconSize = computed(() => {
   font-family: inherit;
   white-space: nowrap;
   transition: all 0.15s ease;
-  background: var(--c-bg-3, #222);
-  color: var(--c-text-2, #b0b0b0);
-  border-radius: var(--r-xl, 24px);
+  background: var(--c-bg-3);
+  color: var(--c-text-2);
+  border-radius: var(--r-xl);
 }
 
 .tag-chip.clickable {
@@ -106,10 +106,9 @@ const iconSize = computed(() => {
 }
 
 .tag-chip.clickable:hover {
-  background: var(--c-bg-4, #2a2a2a);
-  color: var(--c-text-1, #fff);
-  box-shadow: 
-    0 0 8px var(--c-accent-glow, rgba(229, 57, 53, 0.2));
+  background: var(--c-bg-4);
+  color: var(--c-text-1);
+  box-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .tag-chip.clickable:active {
@@ -122,8 +121,8 @@ const iconSize = computed(() => {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  border-radius: var(--r-sm, 8px);
-  background: var(--c-bg-4, #2a2a2a);
+  border-radius: var(--r-sm);
+  background: var(--c-bg-3);
 }
 
 .tag-chips.xs {
@@ -153,7 +152,7 @@ const iconSize = computed(() => {
 
 /* ─── Icon Color ─── */
 .tag-chip :deep(svg) {
-  color: var(--c-accent, #1db954);
+  color: var(--c-accent);
   opacity: 0.7;
   flex-shrink: 0;
 }
@@ -165,7 +164,7 @@ const iconSize = computed(() => {
 /* ─── Overflow Counter ─── */
 .tag-overflow {
   font-size: 10px;
-  color: var(--c-text-3, #666);
+  color: var(--c-text-3);
   font-weight: 600;
   flex-shrink: 0;
 }

@@ -534,7 +534,7 @@ const getPlaylistCoverStyle = (playlist) => {
   }
   const hue = Math.abs(hash % 360)
   return {
-    background: `radial-gradient(circle at 35% 35%, hsl(${hue}, 30%, 20%) 0%, hsl(${(hue + 25) % 360}, 22%, 12%) 65%, #0e0e12 100%)`,
+    background: `radial-gradient(circle at 35% 35%, hsl(${hue}, 30%, 20%) 0%, hsl(${(hue + 25) % 360}, 22%, 12%) 65%, #0A0D0B 100%)`,
     boxShadow: 'inset 0 0 24px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.05)'
   }
 }
@@ -731,9 +731,9 @@ onUnmounted(() => {
 }
 
 .liked-cover-gradient {
-  background: linear-gradient(135deg, #581c87 0%, #7e22ce 50%, #9333ea 100%);
-  color: #fff;
-  box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
+  color: var(--c-accent-text);
+  box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.18);
 }
 
 .create-cover {
@@ -1150,13 +1150,13 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, rgba(35, 35, 42, 0.95) 0%, rgba(16, 16, 20, 0.98) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: radial-gradient(circle at 40% 40%, var(--c-bg-3) 0%, var(--c-bg-0) 100%);
+  border: var(--border-subtle);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--c-text-2, #B0B0B0);
+  color: var(--c-text-2);
   z-index: 1;
   transition: transform 0.2s ease, color 0.2s ease;
 }
@@ -1243,11 +1243,11 @@ onUnmounted(() => {
 
 /* Discovery Banner */
 .discovery-banner {
-  background: linear-gradient(135deg, rgba(30, 27, 75, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
-  border: 1px solid rgba(139, 92, 246, 0.25);
+  background: linear-gradient(135deg, rgba(16, 20, 18, 0.96) 0%, rgba(23, 28, 25, 0.96) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.25);
   border-radius: 16px;
   padding: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 0 24px rgba(139, 92, 246, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 0 24px rgba(34, 197, 94, 0.08);
   max-width: var(--content-max-width, 1400px);
   margin-right: var(--content-padding, 16px);
   box-sizing: border-box;
@@ -1267,20 +1267,20 @@ onUnmounted(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #a78bfa;
+  color: var(--c-accent-light);
   margin-bottom: 8px;
 }
 
 .discovery-title {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--c-text-1);
   margin-bottom: 6px;
 }
 
 .discovery-text {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--c-text-2);
   line-height: 1.4;
   margin-bottom: 14px;
 }
@@ -1289,9 +1289,9 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(139, 92, 246, 0.2);
-  border: 1px solid rgba(139, 92, 246, 0.4);
-  color: #fff;
+  background: var(--c-accent-tint);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  color: var(--c-accent-light);
   padding: 8px 16px;
   border-radius: 20px;
   font-size: 13px;
@@ -1302,7 +1302,7 @@ onUnmounted(() => {
 }
 
 .discovery-btn:hover {
-  background: rgba(139, 92, 246, 0.35);
+  background: rgba(34, 197, 94, 0.22);
 }
 
 .discovery-btn:active {

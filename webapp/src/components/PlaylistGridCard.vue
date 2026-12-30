@@ -171,8 +171,8 @@ const handleClick = (e) => {
   flex-direction: column;
   padding: 12px;
   border-radius: 12px;
-  background: var(--c-bg-1, #121513);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--c-bg-1);
+  border: var(--border-subtle);
   transition:
     background-color 0.16s ease,
     border-color 0.16s ease,
@@ -181,7 +181,7 @@ const handleClick = (e) => {
 }
 
 .playlist-card:hover {
-  background: var(--c-bg-2, #181C19);
+  background: var(--c-bg-2);
   border-color: rgba(34, 197, 94, 0.35);
 }
 
@@ -194,7 +194,7 @@ const handleClick = (e) => {
   width: 100%;
   height: auto;
   aspect-ratio: 1 / 1;
-  background: var(--c-bg-0, #0B0D0C);
+  background: var(--c-bg-0);
   border-radius: 8px;
   overflow: hidden;
   margin-bottom: 10px;
@@ -231,8 +231,8 @@ const handleClick = (e) => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: linear-gradient(145deg, #1B201D 0%, #111412 100%);
-  color: rgba(134, 168, 146, 0.45);
+  background: linear-gradient(145deg, var(--c-bg-3) 0%, var(--c-bg-1) 100%);
+  color: var(--c-text-3);
 }
 
 .playlist-info {
@@ -345,11 +345,11 @@ const handleClick = (e) => {
   width: 100%;
   height: 100%;
   border-radius: 0;
-  background: linear-gradient(135deg, #166534 0%, #064E3B 100%);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--c-accent-text);
   box-shadow: none;
   transition: filter 0.2s ease;
 }

@@ -119,11 +119,11 @@ const rankColor = computed(() => rankColorMap[props.rank] || '#9ca3af')
   margin: 10px 0 6px;
   padding: 12px 14px;
   border-radius: var(--r-lg, 16px);
-  background: linear-gradient(145deg, var(--c-bg-2, #1a1a1a) 0%, #151515 100%);
+  background: linear-gradient(145deg, var(--c-bg-2) 0%, var(--c-bg-1) 100%);
   box-shadow: 
-    4px 4px 12px var(--sh-dark, rgba(0, 0, 0, 0.72)),
-    -2px -2px 6px var(--sh-light, rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.035);
+    4px 4px 12px var(--sh-dark),
+    -2px -2px 6px var(--sh-light);
+  border: var(--border-subtle);
   max-width: 380px;
 }
 

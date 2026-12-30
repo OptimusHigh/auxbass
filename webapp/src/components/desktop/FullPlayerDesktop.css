@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-modal, 1200);
-  background: rgba(5, 6, 8, 0.92);
+  background: rgba(5, 8, 6, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   display: flex;
@@ -32,13 +32,13 @@
   height: 86vh;
   min-height: 600px;
   max-height: 820px;
-  background: #111215;
+  background: var(--c-bg-1, #101412);
   border-radius: 16px;
-  border: 2px solid #22252e;
+  border: 2px solid var(--c-bg-3, #1E2521);
   box-shadow: 
     0 32px 80px rgba(0, 0, 0, 0.95),
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px #090a0c;
+    0 0 0 1px var(--c-bg-0, #0A0D0B);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -50,8 +50,8 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle, #4a505f 0%, #1e2129 80%);
-  border: 1px solid #090a0d;
+  background: radial-gradient(circle, #3B443F 0%, #181C1A 80%);
+  border: 1px solid var(--c-bg-0, #0A0D0B);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
@@ -63,7 +63,7 @@
 .hex-slot {
   width: 6px;
   height: 2px;
-  background: #090a0d;
+  background: var(--c-bg-0, #0A0D0B);
 }
 
 .chassis-bolt.tl { top: 6px; left: 6px; }
@@ -78,7 +78,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #0e0f12;
+  background: var(--c-bg-0, #0A0D0B);
 }
 
 /* LEFT: DECK A (STRICTLY NO SCROLLBARS, FIT 100%) */
@@ -88,9 +88,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border-right: 2px solid #07080a;
+  border-right: 2px solid #060807;
   box-shadow: 2px 0 0 rgba(255, 255, 255, 0.04);
-  background: linear-gradient(180deg, #13151a 0%, #0d0e11 100%);
+  background: linear-gradient(180deg, #151A17 0%, #0D110F 100%);
   overflow: hidden; /* ABSOLUTELY NO SCROLLBAR */
   height: 100%;
 }
@@ -99,7 +99,7 @@
 .deck-b-section {
   display: flex;
   flex-direction: column;
-  background: #0b0c0f;
+  background: var(--c-bg-0, #0A0D0B);
   padding: 14px 18px;
   min-height: 0;
   overflow: hidden;
@@ -111,8 +111,8 @@
   align-items: center;
   gap: 6px;
   padding: 4px;
-  background: #07080a;
-  border: 1px solid #1c1f28;
+  background: var(--vfd-bg, #050A07);
+  border: var(--border-subtle);
   border-radius: var(--r-xs);
   margin-bottom: 12px;
   flex-shrink: 0;
@@ -140,38 +140,38 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #232731;
+  background: var(--c-bg-4, #262E29);
   transition: all 0.15s ease;
 }
 
 .channel-btn:hover {
-  color: #ffffff;
-  background: #14171e;
+  color: var(--c-text-1);
+  background: var(--c-bg-2, #171C19);
 }
 
 .channel-btn.active {
-  background: #181c24;
-  color: #ffffff;
-  border-color: #2b3140;
+  background: var(--c-bg-3, #1E2521);
+  color: var(--c-text-1);
+  border-color: rgba(34, 197, 94, 0.28);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
 .channel-btn.active .channel-led {
-  background: var(--c-accent);
-  box-shadow: 0 0 6px var(--c-accent);
+  background: var(--c-accent-bright);
+  box-shadow: 0 0 6px var(--c-accent-bright);
 }
 
 .channel-count {
   font-size: 9px;
   padding: 1px 5px;
   border-radius: 2px;
-  background: #07080a;
+  background: var(--vfd-bg, #050A07);
   color: var(--c-text-3);
 }
 
 .channel-btn.active .channel-count {
-  color: var(--c-accent);
-  background: rgba(29, 185, 84, 0.15);
+  color: var(--c-accent-light);
+  background: var(--c-accent-tint);
 }
 
 /* Deck B Screen (STRICTLY HIDDEN SCROLLBARS) */
@@ -180,9 +180,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #0e1014;
+  background: var(--c-bg-1, #101412);
   border-radius: var(--r-xs);
-  border: 1px solid #1a1d25;
+  border: var(--border-subtle);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9);
   padding: 10px;
   overflow: hidden;

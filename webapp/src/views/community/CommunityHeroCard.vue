@@ -288,8 +288,8 @@ const initials = computed(() => {
 const ambientGlowStyle = computed(() => ({
   background:
     props.community?.kind === 'artist'
-      ? 'radial-gradient(ellipse at 30% 20%, rgba(29, 185, 84, 0.22), transparent 65%)'
-      : 'radial-gradient(ellipse at 30% 20%, rgba(0, 188, 212, 0.2), transparent 65%)',
+      ? 'radial-gradient(ellipse at 30% 20%, rgba(34, 197, 94, 0.22), transparent 65%)'
+      : 'radial-gradient(ellipse at 30% 20%, rgba(0, 230, 118, 0.16), transparent 65%)',
 }))
 
 const totalReleasesCount = computed(() => {
@@ -437,7 +437,7 @@ const cleanBio = computed(() => {
   align-items: center;
   justify-content: center;
   opacity: 0.28;
-  background: linear-gradient(135deg, rgba(29, 185, 84, 0.18), rgba(0, 188, 212, 0.12));
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(0, 230, 118, 0.1));
 }
 
 .fallback-backdrop-initials {

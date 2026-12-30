@@ -677,16 +677,16 @@ const handleFinish = async () => {
 }
 
 .guide-glow-ring.theme-mc {
-  background: radial-gradient(circle, #1db954 0%, #107c41 70%);
+  background: radial-gradient(circle, var(--c-accent) 0%, var(--c-accent-dark) 70%);
 }
 .guide-glow-ring.theme-accent {
-  background: radial-gradient(circle, #1db954 0%, #00bcd4 70%);
+  background: radial-gradient(circle, var(--c-accent-bright) 0%, var(--c-accent-dark) 70%);
 }
 .guide-glow-ring.theme-cyan {
-  background: radial-gradient(circle, #00bcd4 0%, #0288d1 70%);
+  background: radial-gradient(circle, var(--c-accent-light) 0%, var(--c-accent) 70%);
 }
 .guide-glow-ring.theme-purple {
-  background: radial-gradient(circle, #a855f7 0%, #6366f1 70%);
+  background: radial-gradient(circle, var(--c-accent) 0%, var(--c-accent-dark) 70%);
 }
 
 .guide-icon-wrapper {
@@ -750,22 +750,22 @@ const handleFinish = async () => {
   text-align: left;
 }
 
-.status-icon.success { color: var(--c-accent, #1db954); }
-.status-icon.warning { color: #ff9800; }
-.status-icon.mc { color: #00bcd4; }
+.status-icon.success { color: var(--c-accent); }
+.status-icon.warning { color: var(--c-warning); }
+.status-icon.mc { color: var(--c-accent-light); }
 
 .status-badge {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #B0B0B0;
+  background: var(--c-bg-3);
+  color: var(--c-text-2);
 }
 
 .status-badge.mc {
-  background: rgba(0, 188, 212, 0.18);
-  color: #00bcd4;
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
 }
 
 /* Bullets Box */
@@ -873,18 +873,18 @@ const handleFinish = async () => {
   height: 42px;
   padding: 0 18px;
   border-radius: var(--r-md, 12px);
-  background: linear-gradient(135deg, #1db954 0%, #158a3e 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--c-accent-btn) 0%, var(--c-accent-dark) 100%);
+  color: var(--c-accent-text);
   border: none;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   cursor: pointer;
   box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.5),
-              0 0 12px var(--c-accent-glow, rgba(29, 185, 84, 0.35));
+              0 0 12px var(--c-accent-glow);
   transition: all 0.15s ease;
 }
 
@@ -894,8 +894,8 @@ const handleFinish = async () => {
 }
 
 .guide-finish-btn.glow {
-  background: linear-gradient(135deg, #1db954 0%, #00bcd4 100%);
-  box-shadow: 0 0 16px rgba(0, 188, 212, 0.4);
+  background: linear-gradient(135deg, var(--c-accent-light) 0%, var(--c-accent) 100%);
+  box-shadow: 0 0 16px var(--c-accent-glow);
 }
 
 /* Floating Minimized Guide Dock */
@@ -936,25 +936,25 @@ const handleFinish = async () => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #1db954;
-  box-shadow: 0 0 8px #1db954;
+  background: var(--c-accent-bright);
+  box-shadow: 0 0 8px var(--c-accent-bright);
   animation: led-pulse 2s infinite ease-in-out;
   flex-shrink: 0;
 }
 
 .dock-pulse-led.theme-cyan {
-  background: #00bcd4;
-  box-shadow: 0 0 8px #00bcd4;
+  background: var(--c-accent-light);
+  box-shadow: 0 0 8px var(--c-accent-light);
 }
 
 .dock-pulse-led.theme-purple {
-  background: #b388ff;
-  box-shadow: 0 0 8px #b388ff;
+  background: var(--c-accent);
+  box-shadow: 0 0 8px var(--c-accent);
 }
 
 .dock-pulse-led.theme-mc {
-  background: #1db954;
-  box-shadow: 0 0 10px rgba(29, 185, 84, 0.8);
+  background: var(--c-accent-bright);
+  box-shadow: 0 0 10px var(--c-accent-glow);
 }
 
 .dock-icon-wrapper {

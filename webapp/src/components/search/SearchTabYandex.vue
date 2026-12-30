@@ -730,8 +730,9 @@ watch(() => props.selectedYmPlaylist, () => {
 }
 
 .ym-badge {
-  background: #ffcc00;
-  color: #0d0d0d;
+  background: rgba(255, 204, 0, 0.15);
+  color: #ffe066;
+  border: 1px solid rgba(255, 204, 0, 0.28);
   font-size: 10px;
   font-weight: 800;
   padding: 2px 6px;

@@ -403,8 +403,8 @@ onUnmounted(() => {
 .audit-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--c-accent, #1db954), var(--c-secondary, #00bcd4));
-  box-shadow: 0 0 10px var(--c-accent-glow, rgba(29, 185, 84, 0.4));
+  background: linear-gradient(90deg, var(--c-accent), var(--c-accent-light));
+  box-shadow: 0 0 10px var(--c-accent-glow);
   transition: width 0.25s ease;
 }
 

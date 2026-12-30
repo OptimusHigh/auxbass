@@ -72,12 +72,12 @@
 }
 
 .tab-item.active {
-  color: var(--c-accent);
-  background: linear-gradient(180deg, #454545 0%, #353535 50%, #2a2a2a 100%);
+  color: var(--c-accent-bright);
+  background: linear-gradient(180deg, #262C29 0%, #181C1A 100%);
   box-shadow: 
     0 3px 6px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
     0 0 12px var(--c-accent-glow);
 }
 

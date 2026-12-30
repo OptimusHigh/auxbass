@@ -237,8 +237,8 @@
 
 /* ─── Playlist Card ─── */
 .playlist-cover {
-  background: linear-gradient(135deg, var(--c-secondary) 0%, #0891b2 100%);
-  color: rgba(255, 255, 255, 0.9);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
+  color: var(--c-accent-text);
 }
 
 /* ─── Genre Card ─── */

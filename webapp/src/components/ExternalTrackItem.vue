@@ -229,12 +229,12 @@ onUnmounted(() => {
   min-height: 44px;
   border-radius: 8px;
   overflow: hidden;
-  background: #18181c;
+  background: var(--c-bg-3);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--c-text-3);
 }
 
 .sc-track-cover.ym-cover {
@@ -352,15 +352,15 @@ onUnmounted(() => {
 }
 
 .sc-badge-pill.in-lib {
-  background: rgba(30, 215, 96, 0.15);
-  color: #1ed760;
-  border: 1px solid rgba(30, 215, 96, 0.3);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
 .sc-badge-pill.in-chan {
-  background: rgba(0, 136, 204, 0.15);
-  color: #29b6f6;
-  border: 1px solid rgba(0, 136, 204, 0.3);
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--c-accent);
+  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
 .sc-badge-pill.in-chunk {
@@ -411,9 +411,9 @@ onUnmounted(() => {
 }
 
 .sc-add-btn:hover:not(:disabled) {
-  background: #ff5500;
-  border-color: #ff5500;
-  color: #fff;
+  background: rgba(255, 85, 0, 0.22);
+  border-color: rgba(255, 85, 0, 0.45);
+  color: #ff9466;
   transform: scale(1.05);
 }
 
@@ -423,73 +423,73 @@ onUnmounted(() => {
 }
 
 .sc-add-btn.loading {
-  background: rgba(255, 85, 0, 0.18);
-  border-color: rgba(255, 85, 0, 0.45);
+  background: rgba(255, 85, 0, 0.16);
+  border-color: rgba(255, 85, 0, 0.38);
   cursor: wait;
 }
 
 .sc-add-btn.queued {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--c-accent-light);
   cursor: default;
 }
 
 .sc-add-btn.sp-add:hover:not(:disabled) {
-  background: #1db954;
-  border-color: #1db954;
-  color: #000;
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: var(--c-accent-light);
 }
 
 .sc-add-btn.sp-add.loading {
-  background: rgba(29, 185, 84, 0.18);
-  border-color: rgba(29, 185, 84, 0.45);
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(34, 197, 94, 0.45);
   cursor: wait;
 }
 
 .sc-add-btn.sp-add.queued {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--c-accent-light);
   cursor: default;
 }
 
 .sc-add-btn.yt-add:hover:not(:disabled) {
-  background: #ff0033;
-  border-color: #ff0033;
-  color: #fff;
+  background: rgba(255, 0, 51, 0.2);
+  border-color: rgba(255, 0, 51, 0.45);
+  color: #ff7a8a;
 }
 
 .sc-add-btn.yt-add.loading {
-  background: rgba(255, 0, 51, 0.18);
-  border-color: rgba(255, 0, 51, 0.45);
+  background: rgba(255, 0, 51, 0.16);
+  border-color: rgba(255, 0, 51, 0.38);
   cursor: wait;
 }
 
 .sc-add-btn.yt-add.queued {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--c-accent-light);
   cursor: default;
 }
 
 .sc-add-btn.ym-add:hover:not(:disabled) {
-  background: #ffcc00;
-  border-color: #ffdb4d;
-  color: #0d0d0d;
+  background: rgba(255, 204, 0, 0.2);
+  border-color: rgba(255, 204, 0, 0.45);
+  color: #ffe066;
 }
 
 .sc-add-btn.ym-add.loading {
-  background: rgba(255, 204, 0, 0.18);
-  border-color: rgba(255, 204, 0, 0.45);
-  color: #ffdb4d;
+  background: rgba(255, 204, 0, 0.16);
+  border-color: rgba(255, 204, 0, 0.38);
+  color: #ffe066;
   cursor: wait;
 }
 
 .sc-add-btn.ym-add.queued {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: var(--c-accent-light);
   cursor: default;
 }
 
@@ -504,7 +504,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1ed760;
+  color: var(--c-accent-light);
   flex-shrink: 0;
 }
 
@@ -519,9 +519,9 @@ onUnmounted(() => {
 }
 
 .sc-add-btn.in-lib-btn {
-  color: #1ed760;
-  border-color: rgba(30, 215, 96, 0.35);
-  background: rgba(30, 215, 96, 0.12);
+  color: var(--c-accent-light);
+  border-color: rgba(34, 197, 94, 0.35);
+  background: var(--c-accent-tint);
 }
 
 .dup-popover {

@@ -108,8 +108,8 @@ defineEmits(['restore', 'cancel'])
 
 <style scoped>
 .profile-active-imports-panel {
-  background: rgba(20, 24, 33, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(16, 20, 18, 0.88);
+  border: var(--border-hover);
   backdrop-filter: blur(16px);
   border-radius: 16px;
   padding: 16px 20px;
@@ -341,7 +341,7 @@ defineEmits(['restore', 'cancel'])
 
 .import-download-fill {
   height: 100%;
-  background: #3b82f6;
+  background: var(--c-accent-bright);
   border-radius: 2px;
   transition: width 0.3s ease;
 }

@@ -108,13 +108,13 @@ const handleCardClick = () => {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: rgba(22, 22, 26, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(23, 28, 25, 0.94);
+  border: var(--border-hover);
   border-radius: 16px;
   box-shadow: 
     0 12px 36px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3),
-    0 0 20px rgba(29, 185, 84, 0.15);
+    0 0 20px rgba(34, 197, 94, 0.15);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   cursor: pointer;
@@ -122,10 +122,10 @@ const handleCardClick = () => {
 }
 
 .pwa-banner-card:hover {
-  border-color: rgba(29, 185, 84, 0.4);
+  border-color: rgba(34, 197, 94, 0.4);
   box-shadow: 
     0 16px 40px rgba(0, 0, 0, 0.65),
-    0 0 25px rgba(29, 185, 84, 0.25);
+    0 0 25px rgba(34, 197, 94, 0.25);
 }
 
 .pwa-app-icon {
@@ -202,8 +202,8 @@ const handleCardClick = () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--c-accent, #1db954);
-  color: #000000;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
   border: none;
   border-radius: 9999px;
   padding: 6px 12px;
@@ -211,13 +211,13 @@ const handleCardClick = () => {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(29, 185, 84, 0.35);
+  box-shadow: 0 2px 8px var(--c-accent-glow);
 }
 
 .pwa-install-btn:hover {
-  background: var(--c-accent-light, #1ed760);
+  background: var(--c-accent-light);
   transform: scale(1.04);
-  box-shadow: 0 4px 12px rgba(29, 185, 84, 0.5);
+  box-shadow: 0 4px 12px var(--c-accent-glow);
 }
 
 .pwa-install-btn:active {

@@ -87,13 +87,13 @@ const handleRefresh = async () => {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: rgba(18, 18, 20, 0.94);
+  background: rgba(16, 20, 18, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(29, 185, 84, 0.42);
+  border: 1px solid rgba(34, 197, 94, 0.35);
   border-radius: 14px;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 
-              0 0 24px rgba(29, 185, 84, 0.22);
+              0 0 24px rgba(34, 197, 94, 0.18);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -107,10 +107,10 @@ const handleRefresh = async () => {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(29, 185, 84, 0.22), rgba(29, 185, 84, 0.08));
-  color: #1ed760;
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
   flex-shrink: 0;
-  border: 1px solid rgba(29, 185, 84, 0.35);
+  border: 1px solid rgba(34, 197, 94, 0.35);
 }
 
 .update-sparkle-icon {
@@ -188,8 +188,8 @@ const handleRefresh = async () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #1ed760;
-  color: #041008;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
   border: none;
   border-radius: 9999px;
   padding: 6px 13px;
@@ -197,14 +197,14 @@ const handleRefresh = async () => {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 10px rgba(29, 185, 84, 0.35);
+  box-shadow: 0 2px 10px var(--c-accent-glow);
   white-space: nowrap;
 }
 
 .update-btn-refresh:hover:not(:disabled) {
-  background: #22e366;
+  background: var(--c-accent-light);
   transform: scale(1.03);
-  box-shadow: 0 4px 14px rgba(29, 185, 84, 0.5);
+  box-shadow: 0 4px 14px var(--c-accent-glow);
 }
 
 .update-btn-refresh:active:not(:disabled) {

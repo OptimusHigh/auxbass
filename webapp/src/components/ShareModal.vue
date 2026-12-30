@@ -190,7 +190,7 @@ const typeIcon = computed(() => {
 
 const coverStyle = computed(() => {
   return {
-    background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9))',
+    background: 'linear-gradient(135deg, var(--c-bg-3), var(--c-bg-1))',
   }
 })
 
@@ -234,9 +234,9 @@ const copyInlineCommand = async () => {
 }
 
 .share-dialog {
-  background: var(--c-bg-2, #18191f);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--r-xl, 20px);
+  background: var(--c-bg-2);
+  border: var(--border-hover);
+  border-radius: var(--r-xl);
   width: 100%;
   max-width: 380px;
   overflow: hidden;
@@ -251,7 +251,7 @@ const copyInlineCommand = async () => {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: var(--border-subtle);
 }
 
 .header-title {
@@ -260,17 +260,17 @@ const copyInlineCommand = async () => {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1);
 }
 
 .header-icon {
-  color: var(--c-accent-1, #3b82f6);
+  color: var(--c-accent);
 }
 
 .close-btn {
   background: transparent;
   border: none;
-  color: var(--c-text-3, #94a3b8);
+  color: var(--c-text-3);
   cursor: pointer;
   padding: 4px;
   border-radius: 8px;
@@ -281,8 +281,8 @@ const copyInlineCommand = async () => {
 }
 
 .close-btn:hover {
-  color: var(--c-text-1, #fff);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--c-text-1);
+  background: var(--c-bg-3);
 }
 
 /* Preview Card */
@@ -292,7 +292,7 @@ const copyInlineCommand = async () => {
   gap: 14px;
   padding: 16px 20px;
   background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: var(--border-subtle);
 }
 
 .preview-cover {
@@ -304,7 +304,7 @@ const copyInlineCommand = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--c-text-3, #94a3b8);
+  color: var(--c-text-3);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
@@ -326,15 +326,15 @@ const copyInlineCommand = async () => {
   letter-spacing: 0.5px;
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(59, 130, 246, 0.18);
-  color: var(--c-accent-1, #60a5fa);
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
   margin-bottom: 4px;
 }
 
 .preview-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -343,7 +343,7 @@ const copyInlineCommand = async () => {
 
 .preview-subtitle {
   font-size: 13px;
-  color: var(--c-text-3, #94a3b8);
+  color: var(--c-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -364,9 +364,9 @@ const copyInlineCommand = async () => {
   gap: 14px;
   padding: 12px 14px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: var(--border-subtle);
   border-radius: 14px;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1);
   cursor: pointer;
   text-align: left;
   transition: all 0.2s ease;
@@ -374,8 +374,8 @@ const copyInlineCommand = async () => {
 }
 
 .share-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--c-bg-3);
+  border-color: rgba(255, 255, 255, 0.10);
 }
 
 .share-btn:active {
@@ -384,24 +384,24 @@ const copyInlineCommand = async () => {
 
 /* Primary Telegram action */
 .primary-share-btn {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(30, 64, 175, 0.1));
-  border-color: rgba(59, 130, 246, 0.35);
+  background: var(--c-accent-tint);
+  border-color: rgba(34, 197, 94, 0.32);
 }
 
 .primary-share-btn:hover {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.3), rgba(30, 64, 175, 0.2));
-  border-color: rgba(59, 130, 246, 0.5);
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.45);
 }
 
 /* Download action button */
 .download-share-btn {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 182, 212, 0.08));
-  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(34, 197, 94, 0.28);
 }
 
 .download-share-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.15));
-  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(34, 197, 94, 0.45);
 }
 
 .download-share-btn:disabled {
@@ -410,9 +410,9 @@ const copyInlineCommand = async () => {
 }
 
 .download-glow {
-  background: linear-gradient(135deg, #10b981, #06b6d4);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+  background: linear-gradient(135deg, var(--c-accent-btn), var(--c-accent-dark));
+  color: var(--c-accent-text);
+  box-shadow: 0 4px 14px var(--c-accent-glow);
 }
 
 .btn-spinner {
@@ -430,22 +430,22 @@ const copyInlineCommand = async () => {
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--c-bg-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1);
   flex-shrink: 0;
 }
 
 .telegram-glow {
-  background: linear-gradient(135deg, #2563eb, #0284c7);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
+  color: var(--c-accent-text);
+  box-shadow: 0 4px 14px var(--c-accent-glow);
 }
 
 .copied-icon {
-  color: #22c55e;
+  color: var(--c-accent-light);
 }
 
 .btn-content {
@@ -459,12 +459,12 @@ const copyInlineCommand = async () => {
 .btn-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--c-text-1, #fff);
+  color: var(--c-text-1);
 }
 
 .btn-desc {
   font-size: 11px;
-  color: var(--c-text-3, #94a3b8);
+  color: var(--c-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -477,18 +477,18 @@ const copyInlineCommand = async () => {
   gap: 6px;
   padding: 10px 16px;
   margin: 0 16px 14px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--c-bg-0);
   border: 1px dashed rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   cursor: pointer;
   font-size: 11px;
-  color: var(--c-text-3, #94a3b8);
+  color: var(--c-text-2);
   transition: all 0.15s;
 }
 
 .inline-hint:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(59, 130, 246, 0.4);
+  background: var(--c-bg-3);
+  border-color: rgba(34, 197, 94, 0.4);
 }
 
 .hint-prefix {
@@ -497,8 +497,8 @@ const copyInlineCommand = async () => {
 
 .hint-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--c-accent-1, #60a5fa);
-  background: rgba(59, 130, 246, 0.12);
+  color: var(--c-accent-light);
+  background: var(--c-accent-tint);
   padding: 2px 6px;
   border-radius: 4px;
   flex: 1;
@@ -508,7 +508,7 @@ const copyInlineCommand = async () => {
 }
 
 .hint-copy-icon {
-  color: var(--c-text-3, #64748b);
+  color: var(--c-text-3);
   flex-shrink: 0;
 }
 

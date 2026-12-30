@@ -358,13 +358,13 @@ const formatTime = (seconds) => {
 
 .mini-player {
   --lcd-dot-inactive: var(--c-accent-tint, rgba(34, 197, 94, 0.14));
-  --lcd-text: var(--c-accent-light, #00E676);
+  --lcd-text: var(--c-accent-bright, #00E676);
   --lcd-text-glow: var(--c-accent-glow, rgba(0, 230, 118, 0.45));
   display: flex;
   align-items: center;
   margin: 4px 10px 6px;
   padding: 6px;
-  background: var(--chassis-bg, linear-gradient(180deg, #1E2220 0%, #141715 100%));
+  background: var(--chassis-bg, linear-gradient(180deg, #242926 0%, #181C1A 52%, #121513 100%));
   border-radius: var(--r-xl);
   cursor: pointer;
   overflow: visible;
@@ -383,11 +383,11 @@ const formatTime = (seconds) => {
 /* ─── VFD / LCD Screen ─── */
 .lcd-screen {
   flex: 1;
-  background: var(--vfd-bg, #060A07);
+  background: var(--vfd-bg, #050A07);
   border-radius: var(--r-md);
   padding: 10px 12px;
   font-family: var(--font-sans);
-  border: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.22));
+  border: 1px solid var(--vfd-border, rgba(34, 197, 94, 0.24));
   box-shadow:
     inset 0 2px 10px rgba(0, 0, 0, 0.85),
     0 1px 0 rgba(255, 255, 255, 0.05);
@@ -526,12 +526,12 @@ const formatTime = (seconds) => {
 
 .lcd-indicator.like-indicator.active {
   opacity: 1;
-  color: #ff4b7b;
-  text-shadow: 0 0 8px rgba(255, 75, 123, 0.7);
+  color: var(--c-accent-light);
+  text-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .lcd-indicator.like-indicator.active svg {
-  filter: drop-shadow(0 0 4px rgba(255, 75, 123, 0.8));
+  filter: drop-shadow(0 0 4px var(--c-accent-glow));
   animation: like-pop var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
@@ -635,7 +635,7 @@ const formatTime = (seconds) => {
   flex: 1;
   height: 4px;
   min-width: 2px;
-  background: var(--lcd-dot-inactive, rgba(77, 195, 255, 0.16));
+  background: var(--lcd-dot-inactive, rgba(34, 197, 94, 0.14));
   border-radius: 2px;
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
   transition: background-color var(--dur-fast, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
@@ -643,17 +643,17 @@ const formatTime = (seconds) => {
 }
 
 .lcd-dot.active {
-  background: var(--c-accent);
+  background: var(--c-accent-bright);
   box-shadow: 0 0 5px var(--c-accent-glow);
 }
 
 .lcd-dot.buffered {
-  background: rgba(0, 188, 212, 0.35);
-  box-shadow: 0 0 2px rgba(0, 188, 212, 0.2);
+  background: rgba(34, 197, 94, 0.32);
+  box-shadow: 0 0 2px rgba(34, 197, 94, 0.2);
 }
 
 .lcd-dot.next {
-  background: var(--c-accent);
+  background: var(--c-accent-light);
   opacity: 0.7;
   animation: dot-blink 0.6s ease-in-out infinite;
 }

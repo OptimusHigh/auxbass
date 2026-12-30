@@ -482,10 +482,11 @@ const getPlaylistCoverStyle = (playlist) => {
   gap: 2px;
 }
 
-/* SoundCloud & Spotify badges in overview */
+/* SoundCloud & Spotify badges in overview — muted translucent */
 .sc-badge {
-  background: #ff5500;
-  color: #fff;
+  background: rgba(255, 85, 0, 0.16);
+  color: #ff9466;
+  border: 1px solid rgba(255, 85, 0, 0.3);
   font-size: 10px;
   font-weight: 800;
   padding: 2px 6px;
@@ -497,8 +498,9 @@ const getPlaylistCoverStyle = (playlist) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ffcc00;
-  color: #0d0d0d;
+  background: rgba(255, 204, 0, 0.15);
+  color: #ffe066;
+  border: 1px solid rgba(255, 204, 0, 0.28);
   font-size: 10px;
   font-weight: 800;
   padding: 1px 5px;
@@ -510,8 +512,9 @@ const getPlaylistCoverStyle = (playlist) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #1ed760;
-  color: #000;
+  background: var(--c-accent-tint);
+  color: var(--c-accent-light);
+  border: 1px solid rgba(34, 197, 94, 0.3);
   font-size: 10px;
   font-weight: 800;
   padding: 1px 5px;
@@ -523,8 +526,9 @@ const getPlaylistCoverStyle = (playlist) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ff0033;
-  color: #fff;
+  background: rgba(255, 0, 51, 0.16);
+  color: #ff7a8a;
+  border: 1px solid rgba(255, 0, 51, 0.3);
   font-size: 10px;
   font-weight: 800;
   padding: 1px 5px;

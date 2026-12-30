@@ -276,10 +276,10 @@ defineExpose({
   padding: 12px 16px;
   margin-inline: -16px;
   margin-bottom: 14px;
-  background: rgba(14, 16, 16, 0.88);
+  background: var(--c-bg-0-glass, rgba(10, 13, 11, 0.92));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: var(--border-subtle);
   container-type: inline-size;
   container-name: library-toolbar;
 }

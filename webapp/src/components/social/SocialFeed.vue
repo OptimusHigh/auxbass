@@ -559,7 +559,7 @@ onMounted(() => {
 
 .feed-drop-card {
   background: var(--c-bg-2);
-  border-radius: var(--r-2xl);
+  border-radius: var(--r-xl);
   padding: 16px 18px;
   border: 1px solid rgba(255, 255, 255, 0.04);
   box-shadow: 
@@ -597,7 +597,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: var(--r-full);
-  background: linear-gradient(135deg, var(--c-accent), #3b82f6, #8b5cf6);
+  background: linear-gradient(135deg, var(--c-accent) 0%, var(--c-accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;

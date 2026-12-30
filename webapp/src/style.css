@@ -78,8 +78,8 @@ body.spotify-theme {
   --tg-theme-secondary-bg-color: var(--c-bg-3);
   --tg-theme-text-color: var(--c-text-1);
   --tg-theme-hint-color: var(--c-text-2);
-  --tg-theme-button-color: var(--c-accent);
-  --tg-theme-button-text-color: #000000;
+  --tg-theme-button-color: var(--c-accent-btn);
+  --tg-theme-button-text-color: var(--c-accent-text);
 }
 
 /* ═══════════════════════════════════════════════════════════

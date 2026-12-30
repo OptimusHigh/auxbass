@@ -799,8 +799,9 @@ const displayedPlaylists = computed(() => {
 
 /* SoundCloud Search Styles */
 .sc-badge {
-  background: #ff5500;
-  color: #fff;
+  background: rgba(255, 85, 0, 0.16);
+  color: #ff9466;
+  border: 1px solid rgba(255, 85, 0, 0.3);
   font-size: 10px;
   font-weight: 800;
   padding: 2px 6px;

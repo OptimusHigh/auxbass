@@ -31,10 +31,10 @@ defineProps({
   aspect-ratio: 1;
   width: 100%;
   border-radius: var(--r-md, 8px);
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-3);
   box-shadow: 
-    4px 4px 8px var(--sh-dark, rgba(0, 0, 0, 0.4)),
-    -2px -2px 4px var(--sh-light, rgba(255, 255, 255, 0.03));
+    4px 4px 8px var(--sh-dark),
+    -2px -2px 4px var(--sh-light);
   animation: pulse 1.5s ease-in-out infinite;
 }
 
@@ -59,7 +59,7 @@ defineProps({
 .grid-skeleton.type-artist .skeleton-title {
   height: 16px;
   width: 75%;
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-3);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.1s;
@@ -68,7 +68,7 @@ defineProps({
 .grid-skeleton.type-artist .skeleton-subtitle {
   height: 14px;
   width: 55%;
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-3);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.2s;
@@ -82,7 +82,7 @@ defineProps({
 .grid-skeleton.type-album .skeleton-title {
   height: 16px;
   width: 85%;
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-3);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.1s;
@@ -91,7 +91,7 @@ defineProps({
 .grid-skeleton.type-album .skeleton-subtitle {
   height: 14px;
   width: 60%;
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-3);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.2s;
@@ -100,7 +100,7 @@ defineProps({
 .grid-skeleton.type-album .skeleton-extra {
   height: 14px;
   width: 40%;
-  background: var(--c-bg-3, #242424);
+  background: var(--c-bg-3);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.3s;
@@ -111,15 +111,15 @@ defineProps({
   box-sizing: border-box;
   padding: 12px;
   border-radius: 12px;
-  background: var(--c-bg-1, #121513);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--c-bg-1);
+  border: var(--border-subtle);
   gap: 10px;
 }
 
 .grid-skeleton.type-playlist .skeleton-image {
   border-radius: 8px;
   box-shadow: none;
-  background: var(--c-bg-2, #181C19);
+  background: var(--c-bg-2);
 }
 
 .grid-skeleton.type-playlist .skeleton-content {
@@ -129,7 +129,7 @@ defineProps({
 .grid-skeleton.type-playlist .skeleton-title {
   height: 18px;
   width: 78%;
-  background: var(--c-bg-2, #181C19);
+  background: var(--c-bg-2);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.1s;
@@ -138,7 +138,7 @@ defineProps({
 .grid-skeleton.type-playlist .skeleton-subtitle {
   height: 16px;
   width: 45%;
-  background: var(--c-bg-2, #181C19);
+  background: var(--c-bg-2);
   border-radius: 4px;
   animation: pulse 1.5s ease-in-out infinite;
   animation-delay: 0.2s;

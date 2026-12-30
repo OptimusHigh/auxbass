@@ -1537,7 +1537,7 @@ onUnmounted(() => {
 }
 
 .header-avatar-badge.importing {
-  box-shadow: 0 0 10px rgba(29, 185, 84, 0.4);
+  box-shadow: 0 0 10px var(--c-accent-glow);
 }
 
 .header-import-spinner-ring {
@@ -1558,9 +1558,9 @@ onUnmounted(() => {
 .header-import-pill {
   font-size: 11px;
   font-weight: 700;
-  color: #fff;
-  background: rgba(29, 185, 84, 0.2);
-  border: 1px solid rgba(29, 185, 84, 0.4);
+  color: var(--c-text-1);
+  background: var(--c-accent-tint);
+  border: 1px solid rgba(34, 197, 94, 0.4);
   padding: 2px 7px;
   border-radius: 10px;
   animation: pill-pulse 2s ease-in-out infinite;
@@ -1589,8 +1589,8 @@ onUnmounted(() => {
 }
 
 .channel-access-dialog {
-  background: var(--bg-card, #18181b);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  background: var(--c-bg-2);
+  border: var(--border-hover);
   border-radius: 16px;
   max-width: 420px;
   width: 100%;
@@ -1608,18 +1608,18 @@ onUnmounted(() => {
   font-size: 18px;
   font-weight: 700;
   margin-bottom: 10px;
-  color: var(--text-primary, #fff);
+  color: var(--c-text-1);
 }
 
 .channel-access-dialog p {
   font-size: 14px;
-  color: var(--text-secondary, #a1a1aa);
+  color: var(--c-text-2);
   line-height: 1.5;
   margin-bottom: 8px;
 }
 
 .channel-access-dialog p strong {
-  color: var(--c-accent, #1db954);
+  color: var(--c-accent);
 }
 
 .channel-access-sub {
@@ -1645,12 +1645,12 @@ onUnmounted(() => {
 }
 
 .channel-access-actions .action-btn.primary {
-  background: var(--c-accent, #1db954);
-  color: #000;
+  background: var(--c-accent-btn);
+  color: var(--c-accent-text);
 }
 
 .channel-access-actions .action-btn.secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--c-bg-3);
+  color: var(--c-text-1);
 }
 </style>
