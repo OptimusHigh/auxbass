@@ -358,7 +358,8 @@ class SoundCloudProvider(BaseMusicProvider):
             if not track_url:
                 track_url = f"{canonical_url}#{idx}"
             duration = int(entry.get("duration") or 0) or None
-            cover = _extract_sc_thumbnail(entry, entity.cover_url)
+            fallback_cover = entity.cover_url if entity.entity_type == EntityType.ALBUM else None
+            cover = _extract_sc_thumbnail(entry, fallback_cover)
 
             tracks.append(
                 TrackMetadata(

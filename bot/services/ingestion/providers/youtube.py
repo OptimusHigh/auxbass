@@ -359,7 +359,8 @@ class YouTubeMusicProvider(BaseMusicProvider):
                 track_url = f"https://www.youtube.com/watch?v={track_url}"
 
             duration = int(entry.get("duration") or 0) or None
-            cover = _extract_yt_thumbnail(entry, entity.cover_url)
+            fallback_cover = entity.cover_url if entity.entity_type == EntityType.ALBUM else None
+            cover = _extract_yt_thumbnail(entry, fallback_cover)
 
             tracks.append(
                 TrackMetadata(

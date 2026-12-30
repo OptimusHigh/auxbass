@@ -315,6 +315,12 @@ class AudioResolver:
             f"via '{matched_candidate_title}' ({matched_candidate_url})"
         )
 
+        # Resolve per-track artwork when missing (e.g. Spotify playlist import)
+        if not track_meta.cover_url:
+            resolved_cover = await self._resolve_missing_cover_url(track_meta)
+            if resolved_cover:
+                track_meta.cover_url = resolved_cover
+
         # Download high-quality cover artwork if available
         cover_path = None
         if track_meta.cover_url:
@@ -364,6 +370,33 @@ class AudioResolver:
             file_size=file_size,
             mime_type="audio/mpeg",
         )
+
+    async def _resolve_missing_cover_url(self, track_meta: TrackMetadata) -> Optional[str]:
+        """Resolve real per-track artwork URL via Spotify track oEmbed/embed or Deezer when missing."""
+        if track_meta.provider_name == "spotify" and track_meta.url and "spotify" in track_meta.url:
+            try:
+                from .providers.spotify import SpotifyProvider
+                sp = SpotifyProvider()
+                sp_cover = await sp.resolve_track_cover(track_meta.url)
+                if sp_cover:
+                    return sp_cover
+            except Exception as e:
+                logger.debug(f"[AudioResolver] Spotify track cover lookup failed for {track_meta.title}: {e}")
+
+        try:
+            from bot.services.enrichment.deezer import deezer_client
+            dz = await deezer_client.search_track(
+                track_meta.title,
+                track_meta.artist,
+                duration=track_meta.duration,
+                expected_album=track_meta.album,
+            )
+            if dz and dz.get("cover_url"):
+                return dz["cover_url"]
+        except Exception as e:
+            logger.debug(f"[AudioResolver] Deezer cover lookup failed for {track_meta.title}: {e}")
+
+        return None
 
     async def _search_ytmusic(
         self,

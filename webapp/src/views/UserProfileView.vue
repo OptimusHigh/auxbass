@@ -811,7 +811,7 @@ const handleSyncScPlaylist = async (playlist) => {
       title: t.title,
       artist: t.artist,
       duration: t.duration,
-      cover_url: t.cover_url || playlist.artwork_url,
+      cover_url: t.cover_url || null,
       genre: t.genre,
       tags: t.tags,
       extra: {

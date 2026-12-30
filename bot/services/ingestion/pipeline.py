@@ -363,6 +363,8 @@ class IngestionPipeline:
             # 1. Fetch full tracklist (or use pre-parsed custom tracks from Exportify CSV or Likes batch)
             if getattr(job, "custom_tracks", None):
                 tracks_meta = []
+                # Only fall back to job.cover_url for single tracks or albums; never leak playlist cover onto tracks
+                fallback_cover = job.cover_url if e_type in (EntityType.ALBUM, EntityType.TRACK) else None
                 for idx, t in enumerate(job.custom_tracks, start=1):
                     extra = dict(t.get("extra") or {})
                     if t.get("genre") and "genre" not in extra:
@@ -382,7 +384,7 @@ class IngestionPipeline:
                             artist=t.get("artist", "Unknown Artist"),
                             album=t.get("album"),
                             duration=t.get("duration"),
-                            cover_url=t.get("cover_url") or job.cover_url,
+                            cover_url=t.get("cover_url") or fallback_cover,
                             external_id=str(t.get("external_id") or t.get("id") or idx),
                             extra=extra,
                         )
@@ -714,6 +716,11 @@ class IngestionPipeline:
                         elif effective_meta.cover_url:
                             track_cover_url = effective_meta.cover_url
 
+                        track_source_url = (
+                            effective_meta.url
+                            if (effective_meta.url and "#" not in effective_meta.url and not effective_meta.url.startswith("spotify:exportify:"))
+                            else None
+                        )
                         save_result = await track_service.save_track(
                             user_id=job.user_id,
                             file_id=sent_msg.audio.file_id,
@@ -733,6 +740,7 @@ class IngestionPipeline:
                             tags=effective_meta.extra.get("tags"),
                             album_name=effective_meta.album,
                             source_provider=job.provider_name,
+                            source_url=track_source_url,
                         )
 
                         # If user chose to redownload and replace existing track in their library

@@ -387,6 +387,91 @@ async def test_spotify_resolve_entity_and_tracklist(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_spotify_playlist_does_not_leak_cover_to_tracks(monkeypatch):
+    from bot.services.ingestion.providers.spotify import SpotifyProvider
+    sp = SpotifyProvider()
+
+    playlist_cover = "https://image-cdn-ak.spotifycdn.com/image/ab67706c0000bebb_playlist_cover"
+    mock_playlist_data = {
+        "title": "european club fantasy",
+        "subtitle": "maui salita",
+        "visualIdentity": {"image": [{"url": playlist_cover, "maxWidth": 640}]},
+        "trackList": [
+            {
+                "uri": "spotify:track:1MtUq6Wp1eQ8PC6BbPCj8P",
+                "title": "I Took A Pill In Ibiza - Seeb Remix",
+                "subtitle": "Mike Posner, Seeb",
+                "duration": 197933,
+            },
+            {
+                "uri": "spotify:track:2Xf4RoFpi7n06ppsGKbxiq",
+                "title": "Stereo Love - Edit",
+                "subtitle": "Edward Maya, Vika Jigulina",
+                "duration": 184000,
+            },
+        ],
+    }
+
+    async def mock_fetch_embed(etype, eid):
+        return mock_playlist_data
+
+    monkeypatch.setattr(sp, "_fetch_embed_data", mock_fetch_embed)
+
+    pl_entity = await sp.resolve_entity("https://open.spotify.com/playlist/39IsEdq13kMIv0iOaC6bkp")
+    assert pl_entity.entity_type == EntityType.PLAYLIST
+    assert pl_entity.cover_url == playlist_cover
+
+    pl_tracks = await sp.fetch_tracklist(pl_entity)
+    assert len(pl_tracks) == 2
+    assert pl_tracks[0].cover_url is None
+    assert pl_tracks[0].album is None
+    assert pl_tracks[1].cover_url is None
+
+    # Album SHOULD keep shared album cover_url
+    alb_entity = await sp.resolve_entity("https://open.spotify.com/album/4ElpWQqlpCvSznwxK4U35P")
+    assert alb_entity.entity_type == EntityType.ALBUM
+    alb_tracks = await sp.fetch_tracklist(alb_entity)
+    assert len(alb_tracks) == 2
+    assert alb_tracks[0].cover_url == playlist_cover
+    assert alb_tracks[0].album == "european club fantasy"
+
+
+@pytest.mark.asyncio
+async def test_spotify_resolve_track_cover_and_audio_resolver_fallback(monkeypatch):
+    from bot.services.ingestion.providers.spotify import SpotifyProvider
+    from bot.services.ingestion.audio_resolver import AudioResolver
+
+    sp = SpotifyProvider()
+
+    async def mock_oembed(etype, eid):
+        return {"thumbnail_url": "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02a19be7aca4a1fcd6e8a42c62"}
+
+    monkeypatch.setattr(sp, "_fetch_oembed_data", mock_oembed)
+    hd_cover = await sp.resolve_track_cover("https://open.spotify.com/track/1MtUq6Wp1eQ8PC6BbPCj8P")
+    assert hd_cover == "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273a19be7aca4a1fcd6e8a42c62"
+
+    # Also test AudioResolver Deezer fallback when Spotify lookup yields None
+    resolver = AudioResolver()
+    meta = TrackMetadata(
+        provider_name="soundcloud",
+        url="https://soundcloud.com/artist/track",
+        title="Papi",
+        artist="Jennifer Lopez",
+        duration=223,
+        cover_url=None,
+    )
+
+    async def mock_dz_search(*args, **kwargs):
+        return {"cover_url": "https://cdn-images.dzcdn.net/images/cover/real1000/1000x1000-000000-80-0-0.jpg"}
+
+    from bot.services.enrichment import deezer as dz_mod
+    monkeypatch.setattr(dz_mod.deezer_client, "search_track", mock_dz_search)
+
+    resolved = await resolver._resolve_missing_cover_url(meta)
+    assert resolved == "https://cdn-images.dzcdn.net/images/cover/real1000/1000x1000-000000-80-0-0.jpg"
+
+
+@pytest.mark.asyncio
 async def test_audio_resolver_matching_logic():
     from bot.services.ingestion.audio_resolver import AudioResolver
     resolver = AudioResolver()

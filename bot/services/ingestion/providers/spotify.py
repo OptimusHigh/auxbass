@@ -159,6 +159,40 @@ class SpotifyProvider(BaseMusicProvider):
         )
         return entity
 
+    async def resolve_track_cover(self, track_url: str) -> Optional[str]:
+        """Resolve official album artwork URL for an individual Spotify track."""
+        etype_str, eid = self._parse_url(track_url)
+        if etype_str != "track" or not eid:
+            return None
+
+        # 1. Fast path: Spotify oEmbed API (returns 300x300 thumbnail_url; upgrade to 640x640 hash)
+        try:
+            oembed = await self._fetch_oembed_data("track", eid)
+            thumb = oembed.get("thumbnail_url") if isinstance(oembed, dict) else None
+            if thumb:
+                if "ab67616d00001e02" in thumb:
+                    return thumb.replace("ab67616d00001e02", "ab67616d0000b273")
+                return thumb
+        except Exception as e:
+            logger.debug(f"[Spotify] oEmbed cover lookup failed for {eid}: {e}")
+
+        # 2. Fallback: Spotify embed page visualIdentity
+        try:
+            embed_data = await self._fetch_embed_data("track", eid)
+            images = (
+                embed_data.get("visualIdentity", {}).get("image")
+                or embed_data.get("images")
+                or embed_data.get("album", {}).get("images")
+                or []
+            )
+            if isinstance(images, list) and images:
+                sorted_imgs = sorted(images, key=lambda x: x.get("maxWidth") or x.get("width") or 0, reverse=True)
+                return sorted_imgs[0].get("url")
+        except Exception as e:
+            logger.debug(f"[Spotify] Embed cover lookup failed for {eid}: {e}")
+
+        return None
+
     async def resolve_entity(self, url: str) -> SourceEntity:
         """Inspect Spotify URL and return metadata with track count and artwork."""
         etype_str, eid = self._parse_url(url)
@@ -305,6 +339,7 @@ class SpotifyProvider(BaseMusicProvider):
         # Album or Playlist
         track_list = raw.get("trackList") or []
         tracks: List[TrackMetadata] = []
+        is_album = (entity.entity_type == EntityType.ALBUM)
 
         for idx, item in enumerate(track_list, start=1):
             if not isinstance(item, dict):
@@ -318,15 +353,28 @@ class SpotifyProvider(BaseMusicProvider):
             t_id = uri.split(":")[-1] if ":" in uri else str(item.get("id") or idx)
             t_url = f"https://open.spotify.com/track/{t_id}" if t_id else f"{entity.url}#{idx}"
 
+            # Spotify embed playlist trackList items do not include per-track images.
+            # Never propagate the playlist cover onto individual tracks; only albums share artwork.
+            item_cover = item.get("cover_url") or item.get("image")
+            if not item_cover and isinstance(item.get("images"), list) and item["images"]:
+                sorted_imgs = sorted(
+                    [img for img in item["images"] if isinstance(img, dict) and img.get("url")],
+                    key=lambda x: x.get("maxWidth") or x.get("width") or 0,
+                    reverse=True,
+                )
+                if sorted_imgs:
+                    item_cover = sorted_imgs[0]["url"]
+            track_cover = item_cover or (entity.cover_url if is_album else None)
+
             tracks.append(
                 TrackMetadata(
                     provider_name=self.name,
                     url=t_url,
                     title=t_title,
                     artist=t_artist,
-                    album=entity.title if entity.entity_type == EntityType.ALBUM else None,
+                    album=entity.title if is_album else None,
                     duration=duration,
-                    cover_url=entity.cover_url,
+                    cover_url=track_cover,
                     track_number=idx,
                     external_id=t_id,
                 )

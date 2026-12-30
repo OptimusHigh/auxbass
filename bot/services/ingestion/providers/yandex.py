@@ -460,7 +460,7 @@ class YandexMusicProvider(BaseMusicProvider):
             ) or owner
             cover_url = _extract_cover_from_obj(pl)
             track_dicts = await self._hydrate_playlist_tracks(
-                client, getattr(pl, "tracks", None) or [], fallback_cover=cover_url
+                client, getattr(pl, "tracks", None) or [], fallback_cover=None
             )
             return SourceEntity(
                 provider_name=self.name,
@@ -495,7 +495,7 @@ class YandexMusicProvider(BaseMusicProvider):
                 )
                 cover_url = _extract_cover_from_obj(pl)
                 track_dicts = await self._hydrate_playlist_tracks(
-                    client, getattr(pl, "tracks", None) or [], fallback_cover=cover_url
+                    client, getattr(pl, "tracks", None) or [], fallback_cover=None
                 )
             else:
                 raw_pl = await self._fetch_uuid_playlist_http(uuid, auth_token=auth_token)
@@ -514,7 +514,7 @@ class YandexMusicProvider(BaseMusicProvider):
                 )
                 cover_url = _extract_cover_from_obj(raw_pl)
                 track_dicts = await self._hydrate_playlist_tracks(
-                    client, raw_pl.get("tracks") or [], fallback_cover=cover_url
+                    client, raw_pl.get("tracks") or [], fallback_cover=None
                 )
 
             return SourceEntity(
@@ -556,7 +556,7 @@ class YandexMusicProvider(BaseMusicProvider):
             track_dicts: List[Dict[str, Any]] = []
             num = 1
             for tr in raw_list:
-                d = _track_to_dict(tr, track_number=num, fallback_cover=cover_url)
+                d = _track_to_dict(tr, track_number=num, fallback_cover=None)
                 if d:
                     track_dicts.append(d)
                     num += 1
