@@ -107,13 +107,16 @@ class IngestionJob:
         }
 
     @classmethod
-    def from_record(cls, rec: IngestionJobRecord) -> "IngestionJob":
+    def from_record(cls, rec: IngestionJobRecord, *, summary_only: bool = False) -> "IngestionJob":
         try:
             st = JobStatus(rec.status)
         except ValueError:
             st = JobStatus.PENDING
         created = rec.created_at.replace(tzinfo=timezone.utc) if rec.created_at and rec.created_at.tzinfo is None else (rec.created_at or datetime.now(timezone.utc))
         updated = rec.updated_at.replace(tzinfo=timezone.utc) if rec.updated_at and rec.updated_at.tzinfo is None else (rec.updated_at or datetime.now(timezone.utc))
+        raw_selected = None if summary_only else rec.__dict__.get("selected_urls")
+        raw_custom = None if summary_only else rec.__dict__.get("custom_tracks")
+        raw_payload = None if summary_only else rec.__dict__.get("raw_data")
         return cls(
             id=rec.id,
             user_id=rec.user_id,
@@ -135,9 +138,9 @@ class IngestionJob:
             playlist_id=rec.playlist_id,
             album_id=rec.album_id,
             imported_track_ids=list(rec.imported_track_ids or []),
-            selected_urls=list(rec.selected_urls) if rec.selected_urls is not None else None,
-            custom_tracks=list(rec.custom_tracks) if rec.custom_tracks is not None else None,
-            raw_data=dict(rec.raw_data) if rec.raw_data is not None else None,
+            selected_urls=list(raw_selected) if raw_selected is not None else None,
+            custom_tracks=list(raw_custom) if raw_custom is not None else None,
+            raw_data=dict(raw_payload) if raw_payload is not None else None,
             duplicate_action=rec.duplicate_action or "reuse",
             created_at=created,
             updated_at=updated,
@@ -320,9 +323,11 @@ class IngestionJobManager:
                     if live and live_task and not live_task.done():
                         result.append(live)
                     else:
-                        loaded = IngestionJob.from_record(rec)
-                        async with self._lock:
-                            self._register_in_memory(loaded, append=True)
+                        loaded = IngestionJob.from_record(rec, summary_only=True)
+                        # Avoid overwriting a full cached record in RAM with a summary-only copy
+                        if rec.id not in self._jobs:
+                            async with self._lock:
+                                self._register_in_memory(loaded, append=True)
                         result.append(loaded)
                 return result
         except Exception as e:

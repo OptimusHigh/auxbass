@@ -100,6 +100,9 @@ async def test_job_manager_persists_and_resumes_interrupted_jobs(tmp_path, monke
     # Verify DB record is now COMPLETED and won't be resumed again
     mgr_c = IngestionJobManager()
     assert await mgr_c.list_interrupted_jobs() == []
+    user_jobs = await mgr_c.get_user_jobs_async(777, limit=10)
+    assert len(user_jobs) == 2
+    assert user_jobs[0].id in ("job_resume_1", "job_cancel_1")
     final_rec = await mgr_c.get_job_async("job_resume_1")
     assert final_rec.status == JobStatus.COMPLETED
     assert final_rec.processed_tracks == 3
