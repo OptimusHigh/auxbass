@@ -468,9 +468,8 @@ class TrackTagVote(Base):
 
 class Album(Base):
     """
-    Album entity - represents a music album.
-    Can be auto-created from enrichment or manually by user.
-    Albums are global (not per-user).
+    Album entity - represents a curated or imported music release/collection.
+    Supports multiple community assemblies per artist/album (LP, EP, Live, Bootleg, etc.).
     """
     __tablename__ = "albums"
     
@@ -483,32 +482,64 @@ class Album(Base):
     normalized_artist: Mapped[str] = mapped_column(String(255), nullable=False)  # For matching
     
     cover_url: Mapped[Optional[str]] = mapped_column(String(500))
-    release_date: Mapped[Optional[str]] = mapped_column(String(20))  # YYYY-MM-DD
+    release_date: Mapped[Optional[str]] = mapped_column(String(20))  # YYYY-MM-DD or YYYY
     total_tracks: Mapped[Optional[int]] = mapped_column(Integer)
     
-    # Full tracklist from Deezer (JSON array)
+    # Community curation metadata
+    creator_id: Mapped[Optional[int]] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(32), default="album", server_default="album", nullable=False)  # album | ep | single | live | compilation | unreleased
+    status: Mapped[str] = mapped_column(String(32), default="published", server_default="published", nullable=False)  # draft | published | verified
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    is_official: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    forked_from_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("albums.id", ondelete="SET NULL"), nullable=True)
+    upvotes_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    
+    # Full tracklist from Deezer or manual assembly (JSON array)
     # Format: [{"track_number": 1, "title": "...", "artist": "...", "duration": 123, "deezer_id": 456}, ...]
     full_tracklist: Mapped[Optional[str]] = mapped_column(Text)
     
-    # External IDs
-    deezer_album_id: Mapped[Optional[int]] = mapped_column(BigInteger, unique=True)
+    # External IDs (non-unique so multiple assemblies/forks can reference the same release)
+    deezer_album_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
     
     # Relationships
+    creator: Mapped[Optional["User"]] = relationship(foreign_keys=[creator_id])
     tracks: Mapped[List["AlbumTrack"]] = relationship(
         back_populates="album",
         cascade="all, delete-orphan",
         order_by="AlbumTrack.track_number"
     )
+    votes: Mapped[List["AlbumVote"]] = relationship(
+        back_populates="album",
+        cascade="all, delete-orphan",
+    )
     
     __table_args__ = (
-        # Unique constraint on normalized name + artist
-        UniqueConstraint("normalized_name", "normalized_artist", name="uq_album_name_artist"),
         Index("idx_album_artist", "normalized_artist"),
+        Index("idx_album_name_artist", "normalized_name", "normalized_artist"),
         Index("idx_album_deezer", "deezer_album_id"),
+        Index("idx_album_creator", "creator_id"),
+        Index("idx_album_status", "status"),
+    )
+
+
+class AlbumVote(Base):
+    """User upvote for a community-curated album assembly"""
+    __tablename__ = "album_votes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    album_id: Mapped[int] = mapped_column(Integer, ForeignKey("albums.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    album: Mapped["Album"] = relationship(back_populates="votes")
+
+    __table_args__ = (
+        UniqueConstraint("album_id", "user_id", name="uq_album_vote"),
+        Index("idx_album_votes_user", "user_id"),
     )
 
 

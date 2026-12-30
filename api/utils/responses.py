@@ -8,9 +8,9 @@ from typing import Optional, List
 
 from sqlalchemy import and_, or_, func, String, select
 
-from shared.models import Track, TrackEnrichment, TrackTag, UserLibrary, Album, AlbumTrack
+from shared.models import Track, TrackEnrichment, TrackTag, UserLibrary, Album, AlbumTrack, User
 from api.schemas.tracks import TrackResponse
-from api.schemas.albums import AlbumResponse
+from api.schemas.albums import AlbumResponse, AlbumCreatorInfo
 
 
 # ============== Streaming Format Constants & Helpers ==============
@@ -190,11 +190,29 @@ def build_track_search_filter(search: str):
 
 # ============== Album Response Builder ==============
 
-def album_to_response(album: Album, track_count: Optional[int] = None, tags: Optional[List[str]] = None) -> AlbumResponse:
+def album_to_response(
+    album: Album,
+    track_count: Optional[int] = None,
+    tags: Optional[List[str]] = None,
+    viewer_id: Optional[int] = None,
+    is_upvoted: bool = False,
+) -> AlbumResponse:
     """Convert Album model to response"""
     # Get actual track count if not provided
     actual_count = track_count if track_count is not None else len(album.tracks) if album.tracks else 0
-    
+
+    creator_obj = album.__dict__.get("creator")
+    creator_info = None
+    if creator_obj:
+        show_tg = (viewer_id == creator_obj.id) or not getattr(creator_obj, "hide_telegram_id", False)
+        avatar = getattr(creator_obj, "custom_avatar_url", None) or getattr(creator_obj, "photo_url", None)
+        creator_info = AlbumCreatorInfo(
+            id=creator_obj.id,
+            username=creator_obj.username if show_tg else None,
+            display_name=creator_obj.display_name,
+            avatar_url=avatar,
+        )
+
     return AlbumResponse(
         id=album.id,
         name=album.name,
@@ -206,4 +224,14 @@ def album_to_response(album: Album, track_count: Optional[int] = None, tags: Opt
         deezer_album_id=album.deezer_album_id,
         has_full_tracklist=bool(album.full_tracklist),
         tags=tags,
+        creator_id=getattr(album, "creator_id", None),
+        creator=creator_info,
+        kind=getattr(album, "kind", None) or "album",
+        status=getattr(album, "status", None) or "published",
+        description=getattr(album, "description", None),
+        is_official=bool(getattr(album, "is_official", False)),
+        forked_from_id=getattr(album, "forked_from_id", None),
+        upvotes_count=getattr(album, "upvotes_count", 0) or 0,
+        is_upvoted=is_upvoted,
+        is_owner=bool(viewer_id is not None and getattr(album, "creator_id", None) == viewer_id),
     )

@@ -1,0 +1,225 @@
+"""
+Tests for community-curated albums, sequel matching protection, auto-draft builder,
+artist curator filtering, voting, and forking.
+"""
+import pytest
+import pytest_asyncio
+from unittest.mock import AsyncMock, patch
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+
+from shared.models import Base, User, Track, TrackEnrichment, UserLibrary, Album, LibrarySource
+from shared.matching import fuzzy_match_album, normalize_artist, ALBUM_MATCH_THRESHOLD
+from api.schemas.common import TelegramUser
+from api.schemas.albums import AlbumAutoDraftRequest, AlbumCreateRequest, AlbumUpdateRequest
+
+
+@pytest_asyncio.fixture
+async def community_db():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+    async with session_maker() as session:
+        u1 = User(id=101, username="curator1", first_name="Curator", last_name="One")
+        u2 = User(id=102, username="curator2", first_name="Curator", last_name="Two")
+        session.add_all([u1, u2])
+
+        t1 = Track(
+            id=1,
+            file_id="f1",
+            file_unique_id="fu1",
+            title="laperouse",
+            artist="Kai Angel",
+            normalized_artist=normalize_artist("Kai Angel"),
+            duration=129,
+            uploader_id=101,
+            is_public=True,
+        )
+        t2 = Track(
+            id=2,
+            file_id="f2",
+            file_unique_id="fu2",
+            title="aimed u up",
+            artist="Kai Angel",
+            normalized_artist=normalize_artist("Kai Angel"),
+            duration=140,
+            uploader_id=101,
+            is_public=True,
+        )
+        t3 = Track(
+            id=3,
+            file_id="f3",
+            file_unique_id="fu3",
+            title="RIOT (Live in Moscow)",
+            artist="Kai Angel",
+            normalized_artist=normalize_artist("Kai Angel"),
+            duration=155,
+            uploader_id=102,
+            is_public=True,
+        )
+        t4 = Track(
+            id=4,
+            file_id="f4",
+            file_unique_id="fu4",
+            title="SPRAY",
+            artist="Aarne & Kai Angel & 9mice",
+            normalized_artist=normalize_artist("Aarne & Kai Angel & 9mice"),
+            duration=160,
+            uploader_id=101,
+            is_public=True,
+        )
+        session.add_all([t1, t2, t3, t4])
+        await session.flush()
+
+        session.add_all([
+            TrackEnrichment(track_id=1, album_name="ANGEL MAY CRY 2", track_number=1, cover_url="https://ex/amc2.jpg"),
+            TrackEnrichment(track_id=2, album_name="ANGEL MAY CRY 2", track_number=2, cover_url="https://ex/amc2.jpg"),
+            UserLibrary(user_id=101, track_id=1, source=LibrarySource.UPLOADED),
+            UserLibrary(user_id=101, track_id=2, source=LibrarySource.UPLOADED),
+            UserLibrary(user_id=102, track_id=3, source=LibrarySource.UPLOADED),
+        ])
+        await session.commit()
+
+    yield session_maker
+    await engine.dispose()
+
+
+def test_fuzzy_match_album_does_not_merge_sequels():
+    """Sequels like 'ANGEL MAY CRY' and 'ANGEL MAY CRY 2' must never merge."""
+    score = fuzzy_match_album("ANGEL MAY CRY", "ANGEL MAY CRY 2")
+    assert score < ALBUM_MATCH_THRESHOLD
+
+    score_roman = fuzzy_match_album("Heavy Metal", "Heavy Metal II")
+    assert score_roman < ALBUM_MATCH_THRESHOLD
+
+    # Same album with Deluxe edition still matches
+    score_deluxe = fuzzy_match_album("GOD SYSTEM", "GOD SYSTEM (Deluxe)")
+    assert score_deluxe >= 0.7
+
+
+@pytest.mark.asyncio
+async def test_community_album_auto_draft_create_vote_fork_and_artist_filter(community_db):
+    from api.routers.albums import (
+        build_album_auto_draft,
+        create_community_album,
+        update_community_album,
+        toggle_album_vote,
+        fork_community_album,
+    )
+    from api.routers.artists import get_artist_info
+
+    u1 = TelegramUser(id=101, first_name="Curator", username="curator1")
+    u2 = TelegramUser(id=102, first_name="Curator2", username="curator2")
+
+    async with community_db() as session:
+        # 1. Auto-draft by enrichment tags (external tracklist mocked empty)
+        draft = await build_album_auto_draft(
+            AlbumAutoDraftRequest(
+                artist="Kai Angel",
+                name="ANGEL MAY CRY 2",
+                kind="album",
+                use_external_tracklist=False,
+            ),
+            user=u1,
+            db=session,
+        )
+        assert [t.track_id for t in draft.tracks] == [1, 2]
+        assert len(draft.available_artist_tracks) >= 3
+
+        # 2. Auto-draft for live compilation picks live tracks
+        live_draft = await build_album_auto_draft(
+            AlbumAutoDraftRequest(
+                artist="Kai Angel",
+                kind="live",
+                use_external_tracklist=False,
+            ),
+            user=u2,
+            db=session,
+        )
+        assert [t.track_id for t in live_draft.tracks] == [3]
+
+        # 3. Curator 1 publishes AMC2, Curator 2 publishes Live compilation
+        alb1 = await create_community_album(
+            AlbumCreateRequest(
+                name="ANGEL MAY CRY 2",
+                artist="Kai Angel",
+                kind="album",
+                status="published",
+                description="Полная чистая сборка",
+                release_date="2023-07-07",
+                track_ids=[1, 2],
+            ),
+            user=u1,
+            db=session,
+        )
+        assert alb1.creator_id == 101
+        assert alb1.description == "Полная чистая сборка"
+        assert alb1.track_count == 2
+
+        alb2 = await create_community_album(
+            AlbumCreateRequest(
+                name="Moscow Live Tape",
+                artist="Kai Angel",
+                kind="live",
+                status="published",
+                description="Запись концерта",
+                track_ids=[3],
+            ),
+            user=u2,
+            db=session,
+        )
+        assert alb2.kind == "live"
+
+        # 4. Feature album by Aarne should land in appears_on_albums, NOT primary albums
+        feature_alb = await create_community_album(
+            AlbumCreateRequest(
+                name="AA LANGUAGE 2",
+                artist="Aarne",
+                kind="album",
+                status="published",
+                track_ids=[4],
+            ),
+            user=u1,
+            db=session,
+        )
+        assert feature_alb.id > 0
+
+        # 5. Upvote and check curator switching on artist page
+        vote_res = await toggle_album_vote(alb2.id, user=u1, db=session)
+        assert vote_res["upvotes_count"] == 1
+        assert vote_res["is_upvoted"] is True
+
+        with patch("api.routers.artists.lastfm_client.get_artist_top_tags", new=AsyncMock(return_value=[])):
+            info_all = await get_artist_info("Kai Angel", scope="global", user=u1, db=session)
+            assert len(info_all.albums) == 2
+            assert len(info_all.curators) == 2
+            assert [a.id for a in info_all.appears_on_albums] == [feature_alb.id]
+
+            info_u2 = await get_artist_info("Kai Angel", scope="global", curator_id=102, user=u1, db=session)
+            assert len(info_u2.albums) == 1
+            assert info_u2.albums[0].id == alb2.id
+
+            info_live = await get_artist_info("Kai Angel", scope="global", kind="live", user=u1, db=session)
+            assert len(info_live.albums) == 1
+            assert info_live.albums[0].id == alb2.id
+
+        # 6. Fork and publish edited copy by Curator 1
+        forked = await fork_community_album(alb2.id, user=u1, db=session)
+        assert forked.status == "draft"
+        assert forked.forked_from_id == alb2.id
+        assert forked.creator_id == 101
+
+        updated = await update_community_album(
+            forked.id,
+            AlbumUpdateRequest(
+                name="Moscow Live Tape (Remaster)",
+                status="published",
+                track_ids=[3, 1],
+            ),
+            user=u1,
+            db=session,
+        )
+        assert updated.status == "published"
+        assert updated.track_count == 2

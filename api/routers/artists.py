@@ -18,7 +18,7 @@ from sqlalchemy.orm import selectinload
 
 from shared.database import get_db
 from shared.models import (
-    Track, Album, AlbumTrack, UserLibrary, User, TrackTag, TrackEnrichment
+    Track, Album, AlbumTrack, AlbumVote, UserLibrary, User, TrackTag, TrackEnrichment
 )
 from shared.matching import normalize_artist, normalize_artist_display, extract_featured_artists, get_all_track_artists, extract_artists_from_filename
 
@@ -384,6 +384,7 @@ async def get_my_artists(
         albums_result = await db.execute(
             select(Album)
             .where(Album.artist.isnot(None))
+            .where(or_(Album.status != "draft", Album.creator_id == user.id))
         )
         all_albums = albums_result.scalars().all()
         
@@ -483,10 +484,11 @@ async def get_global_artists(
             if normalized:
                 artist_groups[normalized].append(artist)
     
-    # Pre-fetch all albums for counting and getting release dates
+    # Pre-fetch all published albums for counting and getting release dates
     albums_result = await db.execute(
         select(Album)
         .where(Album.artist.isnot(None))
+        .where(Album.status != "draft")
     )
     all_albums = albums_result.scalars().all()
     
@@ -615,17 +617,26 @@ async def get_global_artists(
 async def get_artist_info(
     artist_name: str,
     scope: str = Query("library", pattern="^(library|global)$"),
+    curator_id: Optional[int] = Query(None, description="Filter community albums by creator user ID"),
+    kind: Optional[str] = Query(None, description="Filter albums by kind (album|ep|single|live|compilation|unreleased)"),
+    include_drafts: bool = Query(False, description="Include current user's draft assemblies"),
     user: TelegramUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Get artist info WITHOUT tracks (lightweight endpoint for initial page load).
     
-    Returns artist metadata, album list, and track count.
-    Use /artists/{artist_name}/tracks for paginated tracks.
-    
-    Optimized: Uses SQL filtering on normalized_artist column.
+    Returns artist metadata, primary/community album assemblies, appears-on albums,
+    available curators for switching, and track count.
     """
+    # Normalize default FastAPI Query(...) values when called directly in unit tests
+    if not isinstance(curator_id, int):
+        curator_id = None
+    if not isinstance(kind, str):
+        kind = None
+    if not isinstance(include_drafts, bool):
+        include_drafts = False
+
     artist_name = unquote(artist_name)
     normalized_search = normalize_artist(artist_name)
     
@@ -644,7 +655,6 @@ async def get_artist_info(
         )
         sample_artist = sample_result.scalar()
         if not sample_artist:
-            # Fallback: any matching track's artist field
             sample_result = await db.execute(
                 select(Track.artist)
                 .where(Track.id.in_(album_track_ids))
@@ -656,51 +666,133 @@ async def get_artist_info(
         sample_artist = None
     
     if track_count == 0:
-        detail = "Artist not found" if scope == "global" else "Artist not found in your library"
-        raise HTTPException(status_code=404, detail=detail)
+        # Also allow artist pages if curated albums exist for this artist
+        has_curated = await db.scalar(
+            select(Album.id)
+            .where(Album.normalized_artist == normalized_search)
+            .where(or_(Album.status != "draft", Album.creator_id == user.id))
+            .limit(1)
+        )
+        if not has_curated:
+            detail = "Artist not found" if scope == "global" else "Artist not found in your library"
+            raise HTTPException(status_code=404, detail=detail)
     
-    # Determine display name
     actual_name = normalize_artist_display(sample_artist) if sample_artist else artist_name
-    
-    # Get albums efficiently - only those with tracks in this scope
-    album_track_counts = {}
+
+    # Fetch all visible candidate albums:
+    # 1) Albums whose primary normalized_artist matches (community assemblies live here regardless of library)
+    # 2) Albums linked to artist's tracks (for Appears On / features)
+    scope_album_counts = {}
     if album_track_ids:
         album_tracks_result = await db.execute(
             select(AlbumTrack.album_id, func.count(AlbumTrack.track_id))
             .where(AlbumTrack.track_id.in_(album_track_ids))
             .group_by(AlbumTrack.album_id)
         )
-        album_track_counts = {row[0]: row[1] for row in album_tracks_result.all()}
-    
-    # Get albums for this artist (only albums by this artist or where artist is collaborator)
-    if album_track_counts:
-        albums_result = await db.execute(
-            select(Album)
-            .where(Album.id.in_(album_track_counts.keys()))
-            .order_by(Album.release_date.desc().nullslast())
-        )
-        all_candidate_albums = albums_result.scalars().all()
-        albums = [
-            album for album in all_candidate_albums
-            if (album.normalized_artist == normalized_search or 
-                (album.artist and artist_matches_track(album.artist, normalized_search)))
-        ]
+        scope_album_counts = {row[0]: row[1] for row in album_tracks_result.all()}
+
+    vis_filter = or_(Album.status != "draft", Album.creator_id == user.id) if include_drafts or curator_id == user.id else (Album.status != "draft")
+    if include_drafts:
+        vis_filter = or_(Album.status != "draft", Album.creator_id == user.id)
     else:
-        # Fallback: get albums by normalized_artist (if Album has it)
-        albums_result = await db.execute(
-            select(Album)
-            .where(Album.normalized_artist == normalized_search)
-            .order_by(Album.release_date.desc().nullslast())
+        # Still show user's own drafts on artist page when no specific curator is selected or when curator_id == user.id
+        vis_filter = or_(Album.status != "draft", Album.creator_id == user.id)
+
+    candidate_cond = [Album.normalized_artist == normalized_search]
+    if scope_album_counts:
+        candidate_cond.append(Album.id.in_(scope_album_counts.keys()))
+
+    albums_result = await db.execute(
+        select(Album)
+        .options(selectinload(Album.creator))
+        .where(vis_filter)
+        .where(or_(*candidate_cond))
+        .order_by(desc(Album.is_official), desc(Album.upvotes_count), Album.release_date.desc().nullslast(), desc(Album.id))
+    )
+    all_candidate_albums = list(albums_result.scalars().all())
+
+    # Get total track count per album for curated assemblies
+    cand_ids = [a.id for a in all_candidate_albums]
+    total_counts_map = {}
+    upvoted_ids = set()
+    if cand_ids:
+        tc_res = await db.execute(
+            select(AlbumTrack.album_id, func.count(AlbumTrack.id))
+            .where(AlbumTrack.album_id.in_(cand_ids))
+            .group_by(AlbumTrack.album_id)
         )
-        albums = albums_result.scalars().all()
-    
-    # Get cover URL
+        total_counts_map = {row[0]: row[1] for row in tc_res.all()}
+
+        uv_res = await db.execute(
+            select(AlbumVote.album_id).where(AlbumVote.user_id == user.id, AlbumVote.album_id.in_(cand_ids))
+        )
+        upvoted_ids = {row[0] for row in uv_res.all()}
+
+    primary_albums: list[Album] = []
+    appears_on_albums: list[Album] = []
+
+    for alb in all_candidate_albums:
+        is_primary = (
+            alb.normalized_artist == normalized_search
+            or (alb.artist and normalize_artist(alb.artist) == normalized_search)
+        )
+        if is_primary:
+            # In library scope, keep community curated albums visible even if tracks aren't all in user's library,
+            # while legacy auto-albums (creator_id is None) require at least 1 track in scope.
+            if scope == "library" and alb.creator_id is None and scope_album_counts.get(alb.id, 0) == 0:
+                continue
+            primary_albums.append(alb)
+        elif alb.artist and artist_matches_track(alb.artist, normalized_search):
+            # Collaborations where artist is credited alongside another primary artist
+            if scope == "library" and alb.creator_id is None and scope_album_counts.get(alb.id, 0) == 0:
+                continue
+            appears_on_albums.append(alb)
+        elif scope_album_counts.get(alb.id, 0) > 0:
+            # Featured on another artist's album
+            appears_on_albums.append(alb)
+
+    # Build available curators list from primary albums before curator filtering
+    curator_stats: dict[int, dict] = {}
+    for alb in primary_albums:
+        if alb.creator_id and alb.creator:
+            cid = alb.creator_id
+            if cid not in curator_stats:
+                show_tg = (user.id == cid) or not getattr(alb.creator, "hide_telegram_id", False)
+                avatar = getattr(alb.creator, "custom_avatar_url", None) or getattr(alb.creator, "photo_url", None)
+                curator_stats[cid] = {
+                    "id": cid,
+                    "username": alb.creator.username if show_tg else None,
+                    "display_name": alb.creator.display_name,
+                    "avatar_url": avatar,
+                    "albums_count": 0,
+                    "upvotes_total": 0,
+                }
+            curator_stats[cid]["albums_count"] += 1
+            curator_stats[cid]["upvotes_total"] += (alb.upvotes_count or 0)
+
+    curators = sorted(curator_stats.values(), key=lambda c: (-c["upvotes_total"], -c["albums_count"]))
+
+    # Apply curator_id / kind filters to primary albums
+    filtered_primary = primary_albums
+    if curator_id is not None:
+        filtered_primary = [a for a in filtered_primary if a.creator_id == curator_id]
+    if kind:
+        filtered_primary = [a for a in filtered_primary if (getattr(a, "kind", "album") or "album") == kind]
+
+    # Get cover URL from primary albums first, fallback to appears_on or track enrichment cover
     cover_url = None
-    for album in albums:
+    for album in primary_albums:
         if album.cover_url:
             cover_url = album.cover_url
             break
-    
+    if not cover_url and album_track_ids:
+        cover_url = await db.scalar(
+            select(TrackEnrichment.cover_url)
+            .where(TrackEnrichment.track_id.in_(album_track_ids))
+            .where(TrackEnrichment.cover_url.is_not(None))
+            .limit(1)
+        )
+
     # Get artist tags (async, non-blocking for initial load)
     artist_tags = None
     try:
@@ -713,19 +805,41 @@ async def get_artist_info(
     if not artist_tags:
         db_tags_map = await get_artists_tags(db, [normalized_search], limit_per_artist=6)
         artist_tags = db_tags_map.get(normalized_search) or None
-    
 
-    album_items = [album_to_response(album, track_count=album_track_counts.get(album.id, 0)) 
-                   for album in albums]
+    def _effective_count(alb: Album) -> int:
+        if alb.creator_id is not None:
+            return total_counts_map.get(alb.id, 0)
+        return scope_album_counts.get(alb.id, total_counts_map.get(alb.id, 0))
+
+    album_items = [
+        album_to_response(
+            album,
+            track_count=_effective_count(album),
+            viewer_id=user.id,
+            is_upvoted=album.id in upvoted_ids,
+        )
+        for album in filtered_primary
+    ]
+    appears_on_items = [
+        album_to_response(
+            album,
+            track_count=_effective_count(album),
+            viewer_id=user.id,
+            is_upvoted=album.id in upvoted_ids,
+        )
+        for album in appears_on_albums
+    ]
     
     return ArtistInfoResponse(
         name=actual_name,
         track_count=track_count,
-        album_count=len(albums),
+        album_count=len(album_items),
         cover_url=cover_url,
         image_url=cover_url,
         tags=artist_tags,
         albums=album_items,
+        appears_on_albums=appears_on_items,
+        curators=curators,
     )
 
 

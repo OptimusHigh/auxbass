@@ -736,6 +736,37 @@ def fuzzy_match_artist(artist1: str, artist2: str) -> float:
     return (best_seq * 0.7) + (jaccard * 0.3)
 
 
+def _extract_album_sequel_marker(norm_album: str) -> Optional[str]:
+    """
+    Extract trailing sequel/volume number from a normalized album name
+    so sequels like 'ANGEL MAY CRY' and 'ANGEL MAY CRY 2' never merge.
+    Ignores 4-digit years (e.g. 2024).
+    """
+    if not norm_album:
+        return None
+    roman_map = {
+        "ii": "2", "iii": "3", "iv": "4", "v": "5",
+        "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10",
+    }
+    # Check explicit vol/part/pt markers anywhere near end
+    m_vol = re.search(r'\b(?:vol|volume|pt|part|ch|chapter)\s+(\d{1,2}|i{1,3}|iv|v|vi{0,3}|ix|x)\b', norm_album)
+    if m_vol:
+        val = m_vol.group(1)
+        if val == "i":
+            return "1"
+        return roman_map.get(val, val)
+
+    # Check trailing small integer (2..20) or roman numeral (ii..x)
+    tokens = norm_album.split()
+    if len(tokens) >= 2:
+        last = tokens[-1]
+        if last in roman_map:
+            return roman_map[last]
+        if last.isdigit() and 1 <= int(last) <= 20:
+            return str(int(last))
+    return None
+
+
 def fuzzy_match_album(album1: str, album2: str) -> float:
     """
     Calculate similarity between two album names (0.0 to 1.0).
@@ -749,6 +780,12 @@ def fuzzy_match_album(album1: str, album2: str) -> float:
     
     if not norm1 or not norm2:
         return 0.0
+
+    # Prevent merging distinct sequels/volumes (e.g. "ANGEL MAY CRY" vs "ANGEL MAY CRY 2")
+    seq1 = _extract_album_sequel_marker(norm1)
+    seq2 = _extract_album_sequel_marker(norm2)
+    if seq1 != seq2:
+        return 0.35
     
     # Exact match
     if norm1 == norm2:

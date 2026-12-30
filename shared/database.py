@@ -187,7 +187,82 @@ async def _ensure_sqlite_columns(conn):
             ("show_playlists", "INTEGER DEFAULT 1"),
             ("show_tracks", "INTEGER DEFAULT 1"),
         ],
+        "albums": [
+            ("creator_id", "BIGINT REFERENCES users(id) ON DELETE SET NULL"),
+            ("kind", "VARCHAR(32) NOT NULL DEFAULT 'album'"),
+            ("status", "VARCHAR(32) NOT NULL DEFAULT 'published'"),
+            ("description", "TEXT"),
+            ("is_official", "INTEGER NOT NULL DEFAULT 0"),
+            ("forked_from_id", "INTEGER REFERENCES albums(id) ON DELETE SET NULL"),
+            ("upvotes_count", "INTEGER NOT NULL DEFAULT 0"),
+        ],
     }
+
+    # Rebuild albums table if old UNIQUE constraints (uq_album_name_artist / deezer_album_id) exist
+    res_alb = await conn.exec_driver_sql(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='albums';"
+    )
+    if res_alb.scalar():
+        idx_res = await conn.exec_driver_sql("PRAGMA index_list(albums);")
+        idx_rows = idx_res.fetchall()
+        has_legacy_unique = any(row[2] == 1 for row in idx_rows)
+        if has_legacy_unique:
+            logger.info("Migrating albums table to allow multiple community assemblies per album...")
+            alb_info = await conn.exec_driver_sql("PRAGMA table_info(albums);")
+            alb_cols = {row[1] for row in alb_info.fetchall()}
+            await conn.exec_driver_sql("PRAGMA foreign_keys=OFF;")
+            await conn.exec_driver_sql("""
+                CREATE TABLE IF NOT EXISTS albums_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name VARCHAR(255) NOT NULL,
+                    artist VARCHAR(255) NOT NULL,
+                    normalized_name VARCHAR(255) NOT NULL,
+                    normalized_artist VARCHAR(255) NOT NULL,
+                    cover_url VARCHAR(500),
+                    release_date VARCHAR(20),
+                    total_tracks INTEGER,
+                    creator_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+                    kind VARCHAR(32) NOT NULL DEFAULT 'album',
+                    status VARCHAR(32) NOT NULL DEFAULT 'published',
+                    description TEXT,
+                    is_official INTEGER NOT NULL DEFAULT 0,
+                    forked_from_id INTEGER REFERENCES albums(id) ON DELETE SET NULL,
+                    upvotes_count INTEGER NOT NULL DEFAULT 0,
+                    full_tracklist TEXT,
+                    deezer_album_id BIGINT,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
+            """)
+            creator_expr = "creator_id" if "creator_id" in alb_cols else "NULL"
+            kind_expr = "COALESCE(kind, 'album')" if "kind" in alb_cols else "'album'"
+            status_expr = "COALESCE(status, 'published')" if "status" in alb_cols else "'published'"
+            desc_expr = "description" if "description" in alb_cols else "NULL"
+            official_expr = "COALESCE(is_official, 0)" if "is_official" in alb_cols else "0"
+            fork_expr = "forked_from_id" if "forked_from_id" in alb_cols else "NULL"
+            votes_expr = "COALESCE(upvotes_count, 0)" if "upvotes_count" in alb_cols else "0"
+            await conn.exec_driver_sql(f"""
+                INSERT INTO albums_new (
+                    id, name, artist, normalized_name, normalized_artist,
+                    cover_url, release_date, total_tracks,
+                    creator_id, kind, status, description, is_official, forked_from_id, upvotes_count,
+                    full_tracklist, deezer_album_id, created_at, updated_at
+                )
+                SELECT
+                    id, name, artist, normalized_name, normalized_artist,
+                    cover_url, release_date, total_tracks,
+                    {creator_expr}, {kind_expr}, {status_expr}, {desc_expr}, {official_expr}, {fork_expr}, {votes_expr},
+                    full_tracklist, deezer_album_id, created_at, updated_at
+                FROM albums;
+            """)
+            await conn.exec_driver_sql("DROP TABLE albums;")
+            await conn.exec_driver_sql("ALTER TABLE albums_new RENAME TO albums;")
+            await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS idx_album_artist ON albums(normalized_artist);")
+            await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS idx_album_name_artist ON albums(normalized_name, normalized_artist);")
+            await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS idx_album_deezer ON albums(deezer_album_id);")
+            await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS idx_album_creator ON albums(creator_id);")
+            await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS idx_album_status ON albums(status);")
+            await conn.exec_driver_sql("PRAGMA foreign_keys=ON;")
     
     for table_name, columns in schema_definitions.items():
         res = await conn.exec_driver_sql(
@@ -256,8 +331,17 @@ async def init_db():
                 await conn.exec_driver_sql(
                     "CREATE INDEX IF NOT EXISTS idx_playlists_community ON playlists(community_id);"
                 )
-            except Exception:
-                pass
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS creator_id BIGINT REFERENCES users(id) ON DELETE SET NULL;")
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS kind VARCHAR(32) NOT NULL DEFAULT 'album';")
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS status VARCHAR(32) NOT NULL DEFAULT 'published';")
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS description TEXT;")
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT FALSE;")
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS forked_from_id INTEGER REFERENCES albums(id) ON DELETE SET NULL;")
+                await conn.exec_driver_sql("ALTER TABLE albums ADD COLUMN IF NOT EXISTS upvotes_count INTEGER NOT NULL DEFAULT 0;")
+                await conn.exec_driver_sql("ALTER TABLE albums DROP CONSTRAINT IF EXISTS uq_album_name_artist;")
+                await conn.exec_driver_sql("ALTER TABLE albums DROP CONSTRAINT IF EXISTS albums_deezer_album_id_key;")
+            except Exception as pg_err:
+                logger.debug(f"PG schema sync note: {pg_err}")
 
 
 async def drop_db():

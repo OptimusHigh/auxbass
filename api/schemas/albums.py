@@ -1,12 +1,24 @@
 """
 TG Player API v2 - Album Schemas
 """
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .common import PaginatedResponse
 from .tracks import TrackResponse
+
+
+AlbumKind = Literal["album", "ep", "single", "live", "compilation", "unreleased"]
+AlbumStatus = Literal["draft", "published", "verified"]
+
+
+class AlbumCreatorInfo(BaseModel):
+    """Curator/creator info for community album assemblies"""
+    id: int
+    username: Optional[str] = None
+    display_name: str
+    avatar_url: Optional[str] = None
 
 
 class AlbumTracklistItem(BaseModel):
@@ -30,11 +42,23 @@ class AlbumResponse(BaseModel):
     artist: str
     cover_url: Optional[str] = None
     release_date: Optional[str] = None  # YYYY-MM-DD string
-    track_count: int = 0  # Tracks in user's library
-    total_tracks: Optional[int] = None  # Total tracks in album (from Deezer)
+    track_count: int = 0  # Tracks in user's library / assembly
+    total_tracks: Optional[int] = None  # Total tracks in album (from Deezer or assembly)
     deezer_album_id: Optional[int] = None
     has_full_tracklist: bool = False  # Whether we have full tracklist data
     tags: Optional[List[str]] = None  # Tags from track enrichments or Last.fm
+
+    # Community curation fields
+    creator_id: Optional[int] = None
+    creator: Optional[AlbumCreatorInfo] = None
+    kind: str = "album"  # album | ep | single | live | compilation | unreleased
+    status: str = "published"  # draft | published | verified
+    description: Optional[str] = None
+    is_official: bool = False
+    forked_from_id: Optional[int] = None
+    upvotes_count: int = 0
+    is_upvoted: bool = False
+    is_owner: bool = False
 
     class Config:
         from_attributes = True
@@ -47,7 +71,7 @@ class AlbumsListResponse(PaginatedResponse):
 
 class AlbumDetailResponse(AlbumResponse):
     """Album with tracks and full tracklist for missing track display"""
-    tracks: List[TrackResponse]  # Tracks in user's library
+    tracks: List[TrackResponse]  # Tracks in user's library / assembly
     full_tracklist: Optional[List[AlbumTracklistItem]] = None  # Complete album tracklist
 
 
@@ -56,3 +80,59 @@ class AlbumResolveResponse(BaseModel):
     album_id: int
     name: str
     artist: str
+
+
+class AlbumAutoDraftRequest(BaseModel):
+    """Request to auto-build a draft album assembly from library/global tracks & external metadata"""
+    artist: str = Field(..., min_length=1, max_length=255)
+    name: Optional[str] = Field(None, max_length=255)
+    kind: AlbumKind = "album"
+    release_date: Optional[str] = Field(None, max_length=20)
+    use_external_tracklist: bool = True
+
+
+class AlbumDraftCandidateTrack(BaseModel):
+    """Candidate track suggested by auto-draft builder"""
+    track_id: int
+    track_number: int
+    track: TrackResponse
+    match_reason: str = "enrichment"
+
+
+class AlbumAutoDraftResponse(BaseModel):
+    """Auto-generated draft payload for user review & manual tweaking"""
+    name: str
+    artist: str
+    kind: AlbumKind = "album"
+    cover_url: Optional[str] = None
+    release_date: Optional[str] = None
+    description: Optional[str] = None
+    deezer_album_id: Optional[int] = None
+    tracks: List[AlbumDraftCandidateTrack] = []
+    available_artist_tracks: List[TrackResponse] = []
+
+
+class AlbumCreateRequest(BaseModel):
+    """Create a community-curated album assembly (draft or published)"""
+    name: str = Field(..., min_length=1, max_length=255)
+    artist: str = Field(..., min_length=1, max_length=255)
+    kind: AlbumKind = "album"
+    status: Literal["draft", "published"] = "published"
+    description: Optional[str] = Field(None, max_length=2000)
+    cover_url: Optional[str] = Field(None, max_length=500)
+    release_date: Optional[str] = Field(None, max_length=20)
+    deezer_album_id: Optional[int] = None
+    track_ids: List[int] = Field(default_factory=list)
+    forked_from_id: Optional[int] = None
+
+
+class AlbumUpdateRequest(BaseModel):
+    """Update a community-curated album assembly"""
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    artist: Optional[str] = Field(None, min_length=1, max_length=255)
+    kind: Optional[AlbumKind] = None
+    status: Optional[Literal["draft", "published"]] = None
+    description: Optional[str] = Field(None, max_length=2000)
+    cover_url: Optional[str] = Field(None, max_length=500)
+    release_date: Optional[str] = Field(None, max_length=20)
+    track_ids: Optional[List[int]] = None
