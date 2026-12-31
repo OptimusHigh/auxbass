@@ -258,11 +258,12 @@ async def run_redownload(
             if delay > 0 and idx < len(track_ids):
                 await asyncio.sleep(delay)
 
-        # Wait for channel forward queue to drain so users receive all healed tracks in their channels
+        # Wait for channel forward queue to drain (plus buffer for the final popped item's 3s send)
         wait_loops = 0
         while ch_svc.get_queue_size() > 0 and wait_loops < 600:
             await asyncio.sleep(1.0)
             wait_loops += 1
+        await asyncio.sleep(5.0)
     finally:
         await ch_svc.stop_queue_worker()
         await bot.session.close()
